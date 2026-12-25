@@ -91,7 +91,10 @@ export class Session {
   }
 
   dispatch(action: EditorAction) {
-    if (this.disposed || (!action.type.startsWith("view/") && !this.canEdit())) return;
+    // If ownership just expired, settle only the already-open box into the
+    // protected local session. The reducer still checks the text session ID.
+    const settling = action.type === "text/finish" && action.id === this.state.text?.id;
+    if (this.disposed || (!action.type.startsWith("view/") && !settling && !this.canEdit())) return;
     const before = this.state;
     const next = reduceEditor(before, action);
     if (before === next) return;
@@ -102,8 +105,10 @@ export class Session {
       before.view.centre !== next.view.centre
     )
       this.scheduleView();
-    if (before.page !== next.page) this.commit();
-    else this.host.changed();
+    if (before.page !== next.page) {
+      if (this.readOnly) this.failure = new StalePage().message;
+      this.commit();
+    } else this.host.changed();
   }
 
   rename(draft: string) {
@@ -207,8 +212,11 @@ export class Session {
   // Keep only settled view and history. A new visit starts in Pan and receives
   // current dimensions from the mounted canvas.
   resetInput(preference: unknown = rememberView(this.state)) {
-    const { page, history } = this.state;
-    this.state = withPreference({ ...initialiseEditor(page), history }, preference);
+    const { page, history, tools } = this.state;
+    this.state = withPreference(
+      { ...initialiseEditor(page), history, tools: { ...tools, selected: "pan" } },
+      preference,
+    );
   }
 
   private scheduleView() {

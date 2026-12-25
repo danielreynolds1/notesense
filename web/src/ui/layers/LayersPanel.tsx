@@ -6,7 +6,7 @@ import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
 import { LayerActionsMenu, type LayerCommand } from "./LayerActionsMenu";
 import { LayerNameEditor } from "./LayerNameEditor";
-import { LayerRow, layerStatus } from "./LayerRow";
+import { BackgroundRow, LayerRow, layerStatus } from "./LayerRow";
 import { useLayerDrag, type DragPreview } from "./useLayerDrag";
 
 type Interaction =
@@ -188,17 +188,7 @@ export function LayersPanel({ rows, editingBlocked, onAdd, onAction, onDelete }:
         onScroll={handleScroll}
       >
         {rows.map(renderRow)}
-        <li className="flex min-h-16 items-center gap-2 rounded-xl border border-transparent pr-4 pl-8 stacked:min-h-14">
-          <span
-            className="h-7 w-8 shrink-0 rounded-md border border-thumbnail-line bg-white"
-            aria-hidden="true"
-          />
-          <span>
-            Background
-            <small className="mt-0.5 block text-xs font-normal text-muted">Read-only</small>
-          </span>
-          <Icon name="lock" className="ml-auto size-4 text-muted" />
-        </li>
+        <BackgroundRow />
       </ol>
     </aside>
   );

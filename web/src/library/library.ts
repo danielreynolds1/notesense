@@ -248,7 +248,8 @@ export class Library {
     this.active = session;
     this.activation++;
     this.opening = false;
-    if (outgoing && outgoing !== session) {
+    if (outgoing === session) session.resetInput();
+    else if (outgoing) {
       outgoing.resetInput();
       outgoing.flushView();
       outgoing.releaseIfIdle();
@@ -278,6 +279,7 @@ export class Library {
 
   lost(session: Session) {
     if (session === this.active) {
+      this.finishText?.();
       this.finishText = null;
       session.resetInput();
       this.activation++;

@@ -134,3 +134,47 @@ test("an unfinished box stays live on hide and departure warnings follow unsaved
   expect(store.save).toHaveBeenCalledTimes(2);
   expect(records.get("a")?.page.layers[0]?.items).toHaveLength(1);
 });
+
+test("losing the writer while typing retains settled input only in the unsaved copy", async () => {
+  const initial = saved(createPage("a", "notes"), "Algebra");
+  const { library, records, store } = memory(initial);
+  onTestFinished(() => library.close());
+  let mine = true;
+  store.claim.mockResolvedValueOnce({
+    entry: initial.entry,
+    owner: {
+      token: "first",
+      current: () => mine,
+      renew: async () => mine,
+      release: async () => {},
+    },
+  });
+  await render(<LibraryEditor library={library} />);
+  await expect.element(page.getByRole("application")).toBeVisible();
+  const box = await type("Mine");
+  box.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+  box.querySelector("p")!.firstChild!.textContent = "Mine unfinished";
+  box.dispatchEvent(
+    new InputEvent("input", {
+      data: " unfinished",
+      bubbles: true,
+      isComposing: true,
+      inputType: "insertCompositionText",
+    }),
+  );
+  await nextFrame();
+  mine = false;
+  const external = saved(initial.page, "External", 2);
+  records.set("a", external);
+  await library.resume();
+  expect(library.active?.readOnly).toBe(true);
+  expect(library.unsafe).toBe(true);
+  expect(store.save).not.toHaveBeenCalled();
+  await page.getByRole("button", { name: "Keep edits as a copy" }).click();
+  await expect.poll(() => library.unsafe).toBe(false);
+  expect(page.getByRole("application").element().querySelector("[data-text-id]")?.textContent).toBe(
+    "Mine",
+  );
+  expect(records.get("a")).toEqual(external);
+  expect(library.active?.state.history.undo).toHaveLength(0);
+});

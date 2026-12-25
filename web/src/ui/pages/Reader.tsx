@@ -1,7 +1,7 @@
 import type { LayerRowData } from "../../editor/selectors";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
-import { layerStatus } from "../layers/LayerRow";
+import { BackgroundRow, layerStatus } from "../layers/LayerRow";
 
 export function ReaderBar({ copy, conflict }: { copy: () => void; conflict: boolean }) {
   return (
@@ -35,6 +35,7 @@ export function ReaderLayers({ rows }: { rows: readonly LayerRowData[] }) {
             </span>
           </li>
         ))}
+        <BackgroundRow />
       </ol>
     </aside>
   );
