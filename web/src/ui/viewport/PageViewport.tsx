@@ -2,7 +2,7 @@ import { projectItem, projectLayer, type ProjectedLayer } from "../../editor/sel
 import { selectedItems } from "../../editor/selection";
 import type { Point } from "../../model/geometry";
 import { createStroke } from "../../model/ink";
-import { translateItem } from "../../model/itemEdits";
+import { translateItem } from "../../model/placement";
 import { newId } from "../newId";
 import { transformPath } from "./transformPath";
 import type { EditingSurface } from "../text/useTextSession";

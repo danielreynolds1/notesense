@@ -1,3 +1,4 @@
+import type { Attachment } from "./background";
 import type { Bounds } from "./geometry";
 
 export const initialTextWidth = 240;
@@ -31,6 +32,7 @@ export type TextBox = Readonly<{
   kind: "text";
   version: 1;
   id: string;
+  binding?: Attachment;
   bounds: Bounds;
   doc: TextDocument;
 }>;

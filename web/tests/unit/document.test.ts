@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { initialiseEditor } from "../../src/editor/reducer";
-import { translateItem } from "../../src/model/itemEdits";
+import { translateItem } from "../../src/model/placement";
 import { visibleBounds } from "../../src/model/page";
 import {
   decodeItem,

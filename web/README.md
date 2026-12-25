@@ -24,6 +24,14 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 - If a page is damaged or from an unsupported version, its row explains the problem. **Recover as a copy** opens a separate page when the previous version is readable. Damage to shared data can affect both versions.
 - To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
 
+## How worksheet positions work
+
+A page has one set of notes. Each background edition keeps a layout in page units. Revision order always follows import order, including when you append an edition while reading an older one. It is independent of the order in which you visit them and of local saves.
+
+Each attached item stores its geometry, an exact source key and the edition used for its last placement edit. The editor uses the centre of the complete stroke or box to find its horizontal and vertical fractions in that region. It translates the item to those fractions in the displayed edition without changing its dimensions. A stroke centred at (150, 200) in a 200 by 200 cell starting at (100, 100) appears at (400, 500) when that cell starts at (300, 300) and doubles in size. A margin label at (350, 50) moves to (800, 200). Unattached notes keep their page coordinates.
+
+If Q2 puts an answer at Y = 200 in edition 1 and Y = 500 in edition 2, jumping directly to edition 3 without Q2 shows it at Y = 500 with a warning. Before the first matching edition the saved coordinates apply. Moving the answer 40 units in the 400-unit-wide fallback cell moves it 20 units in the earlier 200-unit-wide cell. Browsing alone never rewrites the saved points.
+
 ## Development
 
 Use Node.js 22.12+ on the 22.x line, 24.x, or 26+. [Install pnpm](https://pnpm.io/installation) and run all commands from `web/`. Check that `pnpm --version` matches the version pinned in [package.json](package.json) under `packageManager`.

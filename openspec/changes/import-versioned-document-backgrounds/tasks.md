@@ -4,11 +4,11 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands at the wor
 
 ## 1. Define the document and placement model
 
-- [ ] 1.1 Extend the [page model](specs/page-layers/spec.md) with an ordered set of immutable document revisions, stable revision IDs, layout bounds, drawing records, asset references and source regions. Unit-test creation, append while viewing an older edition, unique identities, retained layers and unchanged white-page defaults.
-- [ ] 1.2 Add optional per-item attachment metadata and a pure [placement resolver](specs/annotation-anchors/spec.md) using the centre of the complete item bounds. Verify the two example centres move to (400, 500) and (600, 600), the outside label to (800, 200), and dimensions, ink points relative to each other and unbound positions stay fixed.
-- [ ] 1.3 Index usable regions by revision order. Test the direct 1-to-3 jump yielding Y = 500, consecutive missing targets, no earlier match, exact case, return of the key, independent pages and no drift over repeated switches. Assert only attached items without a current match are flagged, excluding genuinely unattached items.
-- [ ] 1.4 Implement canonical placement edits for attach, reassign, detach, movement, text resize and reflow. Unit-test preserved displayed positions, fractional and negative offsets, the 40-to-20 unit fallback example, no-op identity and atomic rejection of stale selections or invalid geometry.
-- [ ] 1.5 Document saved versus displayed coordinates and source revision order in the README. Verify its examples against the model fixtures and run `pnpm run test:unit` and `pnpm run lint`.
+- [x] 1.1 Extend the [page model](specs/page-layers/spec.md) with an ordered set of immutable document revisions, stable revision IDs, layout bounds, drawing records, asset references and source regions. Unit-test creation, append while viewing an older edition, unique identities, retained layers and unchanged white-page defaults.
+- [x] 1.2 Add optional per-item attachment metadata and a pure [placement resolver](specs/annotation-anchors/spec.md) using the centre of the complete item bounds. Verify the two example centres move to (400, 500) and (600, 600), the outside label to (800, 200), and dimensions, ink points relative to each other and unbound positions stay fixed.
+- [x] 1.3 Index usable regions by revision order. Test the direct 1-to-3 jump yielding Y = 500, consecutive missing targets, no earlier match, exact case, return of the key, independent pages and no drift over repeated switches. Assert only attached items without a current match are flagged, excluding genuinely unattached items.
+- [x] 1.4 Implement canonical placement edits for attach, reassign, detach, movement, text resize and reflow. Unit-test preserved displayed positions, fractional and negative offsets, the 40-to-20 unit fallback example, no-op identity and atomic rejection of stale selections or invalid geometry.
+- [x] 1.5 Document saved versus displayed coordinates and source revision order in the README. Verify its examples against the model fixtures and run `pnpm run test:unit` and `pnpm run lint`.
 
 ## 2. Read and validate local sources
 
