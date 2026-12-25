@@ -1,0 +1,117 @@
+import { TextSelection } from "prosemirror-state";
+import { expect, onTestFinished, test, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import type { TextBox } from "../../src/model/text";
+import { cleanClipboard } from "../../src/ui/text/clipboard";
+import {
+  bold,
+  formatting,
+  italic,
+  setAlignment,
+  setHeading,
+  setStyle,
+  toggleList,
+  underline,
+} from "../../src/ui/text/commands";
+import { createTextEditor } from "../../src/ui/text/createTextEditor";
+import { readDocument } from "../../src/ui/text/schema";
+
+function edit(original: TextBox | null = null) {
+  const host = document.createElement("div");
+  host.style.width = "240px";
+  document.body.append(host);
+  const editor = createTextEditor(host, {
+    original,
+    itemId: "test",
+    position: { x: 10, y: 20 },
+    width: 240,
+    onChange: vi.fn(),
+    onFinish: vi.fn(),
+  });
+  onTestFinished(() => {
+    editor.destroy();
+    host.remove();
+  });
+  return editor;
+}
+
+test("paste preserves editable supported blocks and runs while stripping markup, data and media", async () => {
+  const editor = edit();
+  const html = `<h2 style="text-align:center" onclick="alert()">Summary</h2>
+  <ol start="3"><li><a href="https://example.org"><strong><span style="color:#6446d6;font-size:18pt;position:fixed">First</span></strong></a></li>
+  <li><span style="font-size:2000px;background:black"><em>Second</em><u>!</u></span></li></ol>
+  <img src="x" onerror="alert()"><script>bad()</script><iframe src="x"></iframe><object data="x"></object>`;
+  expect(cleanClipboard(html)).not.toMatch(
+    /onclick|onerror|position|href|script|img|iframe|object|background/,
+  );
+  expect(editor.view.pasteHTML(html)).toBe(true);
+  const element = editor.view.dom;
+  expect(element.querySelector("h2")?.style.textAlign).toBe("center");
+  expect(element.querySelector("ol")?.start).toBe(3);
+  expect(element.querySelector("li strong")?.textContent).toBe("First");
+  expect(element.querySelector<HTMLElement>("strong span")?.style.fontSize).toBe("24px");
+  expect(element.querySelector("li em")?.textContent).toBe("Second");
+  expect(element.querySelector("li u")?.textContent).toBe("!");
+  expect(element.querySelector("a,img,script,iframe,object")).toBeNull();
+  await userEvent.keyboard("{End} edit");
+  const box = editor.finish();
+  expect(box).toBeTruthy();
+  const json = JSON.stringify(box);
+  expect(json).not.toMatch(/example.org|alert|position|background|bad\(|2000px|iframe/);
+  expect(json).toContain("#6446d6");
+  expect(readDocument(box?.doc).textContent).toBe("SummaryFirstSecond! edit");
+  const reopened = edit(box);
+  expect(reopened.view.dom.querySelectorAll("ol li")).toHaveLength(2);
+  expect(reopened.finish()).toBe(box);
+});
+
+test("plain paste keeps consecutive and trailing breaks in the destination's style", () => {
+  const editor = edit();
+  editor.run(bold);
+  editor.pastePlain("Heading\r\nFirst\n\nLast\n");
+  const node = editor.view.dom;
+  expect(node.querySelector("h1,ol,em")).toBeNull();
+  expect(node.textContent).toBe("HeadingFirstLast");
+  expect(node.querySelector("p")?.textContent).toBe("HeadingFirstLast");
+  expect(node.querySelectorAll("strong")).toHaveLength(3);
+  const doc = editor.finish()?.doc;
+  expect(JSON.stringify(doc).match(/hard_break/g)).toHaveLength(4);
+  expect(readDocument(doc).textContent).toBe("HeadingFirstLast");
+});
+
+test("format a phrase, follow a heading with a paragraph and split numbered list items", async () => {
+  const editor = edit();
+  const { view } = editor;
+  editor.run(setHeading(2));
+  editor.run(setAlignment("center"));
+  await userEvent.keyboard("Title{Enter}a phrase");
+  const end = view.state.selection.to;
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, end - 6, end)));
+  editor.run(bold);
+  editor.run(italic);
+  editor.run(underline);
+  editor.run(setStyle({ size: 24 }));
+  editor.run(setStyle({ colour: "#c223af" }));
+  expect(formatting(view.state)).toMatchObject({
+    bold: true,
+    italic: true,
+    underline: true,
+    colour: "#c223af",
+    size: 24,
+    heading: 0,
+    align: "left",
+  });
+  expect(view.dom.querySelector("p strong em u")?.textContent).toBe("phrase");
+  await userEvent.keyboard("{ArrowRight}{Enter}");
+  editor.run(toggleList("bullet_list"));
+  await userEvent.keyboard("Bullet");
+  expect(view.dom.querySelector("ul li")?.textContent).toBe("Bullet");
+  editor.run(toggleList("ordered_list"));
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}next{Enter}Second");
+  const reopened = edit(editor.finish());
+  expect(reopened.view.dom.querySelector("h2")?.style.textAlign).toBe("center");
+  expect(reopened.view.dom.querySelectorAll("ol li")).toHaveLength(2);
+  expect(reopened.view.dom.querySelector("ol li br")).toBeTruthy();
+  expect(reopened.view.dom.querySelector("li:last-child")?.textContent).toBe("Second");
+  expect(reopened.view.dom.querySelector("p strong em u")?.textContent).toBe("phrase");
+});

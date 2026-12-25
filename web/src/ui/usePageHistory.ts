@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Disp
 import { historyStep, type Direction, type HistoryEntry } from "../editor/history";
 import type { EditorAction, EditorState } from "../editor/reducer";
 import { canRemoveLayer } from "../model/page";
+import { historyShortcut } from "./historyShortcut";
 
 type Removal = {
   id: string;
@@ -9,20 +10,6 @@ type Removal = {
   origin: HTMLElement | null;
   history?: { direction: Direction; entry: HistoryEntry };
 };
-
-export function historyShortcut(event: KeyboardEvent): Direction | undefined {
-  if (
-    event.defaultPrevented ||
-    event.isComposing ||
-    event.altKey ||
-    !(event.metaKey || event.ctrlKey)
-  )
-    return;
-  const key = event.key.toLowerCase();
-  if (key === "z") return event.shiftKey ? "redo" : "undo";
-  if (key === "y" && event.ctrlKey && !event.shiftKey) return "redo";
-  return;
-}
 
 export function usePageHistory(state: EditorState, dispatch: Dispatch<EditorAction>) {
   const root = useRef<HTMLElement>(null);
