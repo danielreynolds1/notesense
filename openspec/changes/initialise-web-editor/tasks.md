@@ -12,11 +12,11 @@ Work in `web/` throughout. Paths below are relative to that package. Follow the 
 
 ## 2. Implement the plain TypeScript model
 
-- [ ] 2.1 Add readonly points, sizes and bounds operations in `src/model/geometry.ts`. Cover negative coordinates, partial intersections, disjoint bounds and zero-size points in `tests/unit/geometry.test.ts`. Append `test:unit` to `check` and verify `npm run test:unit` and `npm run check` both run the tests.
-- [ ] 2.2 Define the page, read-only white background, note layers and bounded items in `src/model/page.ts`. In `tests/unit/page.test.ts` verify one initially visible empty layer, stable IDs and a background outside the editable stack.
-- [ ] 2.3 Add immutable append and visibility operations to `src/model/page.ts`. Test distinct names, back-to-front order, hiding all layers, restoration of overlapping items and unchanged input data.
-- [ ] 2.4 Implement projection, inverse projection, pan, zoom, resize and reset in `src/model/viewport.ts`. In `tests/unit/viewport.test.ts` verify fractional round trips, viewport offsets, repeated zoom cycles and the [200% drag example](specs/editor-viewport/spec.md#scenario-drag-across-the-origin-at-a-magnified-scale).
-- [ ] 2.5 Add visible rectangle and fit calculations to `src/model/viewport.ts`. Test the fit centre of (-100, 50), positive finite zoom for a single point or line, deferred fit at zero viewport size and reset for empty bounds.
+- [x] 2.1 Add readonly points, sizes and bounds operations in `src/model/geometry.ts`. Cover negative coordinates, partial intersections, disjoint bounds and zero-size points in `tests/unit/geometry.test.ts`. Append `test:unit` to `check` and verify `npm run test:unit` and `npm run check` both run the tests.
+- [x] 2.2 Define the page, read-only white background, note layers and bounded items in `src/model/page.ts`. In `tests/unit/page.test.ts` verify one initially visible empty layer, stable IDs and a background outside the editable stack.
+- [x] 2.3 Add immutable append and visibility operations to `src/model/page.ts`. Test distinct names, back-to-front order, hiding all layers, restoration of overlapping items and unchanged input data.
+- [x] 2.4 Implement projection, inverse projection, pan, zoom, resize and reset in `src/model/viewport.ts`. In `tests/unit/viewport.test.ts` verify fractional round trips, viewport offsets, repeated zoom cycles and the [200% drag example](specs/editor-viewport/spec.md#scenario-drag-across-the-origin-at-a-magnified-scale).
+- [x] 2.5 Add visible rectangle and fit calculations to `src/model/viewport.ts`. Test the fit centre of (-100, 50), positive finite zoom for a single point or line, deferred fit at zero viewport size and reset for empty bounds.
 
 ## 3. Make editor state transitions explicit
 
