@@ -3,6 +3,7 @@ import { historyStep, type Direction, type HistoryEntry } from "../editor/histor
 import type { EditorAction, EditorState } from "../editor/reducer";
 import { canRemoveLayer } from "../model/page";
 import { historyShortcut } from "./historyShortcut";
+import type { LocalHistory } from "./text/useTextSession";
 
 type Removal = {
   id: string;
@@ -11,7 +12,11 @@ type Removal = {
   history?: { direction: Direction; entry: HistoryEntry };
 };
 
-export function usePageHistory(state: EditorState, dispatch: Dispatch<EditorAction>) {
+export function usePageHistory(
+  state: EditorState,
+  dispatch: Dispatch<EditorAction>,
+  local: LocalHistory | null,
+) {
   const root = useRef<HTMLElement>(null);
   const [removal, setRemoval] = useState<Removal | null>(null);
   const [inspected, inspect] = useState<Direction | null>(null);
@@ -27,6 +32,7 @@ export function usePageHistory(state: EditorState, dispatch: Dispatch<EditorActi
   }
 
   function replay(direction: Direction) {
+    if (state.text) return local?.replay(direction);
     const step = steps[direction];
     if (!step || removal || state.activeEdit) return;
     inspect(step.blocked ? direction : null);
@@ -88,6 +94,6 @@ export function usePageHistory(state: EditorState, dispatch: Dispatch<EditorActi
     requestDelete,
     removal,
     resolve,
-    controls: { steps, inspect, inspected, replay, busy: !!state.activeEdit },
+    controls: { steps, inspect, inspected, replay, busy: !!state.activeEdit, local },
   };
 }

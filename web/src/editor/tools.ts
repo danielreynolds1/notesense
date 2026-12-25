@@ -1,6 +1,6 @@
 import type { Brush } from "../model/ink";
 
-export type Tool = "pan" | "eraser" | Brush["tool"];
+export type Tool = "pan" | "text" | "eraser" | Brush["tool"];
 
 export type Tools = Readonly<{
   selected: Tool;

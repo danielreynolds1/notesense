@@ -8,6 +8,8 @@ import { DeleteLayerDialog } from "./layers/DeleteLayerDialog";
 import { LayersPanel } from "./layers/LayersPanel";
 import { NavigationBar } from "./NavigationBar";
 import { newId } from "./newId";
+import { TextToolbar } from "./text/TextToolbar";
+import { useTextSession } from "./text/useTextSession";
 import { ToolBar } from "./ToolBar";
 import { usePageHistory } from "./usePageHistory";
 import type { RenderItem } from "./viewport/LayerStack";
@@ -19,10 +21,12 @@ type EditorProps = {
 };
 
 export function Editor({ initialPage, renderItem }: EditorProps) {
-  const [state, dispatch] = useReducer(reduceEditor, initialPage, initialiseEditor);
-  const history = usePageHistory(state, dispatch);
-  const { page, view } = state;
-  const layers = useMemo(() => projectedLayers({ page, view }), [page, view]);
+  const [state, send] = useReducer(reduceEditor, initialPage, initialiseEditor);
+  const { page, view, text } = state;
+  const editing = useTextSession(text, view, send);
+  const { dispatch } = editing;
+  const history = usePageHistory(state, dispatch, editing.local);
+  const layers = useMemo(() => projectedLayers({ page, view, text }), [page, view, text]);
   return (
     <main
       ref={history.root}
@@ -44,9 +48,16 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
           <Icon name="session" className="size-4 compact-header:hidden" /> Session only
         </span>
       </header>
-      <ToolBar tools={state.tools} onAction={dispatch} />
+      <ToolBar
+        tools={state.tools}
+        onAction={dispatch}
+        history={<HistoryControls {...history.controls} />}
+      >
+        {editing.controls && <TextToolbar key={text?.id} {...editing.controls} />}
+      </ToolBar>
       <PageViewport
         view={view}
+        editing={editing.surface}
         layers={layers}
         renderItem={renderItem}
         tools={state.tools}
@@ -67,7 +78,6 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
         onFit={() => dispatch({ type: "view/fit" })}
         onReset={() => dispatch({ type: "view/reset" })}
       />
-      <HistoryControls {...history.controls} />
       {history.removal && (
         <DeleteLayerDialog
           name={history.removal.name}

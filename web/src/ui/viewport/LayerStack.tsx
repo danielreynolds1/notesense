@@ -3,6 +3,7 @@ import type { ProjectedItem, ProjectedLayer } from "../../editor/selectors";
 import type { Stroke } from "../../model/ink";
 import type { NoteItem } from "../../model/page";
 import { TextContent } from "../text/TextContent";
+import type { EditingSurface } from "../text/useTextSession";
 
 export type RenderItem = (item: NoteItem) => ReactNode;
 
@@ -52,26 +53,55 @@ function positioned({ item, position, size }: ProjectedItem, renderItem?: Render
   );
 }
 
+function editingBox({ session, position, mount, zoom }: EditingSurface) {
+  return (
+    <div
+      key={session.id}
+      ref={mount}
+      data-text-editor={session.itemId}
+      className="absolute origin-top-left cursor-text rounded-xs outline-2 outline-offset-4 outline-accent select-text"
+      style={{
+        left: position.x,
+        top: position.y,
+        width: session.width,
+        transform: "scale(" + zoom + ")",
+      }}
+    />
+  );
+}
+
 const Committed = memo(function Committed({
   layer,
   renderItem,
+  editing,
 }: {
   layer: ProjectedLayer;
   renderItem: RenderItem | undefined;
+  editing: EditingSurface | null;
 }) {
-  return layer.items.map((entry) => positioned(entry, renderItem));
+  return layer.items.map((entry) =>
+    editing && entry.item.id === editing.session.itemId
+      ? editingBox(editing)
+      : positioned(entry, renderItem),
+  );
 });
 
 type LayerStackProps = {
   layers: readonly ProjectedLayer[];
   renderItem: RenderItem | undefined;
   draft: { layerId: string; stroke: ProjectedItem } | null;
+  editing?: EditingSurface | null;
 };
 
-export function LayerStack({ layers, renderItem, draft }: LayerStackProps) {
+export function LayerStack({ layers, renderItem, draft, editing }: LayerStackProps) {
   return layers.map((layer) => (
     <Fragment key={layer.id}>
-      <Committed layer={layer} renderItem={renderItem} />
+      <Committed
+        layer={layer}
+        renderItem={renderItem}
+        editing={editing?.session.layerId === layer.id ? editing : null}
+      />
+      {editing?.session.layerId === layer.id && !editing.session.original && editingBox(editing)}
       {draft?.layerId === layer.id && positioned(draft.stroke, renderItem)}
     </Fragment>
   ));

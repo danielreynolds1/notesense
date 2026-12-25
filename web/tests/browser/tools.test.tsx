@@ -23,11 +23,14 @@ test("the keyboard selects tools independently of focus, with separate brush set
     .toHaveAccessibleDescription(/Draw with Pen.*touch is off.*Space.*middle mouse/);
   await userEvent.tab();
   await userEvent.tab();
+  await expect.element(button("Text")).toHaveFocus();
+  await userEvent.tab();
   await expect.element(setting("Pen colour")).toHaveFocus();
   await userEvent.keyboard("blu");
   await userEvent.tab();
   await expect.element(setting("Pen width")).toHaveFocus();
   await userEvent.keyboard("4");
+  await userEvent.tab({ shift: true });
   await userEvent.tab({ shift: true });
   await userEvent.tab({ shift: true });
   await expect.element(button("Highlighter")).toHaveFocus();
@@ -42,10 +45,11 @@ test("the keyboard selects tools independently of focus, with separate brush set
   await userEvent.tab();
   await userEvent.tab();
   await userEvent.tab();
+  await userEvent.tab();
   await userEvent.keyboard(" ");
   await expect.element(touch).toBeChecked();
   await expect.element(canvas).toHaveAccessibleDescription(/Highlighter.*touch is on/);
-  for (let i = 0; i < 4; i++) await userEvent.tab({ shift: true });
+  for (let i = 0; i < 5; i++) await userEvent.tab({ shift: true });
   await userEvent.keyboard("{Enter}");
   await expect.element(setting("Pen colour")).toHaveDisplayValue("Blue");
   await expect.element(setting("Pen width")).toHaveDisplayValue("4 units");

@@ -44,12 +44,22 @@ function entryFor(
   const current = after.page.layers;
   switch (action.type) {
     case "ink/draw":
+    case "text/finish":
     case "ink/erase": {
       const layerId = before.selectedLayerId;
       const oldLayer = previous.find((layer) => layer.id === layerId);
       const newLayer = current.find((layer) => layer.id === layerId);
       if (!oldLayer || !newLayer || oldLayer.items === newLayer.items) return;
-      const label = action.type === "ink/draw" ? "Draw stroke" : "Erase strokes";
+      const label =
+        action.type === "text/finish"
+          ? !action.box
+            ? "Delete text"
+            : before.text?.original
+              ? "Edit text"
+              : "Add text"
+          : action.type === "ink/draw"
+            ? "Draw stroke"
+            : "Erase strokes";
       return {
         kind: "content",
         pageId,
@@ -139,7 +149,7 @@ export function replayHistory(
   { direction, confirmed }: HistoryAction,
 ): EditorState {
   const step = historyStep(state, direction);
-  if (!step || step.blocked || state.activeEdit) return state;
+  if (!step || step.blocked || state.activeEdit || state.text) return state;
   const { entry, layer, removes } = step;
   if (removes ? confirmed !== entry : confirmed !== undefined) return state;
   const undo = direction === "undo";
@@ -187,5 +197,11 @@ export function replayHistory(
     [direction]: state.history[direction].slice(0, -1),
     [opposite]: [...state.history[opposite], transfer],
   };
-  return { ...state, page, selectedLayerId, history };
+  return {
+    ...state,
+    page,
+    selectedLayerId,
+    history,
+    selection: entry.kind === "content" ? null : state.selection,
+  };
 }

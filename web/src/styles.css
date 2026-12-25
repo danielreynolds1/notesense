@@ -27,3 +27,34 @@
 @custom-variant stacked (@media (max-width: 680px));
 @custom-variant icon-nav (@media (max-width: 520px));
 @custom-variant compact-header (@media (max-width: 375px));
+
+.page-tools {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "modes options touch history";
+}
+
+@media (max-width: 1099px) {
+  .page-tools {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "modes modes touch" "options history history";
+  }
+}
+
+@media (max-width: 740px) {
+  .page-tools [aria-pressed][title] {
+    min-width: 40px;
+  }
+}
+
+@media (max-width: 520px) {
+  .page-tools > div:first-child button {
+    height: 40px;
+    padding-inline: 4px;
+  }
+  .page-tools > div:first-child button span {
+    display: none;
+  }
+  .page-tools select {
+    min-width: 0;
+  }
+}

@@ -77,14 +77,18 @@ export function projectItem(view: Viewport, item: NoteItem): ProjectedItem {
 export function projectedLayers({
   page,
   view,
-}: Pick<EditorState, "page" | "view">): readonly ProjectedLayer[] {
+  text,
+}: Pick<EditorState, "page" | "view"> &
+  Partial<Pick<EditorState, "text">>): readonly ProjectedLayer[] {
   if (!hasArea(view.size)) return [];
   const frame = visibleRectangle(view);
   // Keep empty layers in paint order so even the first preview has a place in the stack.
   return visibleLayers(page).map((layer) => {
     const items: ProjectedItem[] = [];
     for (const item of layer.items) {
-      if (intersects(frame, item.bounds)) items.push(projectItem(view, item));
+      // Keep the one live editor mounted even when its box leaves the frame.
+      if ((text?.layerId === layer.id && text.itemId === item.id) || intersects(frame, item.bounds))
+        items.push(projectItem(view, item));
     }
     return { id: layer.id, items };
   });

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { currentBrush, type ToolAction, type Tools } from "../editor/tools";
 import type { Brush } from "../model/ink";
 import { ActionButton } from "./ActionButton";
@@ -7,6 +8,7 @@ const toolsList = [
   { tool: "pan", name: "Pan", icon: "hand" },
   { tool: "pen", name: "Pen", icon: "pen" },
   { tool: "highlighter", name: "Highlighter", icon: "highlighter" },
+  { tool: "text", name: "Text", icon: "text" },
 ] as const;
 
 const settings = {
@@ -75,17 +77,28 @@ function BrushSettings({ brush, onAction }: { brush: Brush; onAction: OnToolActi
   );
 }
 
-export function ToolBar({ tools, onAction }: { tools: Tools; onAction: OnToolAction }) {
+export function ToolBar({
+  tools,
+  onAction,
+  children,
+  history,
+}: {
+  tools: Tools;
+  onAction: OnToolAction;
+  children?: ReactNode;
+  history: ReactNode;
+}) {
   const brush = currentBrush(tools);
   return (
     <fieldset
       aria-label="Page tools"
-      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 [grid-area:tools] compact-nav:px-3 icon-nav:gap-x-1 icon-nav:px-2 icon-nav:py-1.5"
+      className="page-tools grid min-w-0 items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 [grid-area:tools] compact-nav:px-3 icon-nav:gap-x-1 icon-nav:px-2 icon-nav:py-1.5"
     >
-      <div className="flex gap-1 compact-nav:w-full compact-nav:[&_button]:grow">
+      <div className="flex min-w-0 gap-1 [grid-area:modes] compact-nav:[&_button]:grow">
         {toolsList.map(({ tool, name, icon }) => (
           <ActionButton
             key={tool}
+            label={name}
             variant="tool"
             aria-pressed={tools.selected === tool}
             onClick={() => onAction({ type: "tool/select", tool })}
@@ -95,13 +108,21 @@ export function ToolBar({ tools, onAction }: { tools: Tools; onAction: OnToolAct
           </ActionButton>
         ))}
       </div>
-      {brush ? (
-        <BrushSettings brush={brush} onAction={onAction} />
-      ) : (
-        <span className="hidden pl-2 text-xs text-muted compact-nav:block">Drag to pan</span>
-      )}
-      <label className="relative ml-auto flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-readout compact-nav:min-h-10 icon-nav:gap-1.5 icon-nav:text-xs">
-        <span className="compact-header:w-16 compact-header:text-right">Draw with touch</span>
+      <div className="flex min-w-0 items-center [grid-area:options]">
+        {children ??
+          (brush ? (
+            <BrushSettings brush={brush} onAction={onAction} />
+          ) : (
+            <span className="pl-2 text-xs text-muted">
+              {tools.selected === "text" ? "Tap to add or edit text" : "Drag to pan"}
+            </span>
+          ))}
+      </div>
+      <label
+        title="Draw with touch"
+        className="relative ml-auto flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-readout [grid-area:touch] compact-nav:min-h-10 icon-nav:gap-1.5 icon-nav:text-xs"
+      >
+        <span className="icon-nav:sr-only">Draw with touch</span>
         <input
           type="checkbox"
           role="switch"
@@ -117,6 +138,7 @@ export function ToolBar({ tools, onAction }: { tools: Tools; onAction: OnToolAct
           className="h-5 w-9 shrink-0 rounded-full bg-muted p-0.5 peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:block after:size-4 after:rounded-full after:bg-white peer-checked:after:translate-x-4"
         />
       </label>
+      {history}
     </fieldset>
   );
 }

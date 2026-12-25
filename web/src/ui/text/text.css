@@ -47,3 +47,22 @@
 .note-text u {
   text-decoration: underline;
 }
+
+.note-text.ProseMirror {
+  position: relative;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  caret-color: var(--color-accent);
+}
+
+.note-text .ProseMirror-separator {
+  display: inline !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Marks above the editing box still paint over it without taking its caret. */
+[role="application"]:has([data-text-editor]) > :has(> :is([data-text-id], [data-stroke-id])) {
+  pointer-events: none;
+}

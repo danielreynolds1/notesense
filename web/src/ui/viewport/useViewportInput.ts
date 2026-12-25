@@ -46,7 +46,9 @@ const arrowDisplacements = new Map<string, Point>([
 export type ViewportInput = Pick<EditorState, "view" | "tools" | "activeEdit"> & {
   target: NoteLayer | undefined;
   onInput: (
-    action: InkAction | Extract<EditorAction, { type: "view/resize" | "view/pan" | "view/zoom" }>,
+    action:
+      | InkAction
+      | Extract<EditorAction, { type: "text/start" | "view/resize" | "view/pan" | "view/zoom" }>,
   ) => void;
 };
 
@@ -123,6 +125,7 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
 
   function startDrag(event: SurfacePointer) {
     if (!event.isPrimary || drag.current) return;
+    if (event.target instanceof Element && event.target.closest("[data-text-editor]")) return;
     const { currentTarget: surface, pointerId, pointerType } = event;
     const middle = pointerType === "mouse" && event.button === 1;
     if (!middle && event.button !== 0) return;
@@ -131,6 +134,12 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
     const base = { surface, pointerId, start: view };
     if (temporaryPan || tools.selected === "pan") {
       drag.current = { ...base, kind: "pan", origin: { x: event.clientX, y: event.clientY } };
+    } else if (tools.selected === "text") {
+      if (!target) return;
+      event.preventDefault();
+      const at = unproject(view, relativePoint(event.nativeEvent, surface.getBoundingClientRect()));
+      onInput({ type: "text/start", id: newId(), layerId: target.id, at });
+      return;
     } else {
       const touch = pointerType === "touch";
       if (!target || (touch && !tools.drawWithTouch) || tools.selected === "eraser") return;

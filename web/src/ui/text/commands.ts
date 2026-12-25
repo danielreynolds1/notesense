@@ -1,7 +1,7 @@
-import { baseKeymap, setBlockType, toggleMark } from "prosemirror-commands";
+import { baseKeymap, selectAll, setBlockType, toggleMark } from "prosemirror-commands";
 import { keymap } from "prosemirror-keymap";
 import { liftListItem, splitListItemKeepMarks, wrapInList } from "prosemirror-schema-list";
-import type { Command, EditorState } from "prosemirror-state";
+import { TextSelection, type Command, type EditorState } from "prosemirror-state";
 import type { Alignment } from "../../model/text";
 import { textSchema } from "./schema";
 
@@ -18,9 +18,22 @@ const hardBreak: Command = (state, dispatch) => {
 export function textKeymaps() {
   return [
     keymap({
-      "Mod-b": bold,
-      "Mod-i": italic,
-      "Mod-u": underline,
+      "Ctrl-a": selectAll,
+      "Meta-a": selectAll,
+      "Ctrl-Home": (state, dispatch) => {
+        dispatch?.(state.tr.setSelection(TextSelection.atStart(state.doc)));
+        return true;
+      },
+      "Ctrl-End": (state, dispatch) => {
+        dispatch?.(state.tr.setSelection(TextSelection.atEnd(state.doc)));
+        return true;
+      },
+      "Ctrl-b": bold,
+      "Ctrl-i": italic,
+      "Ctrl-u": underline,
+      "Meta-b": bold,
+      "Meta-i": italic,
+      "Meta-u": underline,
       "Shift-Enter": hardBreak,
       Enter: splitListItemKeepMarks(nodes.list_item),
     }),

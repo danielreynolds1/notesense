@@ -25,6 +25,11 @@ export function NavigationBar({ tools, readout, onZoom, onFit, onReset }: Naviga
         <Icon name="hand" />
         {tools.selected === "pan" ? (
           <span>Drag or use the arrow keys to pan</span>
+        ) : tools.selected === "text" ? (
+          <span>
+            Tap to add or edit text. Hold Space and drag or use the middle mouse button to pan.
+            Escape finishes editing.
+          </span>
         ) : (
           <span>
             <span className="sr-only">

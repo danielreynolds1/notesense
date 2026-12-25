@@ -32,6 +32,7 @@ import {
   type PageHistory,
 } from "./history";
 import { editTarget } from "./selectors";
+import { textTransition, type TextSession, type TextAction } from "./text";
 import {
   changeTools,
   currentBrush,
@@ -56,6 +57,8 @@ export type EditorState = Readonly<{
   tools: Tools;
   history: PageHistory;
   activeEdit: ActiveEdit | null;
+  text: TextSession | null;
+  selection: Readonly<{ layerId: string; ids: ReadonlySet<string> }> | null;
 }>;
 
 export type LayerAction =
@@ -75,6 +78,7 @@ export type InkAction =
 export type EditorAction =
   | LayerAction
   | HistoryAction
+  | TextAction
   | ToolAction
   | InkAction
   | { type: "layer/add"; id: string }
@@ -95,6 +99,8 @@ export function initialiseEditor(page: Page): EditorState {
     tools: initialTools,
     history: { undo: [], redo: [] },
     activeEdit: null,
+    text: null,
+    selection: null,
   };
 }
 
@@ -118,19 +124,28 @@ function fitVisible(state: EditorState, view: Viewport): EditorState {
 }
 
 export function reduceEditor(state: EditorState, action: EditorAction): EditorState {
-  const next = recordEdit(state, transition(state, action), action);
+  let next = recordEdit(state, transition(state, action), action);
+  const targetId = editTarget(next)?.id;
   // Check after every action, even if a second action restores the target before release.
-  if (
-    next.activeEdit &&
-    (next.view !== state.view || editTarget(next)?.id !== next.activeEdit.layerId)
-  ) {
-    return { ...next, activeEdit: null };
+  if (next.activeEdit && (next.view !== state.view || targetId !== next.activeEdit.layerId)) {
+    next = { ...next, activeEdit: null };
   }
+  if (next.text && (targetId !== next.text.layerId || next.tools.selected !== state.tools.selected))
+    next = { ...next, text: null };
+  if (
+    next.selection &&
+    (next.selection.layerId !== targetId ||
+      (next.tools.selected !== state.tools.selected && next.tools.selected !== "text"))
+  )
+    next = { ...next, selection: null };
   return next;
 }
 
 function transition(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
+    case "text/start":
+    case "text/finish":
+      return textTransition(state, action);
     case "history/replay":
       return replayHistory(state, action);
     case "tool/select":
@@ -148,7 +163,8 @@ function transition(state: EditorState, action: EditorAction): EditorState {
       const { id, layerId, tool, touch } = action;
       if (
         state.activeEdit ||
-        tool === "pan" ||
+        state.text ||
+        (tool !== "pen" && tool !== "highlighter" && tool !== "eraser") ||
         tool !== state.tools.selected ||
         (touch && !state.tools.drawWithTouch) ||
         editTarget(state)?.id !== layerId
