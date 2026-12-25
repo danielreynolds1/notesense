@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { build } from "vite";
 
-// An intercepted origin gives sibling tabs shared, isolated IndexedDB and Web
-// Locks. No web server or permissions on the developer's own site are needed.
-export async function originHarness(context, entry, origin = "https://notesense.test") {
+export async function bundle(entry) {
   const { output } = await build({
     logLevel: "error",
     build: {
@@ -18,6 +16,13 @@ export async function originHarness(context, entry, origin = "https://notesense.
   const script = output.find((file) => file.type === "chunk" && file.isEntry);
   const css = output.find((file) => file.fileName.endsWith(".css"));
   assert.ok(script);
+  return { script, css };
+}
+
+// An intercepted origin gives sibling tabs shared, isolated IndexedDB and Web
+// Locks. No web server or permissions on the developer's own site are needed.
+export async function originHarness(context, entry, origin = "https://notesense.test") {
+  const { script, css } = await bundle(entry);
   await context.route(origin + "/**", (route) =>
     route.fulfill({
       contentType: "text/html",

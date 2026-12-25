@@ -87,16 +87,20 @@ export function useViewportInput({
 }: ViewportInput) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const surface = ref.current;
     if (!surface) return;
     let previous: Size | undefined;
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      const { width, height } = entry.contentRect;
+    function measure({ width, height }: Size) {
       if (width === previous?.width && height === previous.height) return;
       previous = { width, height };
       onInput({ type: "view/resize", size: previous });
+    }
+    // A newly activated page starts without dimensions. Project its saved
+    // contents before the first paint instead of waiting a frame for resize.
+    measure(surface.getBoundingClientRect());
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) measure(entry.contentRect);
     });
     observer.observe(surface);
     return () => observer.disconnect();

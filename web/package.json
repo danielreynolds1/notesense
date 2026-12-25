@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:browser && pnpm run test:tabs",
     "test:tabs": "node tests/benchmark/checkTabs.mjs",
+    "test:release": "node tests/benchmark/release.mjs",
     "test:unit": "vitest run tests/unit",
     "test:browser": "vitest run tests/browser"
   },

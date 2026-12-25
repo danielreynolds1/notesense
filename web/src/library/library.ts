@@ -262,7 +262,8 @@ export class Library {
   }
 
   dispatch(visit: number, action: EditorAction) {
-    if (visit === this.activation && !this.managing) this.active?.dispatch(action);
+    if (visit === this.activation && (!this.managing || action.type === "view/resize"))
+      this.active?.dispatch(action);
   }
 
   rename(visit: number, title: string) {
