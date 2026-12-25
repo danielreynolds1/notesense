@@ -3,6 +3,7 @@ import type { Library } from "../../library/library";
 import type { Session } from "../../library/session";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
+import { PageActions } from "./PageActions";
 import { detail, status } from "./status";
 
 type Props = { library: Library; active: Session; details: boolean; close: () => void };
@@ -117,6 +118,7 @@ export function PagePanel({ library, active, details, close }: Props) {
       aria-labelledby={titleId}
       className="m-auto max-h-[min(90dvh,48rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border border-line bg-white text-sm break-words whitespace-normal text-ink shadow-xl backdrop:bg-ink/35"
       onCancel={(event) => {
+        if (event.currentTarget !== event.target) return;
         event.preventDefault();
         if (draft !== null) endRename();
         else close();
@@ -206,7 +208,24 @@ export function PagePanel({ library, active, details, close }: Props) {
                     </button>
                   )}
                 </div>
-                {problem && <p className="px-3 pb-2 text-xs text-red-800">{problem}</p>}
+                {problem && (
+                  <div className="px-3 pb-2 text-xs text-red-800">
+                    <p>{problem.message}</p>
+                    {problem.recoverable ? (
+                      <ActionButton
+                        variant="text"
+                        onClick={() => void library.copy(row.id, visit, "previous")}
+                      >
+                        Recover as a copy
+                      </ActionButton>
+                    ) : (
+                      <p>No readable previous version is available. The original is unchanged.</p>
+                    )}
+                  </div>
+                )}
+                {current && draft === null && (
+                  <PageActions active={active} library={library} detail={detail(row, rows)} />
+                )}
                 {current && draft !== null && (
                   <form
                     className="flex flex-wrap justify-end gap-2 px-3 pb-3"

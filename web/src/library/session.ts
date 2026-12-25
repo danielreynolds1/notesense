@@ -195,6 +195,15 @@ export class Session {
     if (first) this.flushView();
   }
 
+  replace(snapshot: Snapshot) {
+    const place = rememberView(this.state);
+    this.base = snapshot;
+    this.state = withPreference(initialiseEditor(snapshot.page), place);
+    this.title = snapshot.title;
+    this.editedAt = snapshot.entry.editedAt;
+    this.retryView();
+  }
+
   // Keep only settled view and history. A new visit starts in Pan and receives
   // current dimensions from the mounted canvas.
   resetInput(preference: unknown = rememberView(this.state)) {

@@ -3,6 +3,7 @@ import { createPage } from "../model/page";
 import { requireCurrent, sameVersion, type Entry } from "../storage/catalogue";
 import type { NamedPage } from "../storage/document";
 import type { PageStore } from "../storage/local";
+import type { Snapshot } from "../storage/pages";
 import { DocumentError } from "../storage/validation";
 import type { Ownership } from "../storage/writers";
 import { describe, Session } from "./session";
@@ -20,7 +21,8 @@ export class Library {
   active: Session | null = null;
   readonly sessions = new Map<string, Session>();
   readonly catalogue = new Map<string, Entry>();
-  readonly unreadable = new Map<string, string>();
+  readonly unreadable = new Map<string, { message: string; recoverable: boolean }>();
+  managing = false;
   unavailable: string | null = null;
   notice: string | null = null;
   activation = 0;
@@ -156,6 +158,7 @@ export class Library {
   }
 
   create(title = untitled) {
+    if (this.managing) return;
     this.blank(true, title.trim() || untitled);
   }
 
@@ -172,6 +175,7 @@ export class Library {
   }
 
   async open(id: string) {
+    if (this.managing) return false;
     return this.visit(id, ++this.intent);
   }
 
@@ -213,7 +217,17 @@ export class Library {
     } catch (error) {
       if (this.intent === intent && !this.closed) {
         const message = describe(error);
-        if (error instanceof DocumentError) this.unreadable.set(id, message);
+        if (error instanceof DocumentError) {
+          const previous = this.catalogue.get(id)?.previous;
+          const recoverable =
+            !!previous &&
+            (await store.read(id, "previous").then(
+              () => true,
+              () => false,
+            ));
+          if (this.intent !== intent || this.closed) return false;
+          this.unreadable.set(id, { message, recoverable });
+        }
         this.notice = (this.catalogue.get(id)?.title ?? "Page") + " — " + message;
         this.changed();
       }
@@ -244,11 +258,11 @@ export class Library {
   }
 
   dispatch(visit: number, action: EditorAction) {
-    if (visit === this.activation) this.active?.dispatch(action);
+    if (visit === this.activation && !this.managing) this.active?.dispatch(action);
   }
 
   rename(visit: number, title: string) {
-    if (visit === this.activation) this.active?.rename(title);
+    if (visit === this.activation && !this.managing) this.active?.rename(title);
   }
 
   saved(session: Session, first: boolean) {
@@ -297,8 +311,55 @@ export class Library {
     this.changed();
   }
 
-  async copy(id: string, visit: number) {
-    if (this.activation !== visit) return;
+  canManage(visit: number, base: Snapshot) {
+    const session = this.active;
+    return (
+      !this.closed &&
+      !!this.store &&
+      this.activation === visit &&
+      session?.base === base &&
+      !session.readOnly &&
+      session.rights?.current() === true &&
+      !session.state.text &&
+      !session.dirty &&
+      !session.saving
+    );
+  }
+
+  async restorePrevious(visit: number, base: Snapshot) {
+    const session = this.active;
+    const store = this.store;
+    if (!session || !store || this.managing || !base.entry.previous || !this.canManage(visit, base))
+      return;
+    this.managing = true;
+    this.intent++;
+    this.changed();
+    try {
+      const prior = await store.read(session.id, "previous");
+      requireCurrent(this.canManage(visit, base) && sameVersion(base.entry, prior.entry));
+      const restored = await store.save({
+        page: prior.page,
+        title: prior.title,
+        base,
+        token: session.rights!.token,
+        editedAt: this.now(),
+        writeId: this.nextId(),
+      });
+      if (this.closed || this.active !== session) return;
+      this.catalogue.set(session.id, restored.entry);
+      session.replace(restored);
+      this.notice = null;
+      this.activate(session);
+    } catch (error) {
+      this.notice = "Could not restore the previous version. " + describe(error);
+    } finally {
+      this.managing = false;
+      this.changed();
+    }
+  }
+
+  async copy(id: string, visit: number, which: "current" | "previous" = "current") {
+    if (this.activation !== visit || this.managing) return;
     const session = this.sessions.get(id);
     const intent = ++this.intent;
     const newId = this.nextId();
@@ -313,8 +374,11 @@ export class Library {
     }
     if (!this.store) return;
     try {
-      const named = await this.store.copy(id, newId);
-      if (this.intent === intent && !this.closed) this.newPage(named);
+      const named = await this.store.copy(id, newId, which);
+      if (this.intent === intent && !this.closed) {
+        this.notice = null;
+        this.newPage(named);
+      }
     } catch (error) {
       this.notice = describe(error);
       this.changed();
@@ -323,7 +387,9 @@ export class Library {
 
   get unsafe() {
     return (
-      !!this.active?.state.text || [...this.sessions.values()].some((session) => session.dirty)
+      this.managing ||
+      !!this.active?.state.text ||
+      [...this.sessions.values()].some((session) => session.dirty)
     );
   }
 
