@@ -55,30 +55,37 @@ export function navigationReadout(view: Viewport) {
 }
 
 export type ProjectedItem = Readonly<{
-  layerId: string;
   item: NoteItem;
   position: Point;
   size: Size;
 }>;
 
-export function projectedItems({ page, view }: EditorState): readonly ProjectedItem[] {
+export type ProjectedLayer = Readonly<{ id: string; items: readonly ProjectedItem[] }>;
+
+export function projectItem(view: Viewport, item: NoteItem): ProjectedItem {
+  const { bounds } = item;
+  return {
+    item,
+    position: project(view, { x: bounds.left, y: bounds.top }),
+    size: {
+      width: (bounds.right - bounds.left) * view.zoom,
+      height: (bounds.bottom - bounds.top) * view.zoom,
+    },
+  };
+}
+
+export function projectedLayers({
+  page,
+  view,
+}: Pick<EditorState, "page" | "view">): readonly ProjectedLayer[] {
   if (!hasArea(view.size)) return [];
   const frame = visibleRectangle(view);
-  const result: ProjectedItem[] = [];
-  for (const layer of visibleLayers(page)) {
+  // Keep empty layers in paint order so even the first preview has a place in the stack.
+  return visibleLayers(page).map((layer) => {
+    const items: ProjectedItem[] = [];
     for (const item of layer.items) {
-      const { bounds } = item;
-      if (!intersects(frame, bounds)) continue;
-      result.push({
-        layerId: layer.id,
-        item,
-        position: project(view, { x: bounds.left, y: bounds.top }),
-        size: {
-          width: (bounds.right - bounds.left) * view.zoom,
-          height: (bounds.bottom - bounds.top) * view.zoom,
-        },
-      });
+      if (intersects(frame, item.bounds)) items.push(projectItem(view, item));
     }
-  }
-  return result;
+    return { id: layer.id, items };
+  });
 }

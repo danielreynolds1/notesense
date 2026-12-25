@@ -1,0 +1,57 @@
+import { expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { createPage } from "../../src/model/page";
+import { Editor } from "../../src/ui/Editor";
+
+test("the keyboard selects tools independently of focus, with separate brush settings", async () => {
+  const editor = await render(<Editor initialPage={createPage("page", "first")} />);
+  const tools = editor.getByRole("group", { name: "Page tools" });
+  const button = (name: string) => tools.getByRole("button", { name, exact: true });
+  const setting = (name: string) => tools.getByRole("combobox", { name });
+  const touch = tools.getByRole("switch", { name: "Draw with touch" });
+  const canvas = editor.getByRole("application");
+  await expect.element(button("Pan")).toHaveAttribute("aria-pressed", "true");
+  await expect.element(touch).not.toBeChecked();
+  await userEvent.tab();
+  await userEvent.tab();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(button("Pen")).toHaveAttribute("aria-pressed", "true");
+  await expect.element(button("Pan")).toHaveAttribute("aria-pressed", "false");
+  await expect
+    .element(canvas)
+    .toHaveAccessibleDescription(/Draw with Pen.*touch is off.*Space.*middle mouse/);
+  await userEvent.tab();
+  await userEvent.tab();
+  await expect.element(setting("Pen colour")).toHaveFocus();
+  await userEvent.keyboard("blu");
+  await userEvent.tab();
+  await expect.element(setting("Pen width")).toHaveFocus();
+  await userEvent.keyboard("4");
+  await userEvent.tab({ shift: true });
+  await userEvent.tab({ shift: true });
+  await expect.element(button("Highlighter")).toHaveFocus();
+  await expect.element(button("Highlighter")).toHaveStyle({ outlineStyle: "solid" });
+  await expect.element(button("Pen")).toHaveAttribute("aria-pressed", "true");
+  await expect.element(setting("Pen colour")).toHaveDisplayValue("Blue");
+  await expect.element(setting("Pen width")).toHaveDisplayValue("4 units");
+  await userEvent.keyboard(" ");
+  await expect.element(button("Highlighter")).toHaveAttribute("aria-pressed", "true");
+  await expect.element(setting("Highlighter colour")).toHaveDisplayValue("Yellow");
+  await expect.element(setting("Highlighter width")).toHaveDisplayValue("12 units");
+  await userEvent.tab();
+  await userEvent.tab();
+  await userEvent.tab();
+  await userEvent.keyboard(" ");
+  await expect.element(touch).toBeChecked();
+  await expect.element(canvas).toHaveAccessibleDescription(/Highlighter.*touch is on/);
+  for (let i = 0; i < 4; i++) await userEvent.tab({ shift: true });
+  await userEvent.keyboard("{Enter}");
+  await expect.element(setting("Pen colour")).toHaveDisplayValue("Blue");
+  await expect.element(setting("Pen width")).toHaveDisplayValue("4 units");
+  await userEvent.tab({ shift: true });
+  await userEvent.keyboard("{Enter}");
+  await expect.element(button("Pan")).toHaveAttribute("aria-pressed", "true");
+  await expect.element(canvas).toHaveAccessibleDescription("Drag or use the arrow keys to pan");
+  expect(tools.getByRole("combobox").elements()).toHaveLength(0);
+});

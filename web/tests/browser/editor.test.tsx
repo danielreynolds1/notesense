@@ -1,6 +1,7 @@
 import { assert, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { initialTools } from "../../src/editor/tools";
 import { createPage } from "../../src/model/page";
 import { createViewport } from "../../src/model/viewport";
 import { PageViewport } from "../../src/ui/viewport/PageViewport";
@@ -86,7 +87,14 @@ test("the viewport measures only the page and disconnects on unmount", async () 
         }}
       >
         <header style={{ gridArea: "header", height: 60 }} />
-        <PageViewport view={createViewport()} onInput={input} />
+        <PageViewport
+          view={createViewport()}
+          layers={[]}
+          tools={initialTools}
+          target={undefined}
+          activeEdit={null}
+          onInput={input}
+        />
         <nav style={{ gridArea: "nav", height: 40 }} />
       </div>
     );

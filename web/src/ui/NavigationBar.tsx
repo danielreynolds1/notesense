@@ -1,16 +1,18 @@
 import type { navigationReadout } from "../editor/selectors";
+import type { Tools } from "../editor/tools";
 import type { ZoomDirection } from "../model/viewport";
 import { ActionButton } from "./ActionButton";
 import { Icon } from "./Icon";
 
 type NavigationBarProps = {
+  tools: Tools;
   readout: ReturnType<typeof navigationReadout>;
   onZoom: (direction: ZoomDirection) => void;
   onFit: () => void;
   onReset: () => void;
 };
 
-export function NavigationBar({ readout, onZoom, onFit, onReset }: NavigationBarProps) {
+export function NavigationBar({ tools, readout, onZoom, onFit, onReset }: NavigationBarProps) {
   return (
     <nav
       aria-label="Page navigation"
@@ -18,10 +20,21 @@ export function NavigationBar({ readout, onZoom, onFit, onReset }: NavigationBar
     >
       <div
         className="flex items-center gap-2 text-xs text-balance whitespace-normal text-muted compact-nav:hidden"
-        id="pan-help"
+        id="canvas-help"
       >
         <Icon name="hand" />
-        <span>Drag or use the arrow keys to pan</span>
+        {tools.selected === "pan" ? (
+          <span>Drag or use the arrow keys to pan</span>
+        ) : (
+          <span>
+            <span className="sr-only">
+              {tools.selected === "pen" ? "Draw with Pen." : "Mark text with Highlighter."} Draw
+              with touch is {tools.drawWithTouch ? "on" : "off"}.{" "}
+            </span>
+            Hold Space and drag or use the middle mouse button to pan
+            <span className="sr-only">. Use the arrow keys to pan. Escape cancels an edit.</span>
+          </span>
+        )}
       </div>
       <div
         className="ml-auto flex items-center gap-3 text-muted compact-nav:mr-auto compact-nav:ml-0 icon-nav:flex-col icon-nav:items-start icon-nav:gap-0.5 icon-nav:text-xs"

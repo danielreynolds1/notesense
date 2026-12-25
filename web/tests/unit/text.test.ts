@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { initialiseEditor, reduceEditor } from "../../src/editor/reducer";
-import { projectedItems } from "../../src/editor/selectors";
+import { projectedLayers } from "../../src/editor/selectors";
 import { moveLayer, type Page, visibleBounds } from "../../src/model/page";
 import { createTextBox } from "../../src/model/text";
 import { readDocument, textDocument } from "../../src/ui/text/schema";
@@ -77,18 +77,21 @@ test("Fit sees the full visible box after clipping, including a distant locked l
   expect(visibleBounds(page)).toEqual({ left: -120, top: -20, right: 200, bottom: 110 });
   const state = initialiseEditor(page);
   const view = { centre: { x: 223.25, y: 100 }, size: { width: 100, height: 50 }, zoom: 1.25 };
-  expect(projectedItems({ ...state, view })).toEqual([
+  expect(projectedLayers({ ...state, view })[1]?.items).toEqual([
     {
       item: label,
-      layerId: "answers",
       position: { x: -179.0625, y: -87.5 },
       size: { width: 200, height: 125 },
     },
   ]);
   const away = { ...state, view: { ...view, centre: { x: 500, y: 200 } } };
-  expect(projectedItems(away)).toEqual([]);
+  expect(projectedLayers(away).flatMap((layer) => layer.items)).toEqual([]);
   const fit = reduceEditor(away, { type: "view/fit" });
   expect(fit.view.centre).toEqual({ x: 40, y: 45 });
-  expect(projectedItems(fit).map((entry) => entry.item)).toEqual([line, label, highlight]);
+  expect(
+    projectedLayers(fit)
+      .flatMap((layer) => layer.items)
+      .map((entry) => entry.item),
+  ).toEqual([line, label, highlight]);
   expect(fit.page).toBe(page);
 });

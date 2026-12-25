@@ -4,7 +4,7 @@ import {
   editTarget,
   layerRows,
   navigationReadout,
-  projectedItems,
+  projectedLayers,
 } from "../../src/editor/selectors";
 import { createStroke } from "../../src/model/ink";
 import { appendLayer, createPage, visibleBounds } from "../../src/model/page";
@@ -67,7 +67,7 @@ test("moving the back row up reverses paint order at the same projected coordina
   const after = reduceEditor(before, { type: "layer/move", id: "lower", placement });
   expect(layerRows(after).map((row) => row.id)).toEqual(["lower", "upper"]);
   expect(layerRows(after)[0]?.moveDown).toEqual({ targetId: "upper", side: "below" });
-  expect(projectedItems(after)).toEqual(projectedItems(before).toReversed());
+  expect(projectedLayers(after)).toEqual(projectedLayers(before).toReversed());
   expect(after.selectedLayerId).toBe("upper");
 });
 
@@ -111,19 +111,20 @@ test("projection retains partial marks, clips off-screen marks and skips hidden 
       ],
     })),
   });
-  expect(projectedItems(scene)).toEqual([]);
+  expect(projectedLayers(scene)).toEqual([]);
   const view = { ...scene.view, size: { width: 100, height: 60 }, zoom: 2 };
   const visible = { ...scene, view };
-  const items = projectedItems(visible);
+  const layers = projectedLayers(visible);
   const locked = reduceEditor(visible, { type: "layer/lock", id: "upper", locked: true });
-  expect(projectedItems(locked).map(({ layerId }) => layerId)).toEqual(["lower", "upper"]);
-  expect(items.map(({ layerId }) => layerId)).toEqual(["lower", "upper"]);
-  expect(items[0]).toMatchObject({
+  expect(projectedLayers(locked)).toEqual(layers);
+  expect(layers.map(({ id }) => id)).toEqual(["lower", "upper"]);
+  expect(layers.map(({ items }) => items.length)).toEqual([1, 1]);
+  expect(layers[0]?.items[0]).toMatchObject({
     position: { x: -2, y: 34 },
     size: { width: 22, height: 4 },
   });
   const hidden = reduceEditor(visible, { type: "layer/toggle", id: "upper" });
-  expect(projectedItems(hidden)).toEqual([items[0]]);
+  expect(projectedLayers(hidden)).toEqual([layers[0]]);
 });
 
 test("fit keeps a positive zoom readout even across a million page units", () => {
@@ -154,11 +155,11 @@ test("a thick edge survives clipping and Fit includes distant locked ink at full
   });
   const view = { centre: { x: 86, y: 0 }, zoom: 2, size: { width: 100, height: 60 } };
   // The centreline ends at 60 and the left viewport edge is 61.
-  expect(projectedItems({ ...notes, view })).toMatchObject([
+  expect(projectedLayers({ ...notes, view })[0]?.items).toMatchObject([
     { item: line, position: { x: -246, y: 26 }, size: { width: 248, height: 8 } },
   ]);
   const away = { ...notes, view: { ...view, centre: { x: 500, y: 0 } } };
-  expect(projectedItems(away)).toEqual([]);
+  expect(projectedLayers(away)).toEqual([{ id: "lower", items: [] }]);
   expect(visibleBounds(notes.page)).toEqual({ left: -82, top: -42, right: 62, bottom: 2 });
   const fitted = reduceEditor(away, { type: "view/fit" });
   expect(fitted.view.centre).toEqual({ x: -10, y: -20 });
@@ -167,5 +168,5 @@ test("a thick edge survives clipping and Fit includes distant locked ink at full
   expect(frame.right).toBeGreaterThan(62);
   expect(frame.top).toBeLessThan(-42);
   expect(frame.bottom).toBeGreaterThan(2);
-  expect(projectedItems(fitted).map(({ item }) => item)).toEqual([line, dot]);
+  expect(projectedLayers(fitted)[0]?.items.map(({ item }) => item)).toEqual([line, dot]);
 });

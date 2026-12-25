@@ -5,6 +5,38 @@ import { createPage } from "../../src/model/page";
 import { Editor } from "../../src/ui/Editor";
 import { choose, rowNames } from "./fixtures/layerControls";
 import { renderMarks } from "./fixtures/marks";
+import { syntheticPointer } from "./fixtures/pointer";
+
+test("page history explains both restrictions, then selects the content layer on explicit retry", async () => {
+  await render(<Editor initialPage={createPage("p", "one")} />);
+  await button("Add layer").click();
+  await button("Pen").click();
+  const canvas = page.getByRole("application").element();
+  const draw = syntheticPointer(canvas);
+  draw("pointerdown");
+  draw("pointerup", 50, 10);
+  await expect.poll(() => canvas.querySelectorAll("[data-stroke-id]").length).toBe(1);
+  await button("Layer 1").click();
+  await button("Hide Layer 2").click();
+  await choose("Layer 2", "Lock");
+  await userEvent.keyboard("{Control>}z{/Control}");
+  const announcement = () => document.querySelector("[data-history] [aria-live]");
+  expect(announcement()).toBeVisible();
+  expect(announcement()?.textContent).toBe("Show and unlock Layer 2 to undo Draw stroke.");
+  await expect.element(button("Undo")).toHaveAccessibleDescription(/Show and unlock Layer 2/);
+  await button("Show Layer 2").click();
+  await expect.element(button("Undo")).toHaveAccessibleDescription(/^Unlock Layer 2/);
+  await choose("Layer 2", "Unlock");
+  await expect.element(button("Layer 1")).toHaveAttribute("aria-pressed", "true");
+  expect(canvas.querySelectorAll("[data-stroke-id]")).toHaveLength(1);
+  await button("Undo").click();
+  await expect.element(button("Layer 2")).toHaveAttribute("aria-pressed", "true");
+  expect(canvas.querySelectorAll("[data-stroke-id]")).toHaveLength(0);
+  await button("Layer 1").click();
+  await button("Redo").click();
+  await expect.element(button("Layer 2")).toHaveAttribute("aria-pressed", "true");
+  expect(canvas.querySelectorAll("[data-stroke-id]")).toHaveLength(1);
+});
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 const dialog = () => page.getByRole("dialog", { name: "Delete “Layer 2”?" });

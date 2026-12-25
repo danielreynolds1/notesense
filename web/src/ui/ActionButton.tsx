@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 const variants = {
   icon: "size-9 enabled:hover:bg-control-hover",
   text: "h-9 px-2.5 enabled:hover:bg-control-hover",
+  tool: "h-9 px-2 text-readout hover:bg-row-hover aria-pressed:bg-selection aria-pressed:text-selection-ink aria-pressed:inset-ring aria-pressed:inset-ring-selection-line compact-nav:h-10 icon-nav:h-12 icon-nav:flex-col icon-nav:gap-0.5",
   primary:
     "h-9 bg-accent px-3 text-white shadow-sm enabled:hover:bg-accent-hover enabled:active:bg-accent-active",
   danger:
@@ -11,7 +12,7 @@ const variants = {
 
 type ActionButtonProps = Pick<
   ComponentProps<"button">,
-  "aria-haspopup" | "aria-expanded" | "onKeyDown"
+  "aria-haspopup" | "aria-expanded" | "aria-pressed" | "onKeyDown"
 > & {
   variant: keyof typeof variants;
   label?: string;

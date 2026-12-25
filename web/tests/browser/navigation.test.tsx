@@ -135,6 +135,12 @@ test.each(["pointercancel", "lostpointercapture"])("%s ends the active drag", as
 test("arrow keys move the centre in all directions only with canvas focus", async () => {
   const editor = await openEditor();
   const surface = editor.getByRole("application");
+  for (const name of ["Pan", "Pen", "Highlighter"]) {
+    await userEvent.tab();
+    await expect.element(editor.getByRole("button", { name, exact: true })).toHaveFocus();
+  }
+  await userEvent.tab();
+  await expect.element(editor.getByRole("switch", { name: "Draw with touch" })).toHaveFocus();
   await userEvent.tab();
   await expect.element(surface).toHaveFocus();
   await expect.element(surface).toHaveStyle({
@@ -268,12 +274,16 @@ test("wheel zoom uses the canvas origin even when the event starts on a mark", a
   const upper = editor.getByTestId("upper");
   await expect.element(upper).toBeVisible();
   const { x, y, width, height } = upper.element().getBoundingClientRect();
-  const point = { clientX: x + width / 2, clientY: y + height / 2 };
+  // Wheel events have integer client coordinates even when the mark spans a half pixel.
+  const point = { clientX: Math.floor(x + width / 2), clientY: Math.floor(y + height / 2) };
   expect(wheel(upper.element(), point)).toBe(true);
   await expectCentre(editor, 12, -4);
   await expect.element(editor.getByText("125%")).toBeVisible();
   for (const mark of [lower, upper]) {
-    expect(centreOffset(mark, surface)).toEqual({ x: 60, y: -20 });
+    expect(centreOffset(mark, surface)).toEqual({
+      x: 60 + (x + width / 2 - point.clientX) * 0.25,
+      y: -20 + (y + height / 2 - point.clientY) * 0.25,
+    });
   }
   wheel(surface.element(), { ...point, deltaY: 1, deltaMode: WheelEvent.DOM_DELTA_LINE });
   await expectCentre(editor, 0, 0);
