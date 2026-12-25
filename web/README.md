@@ -12,6 +12,18 @@ Draw a diagram on one layer and highlight it on another. You can erase whole str
 
 The title opens recent pages ordered by last edit. Search ignores case and duplicate names show identifying details. Press Enter in search to open the first result, or Escape to return to the title. Opening and navigating leave edit times unchanged. The save control opens details, including pending work on other pages. Wait until every page is saved before closing. A view warning means the notes can still be saved even if your place is lost.
 
+### If saving stops
+
+Choose the save indicator to see affected pages and the reason. If storage is full, free space and choose **Retry**. You can switch, keep editing and use Undo while the failed page stays in this tab. A successful retry saves the latest edits. If another tab has replaced the page, choose **Keep edits as a copy**. When storage cannot open, you can work on temporary pages and retry the connection without replacing existing notes.
+
+Keep this tab open while work is unsaved. The browser may warn before departure, but closing, reloading or losing the tab can discard unfinished and unsaved changes. Both local versions depend on this browser and site. Clearing site data, private browsing cleanup or storage eviction can remove both. There is no server backup.
+
+### Recover a page
+
+- On a saved editable page, open its title and check the previous save time. Choose **Restore previous version** and confirm **Restore version**. The displaced version becomes the one previous save. A later successful edit replaces that recovery slot.
+- If a page is damaged or from an unsupported version, its row explains the problem. **Recover as a copy** opens a separate page when the previous version is readable. Damage to shared data can affect both versions.
+- To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
+
 ## Development
 
 Use Node.js 22.12+ on the 22.x line, 24.x, or 26+. [Install pnpm](https://pnpm.io/installation) and run all commands from `web/`. Check that `pnpm --version` matches the version pinned in [package.json](package.json) under `packageManager`.

@@ -7,6 +7,7 @@ import type { Snapshot } from "../storage/pages";
 import { DocumentError } from "../storage/validation";
 import type { Ownership } from "../storage/writers";
 import { describe, Session } from "./session";
+import { Trash } from "./trash";
 
 type Connect = (disconnected: () => void) => Promise<PageStore>;
 export type Row = Pick<Entry, "id" | "title" | "editedAt">;
@@ -21,6 +22,7 @@ export class Library {
   active: Session | null = null;
   readonly sessions = new Map<string, Session>();
   readonly catalogue = new Map<string, Entry>();
+  readonly trash = new Trash(this);
   readonly unreadable = new Map<string, { message: string; recoverable: boolean }>();
   managing = false;
   unavailable: string | null = null;
@@ -87,6 +89,7 @@ export class Library {
       store = await this.connect(() => {
         if (this.store !== store || this.closed) return;
         this.store = null;
+        this.trash.stop();
         this.unavailable = "Local storage closed. Retry to reconnect.";
         for (const session of this.sessions.values()) void session.release();
         this.changed();
@@ -106,6 +109,7 @@ export class Library {
   private replaceRows(rows: Entry[]) {
     this.catalogue.clear();
     for (const row of rows) this.catalogue.set(row.id, row);
+    this.trash.schedule();
     for (const [id, session] of this.sessions) {
       if (session === this.active || session.dirty || !session.base) continue;
       if (!sameVersion(session.base.entry, this.catalogue.get(id))) {
@@ -326,6 +330,44 @@ export class Library {
     );
   }
 
+  async remove(visit: number, base: Snapshot) {
+    const { active, store } = this;
+    if (!active || !store || this.managing || !this.canManage(visit, base)) return;
+    this.managing = true;
+    this.intent++;
+    this.changed();
+    try {
+      const trashed = await store.trash(base.entry, active.rights!.token, "remove");
+      if (this.closed) return;
+      this.catalogue.set(active.id, trashed);
+      this.sessions.delete(active.id);
+      this.trash.schedule();
+      await active.dispose();
+      if (!this.closed) await this.fallback();
+    } catch (error) {
+      this.notice = "Could not move the page to Trash. " + describe(error);
+    } finally {
+      this.managing = false;
+      this.changed();
+    }
+  }
+
+  async restoreTrash(row: Entry, visit: number) {
+    if (this.managing || this.closed || !this.store || visit !== this.activation) return;
+    this.managing = true;
+    const intent = ++this.intent;
+    this.changed();
+    try {
+      await this.trash.restore(row);
+      if (this.intent === intent && !this.closed) await this.visit(row.id, intent);
+    } catch (error) {
+      this.notice = describe(error);
+    } finally {
+      this.managing = false;
+      this.changed();
+    }
+  }
+
   async restorePrevious(visit: number, base: Snapshot) {
     const session = this.active;
     const store = this.store;
@@ -407,6 +449,7 @@ export class Library {
 
   async close() {
     this.closed = true;
+    this.trash.stop();
     this.intent++;
     await Promise.all([...this.sessions.values()].map((session) => session.dispose()));
     this.store?.close();

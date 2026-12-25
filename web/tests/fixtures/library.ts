@@ -91,6 +91,8 @@ export function memory(...pages: Snapshot[]) {
       else places.set(key, view);
     }),
     close: vi.fn(),
+    trash: vi.fn<PageStore["trash"]>(),
+    purge: vi.fn<PageStore["purge"]>(),
   } satisfies PageStore;
   const connect = vi.fn(async (_disconnected: () => void) => store);
   const makeLibrary = () => new Library(connect, id, clock);

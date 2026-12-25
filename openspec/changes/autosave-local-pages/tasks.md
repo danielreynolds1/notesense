@@ -50,9 +50,9 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands from the w
 
 - [x] 6.1 Display the prior save time and restore the previous version as a new revision only after confirmation on a clean, owned page. Test cancel, rollback, recovery of the displaced version, failure during restoration and fresh history for the restored page only.
 - [x] 6.2 Isolate unreadable pages and offer recovery of a valid predecessor as a new page. Seed unsupported and damaged data alongside a healthy page. Verify unchanged original records, access to the healthy page and useful feedback with no readable predecessor.
-- [ ] 6.3 Add named Move to Trash confirmation and restoration. Test Cancel focus, duplicate titles, unsaved work, obsolete confirmation, restoration under the same ID, next-page selection and the last page returning to a blank editor.
-- [ ] 6.4 Expire entries individually after 30 days. Test just before and at expiry, startup after a long absence, a failed cleanup and retry, a delayed purge after restoration and repeat deletion. Check both revisions and associated records are removed only for expired pages.
-- [ ] 6.5 Document Retry, temporary pages, previous-version recovery, Trash and the risk of losing both local versions. Verify the instructions with a failed save and a restored page. Check that no file transfer or server backup is promised.
+- [x] 6.3 Add named Move to Trash confirmation and restoration. Test Cancel focus, duplicate titles, unsaved work, obsolete confirmation, restoration under the same ID, next-page selection and the last page returning to a blank editor.
+- [x] 6.4 Expire entries individually after 30 days. Test just before and at expiry, startup after a long absence, a failed cleanup and retry, a delayed purge after restoration and repeat deletion. Check both revisions and associated records are removed only for expired pages.
+- [x] 6.5 Document Retry, temporary pages, previous-version recovery, Trash and the risk of losing both local versions. Verify the instructions with a failed save and a restored page. Check that no file transfer or server backup is promised.
 
 ## 7. Verify the integrated release
 

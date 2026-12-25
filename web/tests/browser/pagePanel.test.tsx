@@ -48,7 +48,9 @@ test("filter duplicate titles, open by identity, rename, cancel and create throu
   await expect.element(button("Rename")).toBeDisabled();
   await button("Cancel").click();
   expect(library.active?.title).toBe("Week 2");
-  expect(results.elements()[0]?.textContent).toMatch(/^Week 2.*Current$/);
+  expect(results.elements()[0]?.querySelector('[aria-current="page"]')?.textContent).toMatch(
+    /^Week 2.*Current$/,
+  );
   await button("New page").click();
   await expect.element(button("Pages, Untitled page")).toBeVisible();
   await expect.element(current()).toHaveTextContent("Saved locally");

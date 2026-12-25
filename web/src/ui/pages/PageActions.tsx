@@ -6,7 +6,7 @@ import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
 
 type Props = { library: Library; active: Session; detail: string };
-type Confirmation = { visit: number; base: Snapshot };
+type Confirmation = { visit: number; base: Snapshot; remove: boolean };
 
 function confirmDialog(dialog: HTMLDialogElement | null) {
   if (!dialog) return;
@@ -19,17 +19,33 @@ export function PageActions({ library, active, detail }: Props) {
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
   const titleId = useId();
   const { base } = active;
-  if (!base || active.readOnly || base.entry.previousTime === null) return null;
+  if (!base || active.readOnly) return null;
   const visit = library.activation;
   const enabled = library.canManage(visit, base) && !library.managing;
-  const date = new Date(base.entry.previousTime).toLocaleString();
+  const date =
+    base.entry.previousTime === null ? null : new Date(base.entry.previousTime).toLocaleString();
   return (
     <div className="flex flex-wrap items-center justify-between gap-1 px-3 pb-2 text-xs text-readout">
-      <span>Previous save · {date}</span>
-      <ActionButton variant="text" disabled={!enabled} onClick={() => setConfirm({ visit, base })}>
-        <Icon name="undo" className="size-4" />
-        Restore previous version
+      {date && <span className="w-full">Previous save · {date}</span>}
+      {date && (
+        <ActionButton
+          variant="text"
+          disabled={!enabled}
+          onClick={() => setConfirm({ visit, base, remove: false })}
+        >
+          <Icon name="undo" className="size-4" />
+          Restore previous version
+        </ActionButton>
+      )}
+      <ActionButton
+        variant="text"
+        disabled={!enabled}
+        onClick={() => setConfirm({ visit, base, remove: true })}
+      >
+        <Icon name="trash" className="size-4" />
+        Move to Trash
       </ActionButton>
+      {active.dirty && <span className="w-full">Save this page before recovery or removal.</span>}
       {confirm && (
         <dialog
           ref={confirmDialog}
@@ -46,12 +62,17 @@ export function PageActions({ library, active, detail }: Props) {
             id={titleId}
             className="max-h-[30dvh] overflow-y-auto text-lg font-semibold wrap-anywhere"
           >
-            Restore “{confirm.base.title}”?
+            {confirm.remove
+              ? "Move “" + confirm.base.title + "” to Trash?"
+              : "Restore “" + confirm.base.title + "”?"}
           </h3>
           <p className="mt-1 text-xs text-muted">{detail}</p>
           <p id={titleId + "-description"} className="mt-3 text-readout">
-            Restore the save from {date}? The current page becomes the previous version and this
-            page’s Undo and Redo history clears.
+            {confirm.remove
+              ? "You can restore this page from Trash for 30 days. After that, both saved versions are permanently removed."
+              : "Restore the save from " +
+                date +
+                "? The current page becomes the previous version and this page’s Undo and Redo history clears."}
           </p>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <ActionButton
@@ -62,14 +83,15 @@ export function PageActions({ library, active, detail }: Props) {
               Cancel
             </ActionButton>
             <ActionButton
-              variant="primary"
+              variant={confirm.remove ? "danger" : "primary"}
               disabled={!enabled || confirm.base !== base}
               onClick={async () => {
-                await library.restorePrevious(confirm.visit, confirm.base);
+                if (confirm.remove) await library.remove(confirm.visit, confirm.base);
+                else await library.restorePrevious(confirm.visit, confirm.base);
                 setConfirm(null);
               }}
             >
-              {library.managing ? "Restoring…" : "Restore version"}
+              {library.managing ? "Working…" : confirm.remove ? "Move to Trash" : "Restore version"}
             </ActionButton>
           </div>
         </dialog>
