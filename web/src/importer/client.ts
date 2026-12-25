@@ -20,7 +20,8 @@ export function checkSize(bytes: number) {
 export async function prepareDocument(
   source: Source,
   signal: AbortSignal,
-  start: () => Worker,
+  start: () => Worker = () =>
+    new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }),
 ): Promise<Preview> {
   signal.throwIfAborted();
   checkSize(source.bytes.length);
