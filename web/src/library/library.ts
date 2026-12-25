@@ -1,4 +1,5 @@
 import type { EditorAction } from "../editor/reducer";
+import type { Preview } from "../importer/client";
 import { createPage } from "../model/page";
 import { requireCurrent, sameVersion, type CatalogueRow, type Entry } from "../storage/catalogue";
 import type { NamedPage } from "../storage/document";
@@ -12,6 +13,12 @@ import { Trash } from "./trash";
 type Connect = (disconnected: () => void) => Promise<PageStore>;
 export type Row = Pick<Entry, "id" | "title" | "editedAt">;
 export const untitled = "Untitled page";
+export type ImportDestination = "new" | "revision";
+export type ImportAttempt = {
+  current: () => boolean;
+  cancel: () => void;
+  confirm: (preview: Preview) => boolean;
+};
 
 function recent(a: Row, b: Row) {
   return b.editedAt - a.editedAt || a.id.localeCompare(b.id);
@@ -33,6 +40,7 @@ export class Library {
   private listeners = new Set<() => void>();
   private version = 0;
   private intent = 0;
+  private importVisit = 0;
   private boot: Promise<void> | undefined;
   private connecting: Promise<void> | undefined;
   private lastWrite = Promise.resolve();
@@ -189,6 +197,49 @@ export class Library {
     this.blank(true, title.trim() || untitled);
   }
 
+  // Preview is local to the picker. No page, lease or save exists until the
+  // current attempt is accepted. A completed autosave may change the head.
+  beginImport(destination: ImportDestination): ImportAttempt | undefined {
+    const { active, activation, intent } = this;
+    if (!active || this.closed || this.managing) return;
+    const { revisionId, page } = active.state;
+    const expected = page.background;
+    const token = ++this.importVisit;
+    const current = () =>
+      !this.closed &&
+      !this.managing &&
+      this.importVisit === token &&
+      this.activation === activation &&
+      this.intent === intent &&
+      this.active === active &&
+      active.state.page.background === expected &&
+      active.state.revisionId === revisionId &&
+      (destination === "new" || (!!revisionId && active.canAppend()));
+    const cancel = () => {
+      if (this.importVisit === token) this.importVisit++;
+    };
+    if (!current()) return;
+    return {
+      current,
+      cancel,
+      confirm: ({ revision, title }) => {
+        if (!current()) return false;
+        cancel();
+        if (destination === "new") {
+          this.newPage({
+            title: title.trim() || untitled,
+            page: createPage(this.nextId(), this.nextId(), revision),
+          });
+          return true;
+        }
+        if (!revisionId) return false;
+        this.finishText?.();
+        active.dispatch({ type: "background/append", revision, expected, from: revisionId });
+        return active.state.page.background !== expected;
+      },
+    };
+  }
+
   private blank(explicit: boolean, title = untitled) {
     this.newPage({ title, page: createPage(this.nextId(), this.nextId()) }, explicit);
   }
@@ -292,8 +343,12 @@ export class Library {
   }
 
   dispatch(visit: number, action: EditorAction) {
-    if (visit === this.activation && (!this.managing || action.type === "view/resize"))
-      this.active?.dispatch(action);
+    if (visit !== this.activation || (this.managing && action.type !== "view/resize")) return;
+    if (action.type === "view/revision" && this.active?.state.revisionId !== action.id) {
+      this.importVisit++;
+      this.finishText?.();
+    }
+    this.active?.dispatch(action);
   }
 
   rename(visit: number, title: string) {

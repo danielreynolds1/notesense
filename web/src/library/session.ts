@@ -94,6 +94,10 @@ export class Session {
     return true;
   }
 
+  canAppend() {
+    return this.canEdit() && (!this.base || !!this.rights);
+  }
+
   dispatch(action: EditorAction) {
     // If ownership just expired, settle only the already-open box into the
     // protected local session. The reducer still checks the text session ID.
