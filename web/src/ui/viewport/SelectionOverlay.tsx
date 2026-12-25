@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { union, type Bounds, type Point } from "../../model/geometry";
 import type { EditorState } from "../../editor/reducer";
 import { Icon } from "../Icon";
@@ -40,12 +41,11 @@ function Trace({ outline, view }: { outline: Enclosure; view: Viewport }) {
   );
 }
 
-function Highlight({ item, view }: { item: NoteItem; view: Viewport }) {
-  const box = screenBox(view, item.bounds);
+const Highlight = memo(function Highlight({ item, view }: { item: NoteItem; view: Viewport }) {
   if (item.kind === "text")
     return (
       <rect
-        {...box}
+        {...screenBox(view, item.bounds)}
         data-selected-id={item.id}
         className="fill-accent/10 stroke-accent"
         strokeDasharray="3 2"
@@ -74,7 +74,7 @@ function Highlight({ item, view }: { item: NoteItem; view: Viewport }) {
       className="fill-none stroke-accent/30"
     />
   );
-}
+});
 
 type Props = {
   items: readonly NoteItem[];

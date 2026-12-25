@@ -131,19 +131,24 @@ export function selectionPath(
 ) {
   const points = [start];
   let tip = start;
+  let preview: { ids: ReadonlySet<string>; outline: Enclosure | null } | undefined;
   return {
     add(point: Point) {
       if (hit || (tip.x === point.x && tip.y === point.y)) return;
+      preview = undefined;
       tip = point;
       if (mode === "lasso") points.push(point);
     },
     snapshot(): { ids: ReadonlySet<string>; outline: Enclosure | null } {
       if (hit) return { ids: new Set([hit.id]), outline: null };
+      // A release at the last preview point can reuse the exact enclosure test.
+      if (preview) return preview;
       const outline: Enclosure =
         mode === "rectangle"
           ? { kind: "rectangle", bounds: segmentBounds(start, tip) }
           : { kind: "lasso", points: points.slice() };
-      return { ids: enclosedIds(layer, outline), outline };
+      preview = { ids: enclosedIds(layer, outline), outline };
+      return preview;
     },
   };
 }

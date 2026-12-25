@@ -2,7 +2,7 @@ import { assert, expect, test } from "vitest";
 import { segmentBounds, type Point } from "../../src/model/geometry";
 import { createStroke, type StrokePoints } from "../../src/model/ink";
 import type { NoteItem, NoteLayer } from "../../src/model/page";
-import { enclosedIds, itemAt, textAt } from "../../src/model/selection";
+import { enclosedIds, itemAt, selectionPath, textAt } from "../../src/model/selection";
 import { labelA, sketch, sketches } from "../fixtures/sketches";
 
 function layer(...items: NoteItem[]): NoteLayer {
@@ -115,6 +115,19 @@ test("dot enclosure includes a tangent at radius two and excludes a cut at 1.9",
   const trace = shape([...square, at(0, 8), at(2, 8), at(2, 2), at(0, 2)]);
   const notes = layer(line("inside", [at(4, 5)]), line("clipped", [at(3.9, 5)]));
   expect(enclosedIds(notes, trace)).toEqual(new Set(["inside"]));
+});
+
+test("release reuses a stationary preview but includes a new final sample", () => {
+  const path = selectionPath(layer(box), at(0, 0), "lasso", undefined);
+  path.add(at(10, 0));
+  path.add(at(10, 10));
+  const partial = path.snapshot();
+  expect(partial.ids.size).toBe(0);
+  path.add(at(10, 10));
+  expect(path.snapshot()).toBe(partial);
+  path.add(at(0, 10));
+  expect(path.snapshot().ids).toEqual(new Set(["labelA"]));
+  expect(partial.outline).toEqual(shape(square.slice(0, 3)));
 });
 
 test("both shapes leave the connecting arrow and second sketch out of the set", () => {
