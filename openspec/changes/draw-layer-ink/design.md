@@ -97,6 +97,28 @@ Both produced all 60 previews and committed the 602nd point exactly at the relea
 
 The original SVG updated a positioned wrapper for every visible mark. At 100% its median wheel commit alone took 29.3 ms, against 1.4 ms to issue the Canvas draw calls. The Canvas frame time includes the additional cost of rasterising those calls.
 
+#### Renderer choice
+
+Keep SVG, with **one view box for the visible page**. Each visible stroke is one memoised path or circle in page units, with opacity on that element. Change the view box when navigating, retaining the geometry of strokes that remain visible. Cull off-screen strokes and keep the per-layer preview order. The optional test renderer still receives fractional projected positions and sizes.
+
+Three further runs of the same workload gave these results.
+
+| Operation | Shared SVG | Canvas 2D rerun |
+| --- | ---: | ---: |
+| First populated frame | 45.2 | 46.9 |
+| Pan at 100% | 16.6 / 18.0 | 22.0 / 25.7 |
+| Wheel between 100% and 125% | 16.7 / 18.0 | 20.8 / 24.3 |
+| Pan at 200% | 16.7 / 18.0 | 16.7 / 17.8 |
+| Wheel between 200% and 250% | 16.7 / 17.9 | 16.7 / 18.1 |
+| Hide Review, then show it again | 12.8 then 16.8 | 23.5 then 23.0 |
+| First preview after press, frame | 33.3 | 46.1 |
+| Input to preview commit | 17.6 / 18.9 | 24.3 / 24.9 |
+| Curve frame intervals | 16.7 / 18.0 | 23.0 / 23.6 |
+| Release, commit then frame | 1.2 then 15.1 | 1.5 then 24.6 |
+| Burst of 24 taps, frame | 16.5 | 16.7 |
+
+The shared SVG reduced the median wheel commit at 100% to 4.1 ms. It delivered all 60 curve previews in each run, with no intervals over 25 ms. Canvas also delivered every preview, with one interval over 25 ms in the three runs. The final SVG and Canvas results matched on the dots, pen, single tint, retrace and crossing. Two passes differed by one channel level. The production SVG keeps the vector geometry directly inspectable and meets the interaction goals on this workload. These observations describe this browser and machine only.
+
 ### 5. Test the swept eraser against painted edges
 
 Use an eight CSS pixel radius as a starting value. For a tap, scan the target's strokes from front to back and preview just the first hit at press. When the pointer travels more than three CSS pixels from the press, treat it as a sweep for the rest of the gesture. Include the buffered movement from the press. Collect distinct IDs from every crossed stroke on that layer. Test the original strokes throughout, so a stationary pointer cannot erase through a stack as the preview changes.

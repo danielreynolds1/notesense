@@ -48,7 +48,7 @@ export function PageViewport({ layers, renderItem, ...props }: PageViewportProps
       }
       className={`relative min-h-0 min-w-0 touch-none overflow-clip bg-white select-none [grid-area:canvas] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${cursor}`}
     >
-      <LayerStack layers={layers} renderItem={renderItem} draft={draft} />
+      <LayerStack view={view} layers={layers} renderItem={renderItem} draft={draft} />
       {preview?.cursor && <EraserCursor {...preview.cursor} />}
     </div>
   );
