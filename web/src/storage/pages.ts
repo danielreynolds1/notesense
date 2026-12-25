@@ -88,6 +88,17 @@ export async function readPage(
   return { ...named, entry, revision, index, retire: Array.from(unused.values(), (i) => keys[i]!) };
 }
 
+export async function readCopy(
+  db: IDBDatabase,
+  id: string,
+  newId: string,
+  which: "current" | "previous" = "current",
+): Promise<NamedPage> {
+  const source = await readPage(db, id, which);
+  const suffix = which === "current" ? " (copy)" : " (recovered)";
+  return { page: { ...source.page, id: newId }, title: source.title + suffix };
+}
+
 function prepare({ base, page, title }: Save, revision: number) {
   const index: ItemIndex = new Map();
   const changed: [IDBValidKey, StoredItem][] = [];

@@ -20,10 +20,10 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands from the w
 
 ## 3. Coordinate one writer per page
 
-- [ ] 3.1 Use Web Locks where supported and a shared writer record to acquire per-page rights for the [editing tab](specs/page-library/spec.md) and release inactive clean pages. Use two same-origin tabs in one Playwright browser context to test simultaneous claims, different pages, owner closure and explicit reopening against the latest revision.
-- [ ] 3.2 Implement lease renewal and the fallback for local HTTP without Web Locks. Use a controlled clock to test competing access methods, renewal, expiry, stale release, suspended-tab resumption and rejection of an old owner's writes after another tab takes over.
-- [ ] 3.3 Require current ownership at the storage boundary for all source mutations. Verify denied and stale writes leave both saved revisions and preferences untouched. Test that copying rereads the latest saved revision under a new page ID with independent records.
-- [ ] 3.4 Document ownership and local HTTP behaviour in the README. Check the two-tab access sequence against the storage tests and verify the separate page remains writable.
+- [x] 3.1 Use Web Locks where supported and a shared writer record to acquire per-page rights for the [editing tab](specs/page-library/spec.md) and release inactive clean pages. Use two same-origin tabs in one Playwright browser context to test simultaneous claims, different pages, owner closure and explicit reopening against the latest revision.
+- [x] 3.2 Implement lease renewal and the fallback for local HTTP without Web Locks. Use a controlled clock to test competing access methods, renewal, expiry, stale release, suspended-tab resumption and rejection of an old owner's writes after another tab takes over.
+- [x] 3.3 Require current ownership at the storage boundary for all source mutations. Verify denied and stale writes leave both saved revisions and preferences untouched. Test that copying rereads the latest saved revision under a new page ID with independent records.
+- [x] 3.4 Document ownership and local HTTP behaviour in the README. Check the two-tab access sequence against the storage tests and verify the separate page remains writable.
 
 ## 4. Save edits and preserve sessions across switches
 

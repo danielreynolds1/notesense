@@ -134,6 +134,7 @@ Content history selects the affected layer. If the next edit is on a hidden or l
 | `pnpm run typecheck`    | Strict TypeScript for source, tests and configuration                                            |
 | `pnpm run test:unit`    | Geometry, page operations, reducer and selectors in Node                                         |
 | `pnpm run test:browser` | Controls, focus, layout and rendering in headless Chromium                                       |
+| `pnpm run test:tabs`    | Simultaneous page claims and release in two Chromium tabs sharing one origin                     |
 
 Use `pnpm run format` to rewrite formatting and `pnpm run lint:fix` to apply automatic lint fixes. Run `pnpm run build` to generate static assets in `dist/`, then `pnpm run preview` to serve them locally.
 
@@ -163,6 +164,12 @@ Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfi
 - [Ink](src/model/ink.ts) keeps each stroke's ID, brush (tool, colour, width and opacity), smoothed page points and bounds in memory. A dot is a single point. The bounds include the round ends and half the width on each side. Screen positions and temporary previews stay outside the page.
 - [The eraser](src/model/eraser.ts) checks every segment of the sweep against the original strokes on the selected layer. It converts the eight-pixel radius to page units and includes the painted edges. The preview omits matching IDs only on that layer.
 - [LayerStack](src/ui/viewport/LayerStack.tsx) paints ink and text in a single item sequence per layer. Consecutive strokes share one SVG view box. A label ends that run so later ink remains above it, including while the label is being edited. Text wraps in page units before scaling. The browser tests can supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Fit uses the bounds of every visible layer before clipping.
+
+### Editing from two tabs
+
+One tab at a time can edit each page. In another tab you can pan and zoom independently, open another page or choose **Edit a copy**. A copy starts from the latest successful save, including hidden and locked layers, with its own page ID and history. To take over the original, wait for saving to finish, leave it in the editing tab and reopen it in the other tab. Inactive pages with outstanding edits keep their writing rights.
+
+[Page ownership](src/storage/writers.ts) uses a Web Lock when available and a shared IndexedDB record on every origin. On local HTTP without Web Locks, tabs use that record alone. An open editor renews a 30-second lease every 10 seconds. After an abrupt close on HTTP you may need to wait for expiry before reopening. A stale owner cannot overwrite a later save or its view. Use the same browser profile, scheme, host and port to reach the same local library.
 
 ### Page document
 
