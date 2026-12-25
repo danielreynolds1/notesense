@@ -51,6 +51,6 @@ Paths and commands are relative to `web/`. Use the pinned pnpm version and the [
 
 ## 7. Verify the complete editor
 
-- [ ] 7.1 Run `pnpm run check` and `pnpm run build`. Confirm formatting, lint, type checking, unit tests, Chromium tests and the production build all pass.
-- [ ] 7.2 Run `pnpm run preview` and exercise the built page on desktop and at 320 CSS pixels. Draw the line and negative dot at 200%, lock the layer, hide a distant mark, pan away, resize and Fit. Check both edges, the expected centre and recovery with Reset. For a lone dot, check zooming out and resetting after Fit.
-- [ ] 7.3 Complete the [issue #1](https://github.com/danielreynolds1/notesense/issues/1) workflow in the built editor. Verify that reordering, hiding and restoring Review preserves the surviving annotation, the Notes drawing is intact, and temporary navigation after an interrupted erase leaves no stray marks. Stop the preview server.
+- [x] 7.1 Run `pnpm run check` and `pnpm run build`. Confirm formatting, lint, type checking, unit tests, Chromium tests and the production build all pass.
+- [x] 7.2 Run `pnpm run preview` and exercise the built page on desktop and at 320 CSS pixels. Draw the line and negative dot at 200%, lock the layer, hide a distant mark, pan away, resize and Fit. Check both edges, the expected centre and recovery with Reset. For a lone dot, check zooming out and resetting after Fit.
+- [x] 7.3 Complete the [issue #1](https://github.com/danielreynolds1/notesense/issues/1) workflow in the built editor. Verify that reordering, hiding and restoring Review preserves the surviving annotation, the Notes drawing is intact, and temporary navigation after an interrupted erase leaves no stray marks. Stop the preview server.

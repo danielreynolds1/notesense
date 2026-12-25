@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 const variants = {
   icon: "size-9 enabled:hover:bg-control-hover",
   text: "h-9 px-2.5 enabled:hover:bg-control-hover",
-  tool: "h-9 px-2 text-readout hover:bg-row-hover aria-pressed:bg-selection aria-pressed:text-selection-ink aria-pressed:inset-ring aria-pressed:inset-ring-selection-line compact-tools:h-10 icon-nav:h-12 icon-nav:flex-col icon-nav:gap-0.5",
+  tool: "relative h-9 px-2 text-readout hover:bg-row-hover aria-pressed:bg-selection aria-pressed:text-selection-ink aria-pressed:inset-ring aria-pressed:inset-ring-selection-line aria-pressed:after:absolute aria-pressed:after:bottom-0.5 aria-pressed:after:w-5 aria-pressed:after:rounded-full aria-pressed:after:border-b-2 compact-tools:h-10 icon-nav:h-12 icon-nav:flex-col icon-nav:gap-0.5",
   primary:
     "h-9 bg-accent px-3 text-white shadow-sm enabled:hover:bg-accent-hover enabled:active:bg-accent-active",
   danger:

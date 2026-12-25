@@ -151,6 +151,27 @@ The one-pixel smoothing limit, eight-pixel eraser radius and three-pixel drag th
 - [A tiny mark can dominate Fit] → A four-unit dot alone in an 800 by 600 viewport currently yields 13,800% zoom. Preserve existing Fit semantics, test the next zoom-out and Reset, and leave a cap for a separate viewport decision.
 - [Devices report contact differently] → Exercise palm-first and stylus-first sequences on hardware, including a browser without coalesced samples. Record unavailable hardware checks separately from simulated events.
 
+## Input verification
+
+Chromium 161.0.8219.4 ran the production build with Playwright mouse input and browser-protocol pen and touch events. These checks use browser capture and cancellation. The events are simulated, including the reported contact sizes and pressure.
+
+| Input | Observed in the production build |
+| --- | --- |
+| Mouse | Ten small taps produced ten two-unit dots. A 50-move curve matched its live preview at release. Escape restored an entire erase sweep. Middle and Space drags returned the view to the origin with the same strokes. A new tap worked. |
+| Pen | A four-unit tap and lines kept their width with reported pressures from 0.05 to 1. A fast curve reached its release point. Interrupting a sweep restored the strokes and the next tap erased one. |
+| Pen and touch | Contact before the pen and contact during the stroke both left the view still. Lifting the resting contact did not end the pen gesture. Only the pen drew. |
+| Touch | At 320 by 700 and device pixel ratio 2, a finger left no mark until Draw with touch was enabled. A second finger did not alter the first finger's highlight. Touch cancellation restored the erased highlight, another tap removed it and Pan worked with the switch off. |
+
+Physical checks remain open. With a mouse, check the feel of small taps and fast curves, the temporary pan gestures, and recovery after cancelling an erasure. With a stylus and touchscreen where available, check natural pressure changes, palm contact before and during writing, finger opt-in and recovery after interruption. Actual palm classification and device latency depend on hardware.
+
+### Built editor walkthrough
+
+The [issue #1](https://github.com/danielreynolds1/notesense/issues/1) walkthrough passed at 1120 and 320 CSS pixels wide. Tapping the overlap removed only the top highlight. Hiding Review revealed the original blue diagram. After panning and wheel zooming, showing Review put the surviving stroke back at the same point on the arrow. Moving Review underneath changed which stroke was in front. Cancelling a sweep and temporarily panning left every stroke intact. Reload returned to an empty page in Pan.
+
+At 200%, the four-unit line and dot on a locked layer survived panning and resizing. Fit ignored the hidden outlier and centred on (-10, -20), with 24 CSS pixels clear of the left and right painted edges on both layouts. The lone dot reached 13,800% on an 800 by 600 surface and 6,200% on a 320 by 296 surface. Both returned to 800% on the next zoom-out and to the origin at 100% on Reset.
+
+With forced colours enabled, a separate marker identified the selected tool while another control had keyboard focus. The native checkbox showed the touch setting at both widths.
+
 ## Migration Plan
 
 Update the in-memory item type and fixtures together. There are no persisted documents to migrate. Ship the checked static web build and retain the previous build for rollback. Reloading either version clears the session, so retain the Session only notice.
