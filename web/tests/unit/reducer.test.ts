@@ -56,6 +56,21 @@ const scatter = initialiseEditor({
   ],
 });
 
+test("rename targets the requested ID and preserves the view and selection", () => {
+  const state = reduceEditor(scatter, { type: "view/zoom", direction: "in" });
+  const rename: EditorAction = { type: "layer/rename", id: "notes", name: "Reference" };
+  const next = reduceEditor(state, rename);
+  expect(next.selectedLayerId).toBe("hidden");
+  expect(next.view).toBe(state.view);
+  expect(next.page.layers[0]?.name).toBe("Reference");
+  expect(next.page.layers[0]?.items).toBe(state.page.layers[0]?.items);
+  expect(reduceEditor(next, rename)).toBe(next);
+  expect(reduceEditor(state, { ...rename, id: "missing" })).toBe(state);
+  for (const name of ["", " hidden ", "Background", " Notes "]) {
+    expect(reduceEditor(state, { ...rename, name })).toBe(state);
+  }
+});
+
 test("locking a visible layer preserves the view and selection and keeps its bounds in Fit", () => {
   const state = reduceEditor(scatter, measured);
   const action: EditorAction = { type: "layer/lock", id: "notes", locked: true };

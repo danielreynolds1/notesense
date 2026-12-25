@@ -12,10 +12,10 @@ Use the [layer scenarios](specs/page-layers/spec.md) and [design](design.md). Pa
 
 ## 2. Rename layers and avoid name collisions
 
-- [ ] 2.1 Create `src/model/layerNames.ts` and use it in `src/model/page.ts` for manual names and automatic allocation. Test trimming, case-only corrections, blank and duplicate names, the reserved background label and the missing number between Layer 1 and Layer 3 in `tests/unit/layerNames.test.ts`. Include hidden and locked names in uniqueness checks.
-- [ ] 2.2 Connect immutable rename through `src/editor/reducer.ts`. In `tests/unit/page.test.ts` and `tests/unit/reducer.test.ts`, verify unchanged IDs, items, order, lock, visibility, selection and view, including renaming another layer. Check invalid and stale requests return the previous state with `npm run test:unit`.
-- [ ] 2.3 Add Rename to `LayerActionsMenu.tsx` and an inline `LayerNameEditor.tsx` under `src/ui/layers/`. In `tests/browser/layerActions.test.tsx`, test Enter and Save, Escape and Cancel, validation and correction, focus restoration, updated control labels and dismissal without an unintended save.
-- [ ] 2.4 Document naming rules and keyboard controls in `README.md`. Verify the examples in Chromium, including a long name at 320 CSS pixels with a readable field, reachable controls and no horizontal page scroll.
+- [x] 2.1 Create `src/model/layerNames.ts` and use it in `src/model/page.ts` for manual names and automatic allocation. Test trimming, case-only corrections, blank and duplicate names, the reserved background label and the missing number between Layer 1 and Layer 3 in `tests/unit/layerNames.test.ts`. Include hidden and locked names in uniqueness checks.
+- [x] 2.2 Connect immutable rename through `src/editor/reducer.ts`. In `tests/unit/page.test.ts` and `tests/unit/reducer.test.ts`, verify unchanged IDs, items, order, lock, visibility, selection and view, including renaming another layer. Check invalid and stale requests return the previous state with `npm run test:unit`.
+- [x] 2.3 Add Rename to `LayerActionsMenu.tsx` and an inline `LayerNameEditor.tsx` under `src/ui/layers/`. In `tests/browser/layerActions.test.tsx`, test Enter and Save, Escape and Cancel, validation and correction, focus restoration, updated control labels and dismissal without an unintended save.
+- [x] 2.4 Document naming rules and keyboard controls in `README.md`. Verify the examples in Chromium, including a long name at 320 CSS pixels with a readable field, reachable controls and no horizontal page scroll.
 
 ## 3. Reorder layers through the row menu
 

@@ -44,6 +44,8 @@ The navigation bar shows the page coordinates under the centre of the view. X in
 
 Open the **…** menu on a note layer to act on that row without changing the selection. Use Enter or Space to open it, the arrow keys to navigate and Escape to dismiss.
 
+**Rename** edits the name in place. Press Enter or choose Save to commit. Press Escape, choose Cancel or leave the editor field and its buttons to discard the draft. Names must be non-empty and unique after trimming spaces and ignoring case. The name Background is reserved. New layers take the first available number. For example, with Layer 1 and Layer 3 present, Add layer creates Layer 2.
+
 **Lock** protects the contents of a layer. **Unlock** removes that protection. Visible locked layers still appear in Fit. You can select, hide or show a locked layer, and unlocking a hidden layer leaves it hidden. A hidden or locked selection has no edit target. The editor never redirects edits to another layer.
 
 ## Verification

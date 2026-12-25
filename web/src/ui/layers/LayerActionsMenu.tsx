@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type ComponentProps, type KeyboardEvent } from "react";
 import type { LayerRowData } from "../../editor/selectors";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
+
+export type LayerCommand = "rename" | "lock";
 
 type LayerActionsMenuProps = {
   layer: LayerRowData;
@@ -9,8 +11,29 @@ type LayerActionsMenuProps = {
   onOpen: () => void;
   onDismiss: () => void;
   onClose: () => void;
-  onLock: () => void;
+  onChoose: (command: LayerCommand) => void;
 };
+
+type MenuItemProps = {
+  label: string;
+  icon: ComponentProps<typeof Icon>["name"];
+  onClick: () => void;
+};
+
+function MenuItem({ label, icon, onClick }: MenuItemProps) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      tabIndex={-1}
+      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium focus-visible:bg-selection focus-visible:text-selection-ink focus-visible:outline-hidden enabled:hover:bg-row-hover disabled:cursor-default disabled:text-disabled"
+      onClick={onClick}
+    >
+      <Icon name={icon} className="size-4" />
+      {label}
+    </button>
+  );
+}
 
 function navigateMenu(event: KeyboardEvent<HTMLDivElement>) {
   const items = Array.from(
@@ -36,7 +59,7 @@ export function LayerActionsMenu({
   onOpen,
   onDismiss,
   onClose,
-  onLock,
+  onChoose,
 }: LayerActionsMenuProps) {
   const menu = useRef<HTMLDivElement>(null);
   const label = `Actions for ${layer.name}`;
@@ -75,25 +98,18 @@ export function LayerActionsMenu({
           aria-label={label}
           className="fixed top-3 right-3 z-10 my-1 max-h-[45dvh] w-44 overflow-y-auto rounded-xl border border-line bg-white p-1 text-ink shadow-lg [position-anchor:--layer-actions] [position-try-fallbacks:flip-block] supports-[position-anchor:--layer-actions]:top-[anchor(bottom)] supports-[position-anchor:--layer-actions]:right-[anchor(right)]"
           onKeyDown={(event) => {
-            if (event.key === "Escape") {
+            if (event.key === "Escape" || (event.key === "Tab" && event.shiftKey)) {
               event.preventDefault();
               onClose();
             } else navigateMenu(event);
           }}
         >
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium focus-visible:bg-selection focus-visible:text-selection-ink focus-visible:outline-hidden enabled:hover:bg-row-hover disabled:cursor-default disabled:text-disabled"
-            onClick={() => {
-              onLock();
-              onClose();
-            }}
-          >
-            <Icon name={layer.locked ? "unlock" : "lock"} className="size-4" />
-            {layer.locked ? "Unlock" : "Lock"}
-          </button>
+          <MenuItem label="Rename" icon="rename" onClick={() => onChoose("rename")} />
+          <MenuItem
+            label={layer.locked ? "Unlock" : "Lock"}
+            icon={layer.locked ? "unlock" : "lock"}
+            onClick={() => onChoose("lock")}
+          />
         </div>
       )}
     </div>

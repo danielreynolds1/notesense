@@ -1,5 +1,12 @@
 import type { Point, Size } from "../model/geometry";
-import { appendLayer, setLayerLocked, toggleLayer, visibleBounds, type Page } from "../model/page";
+import {
+  appendLayer,
+  renameLayer,
+  setLayerLocked,
+  toggleLayer,
+  visibleBounds,
+  type Page,
+} from "../model/page";
 import {
   createViewport,
   fit,
@@ -21,6 +28,7 @@ export type EditorState = Readonly<{
 
 export type LayerAction =
   | { type: "layer/select"; id: string }
+  | { type: "layer/rename"; id: string; name: string }
   | { type: "layer/toggle"; id: string }
   | { type: "layer/lock"; id: string; locked: boolean };
 
@@ -70,6 +78,8 @@ export function reduceEditor(state: EditorState, action: EditorAction): EditorSt
       return withPage(state, toggleLayer(state.page, action.id));
     case "layer/lock":
       return withPage(state, setLayerLocked(state.page, action.id, action.locked));
+    case "layer/rename":
+      return withPage(state, renameLayer(state.page, action.id, action.name));
     case "view/pan":
       return withView(state, pan(state.view, action.displacement, action.start));
     case "view/zoom":

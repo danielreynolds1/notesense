@@ -1,4 +1,5 @@
 import { union, type Bounds } from "./geometry";
+import { nextLayerName, validateLayerName } from "./layerNames";
 
 export type NoteItem = Readonly<{
   id: string;
@@ -20,21 +21,21 @@ export type Page = Readonly<{
   layers: readonly NoteLayer[];
 }>;
 
-function emptyLayer(id: string, number: number): NoteLayer {
-  return { id, name: `Layer ${number}`, visible: true, locked: false, items: [] };
+function emptyLayer(id: string, layers: readonly NoteLayer[]): NoteLayer {
+  return { id, name: nextLayerName(layers), visible: true, locked: false, items: [] };
 }
 
 export function createPage(pageId: string, firstLayerId: string): Page {
   return {
     id: pageId,
     background: { kind: "white" },
-    layers: [emptyLayer(firstLayerId, 1)],
+    layers: [emptyLayer(firstLayerId, [])],
   };
 }
 
 export function appendLayer(page: Page, id: string): Page {
   if (page.layers.some((layer) => layer.id === id)) return page;
-  return { ...page, layers: [...page.layers, emptyLayer(id, page.layers.length + 1)] };
+  return { ...page, layers: [...page.layers, emptyLayer(id, page.layers)] };
 }
 
 function updateLayer(page: Page, id: string, update: (layer: NoteLayer) => NoteLayer): Page {
@@ -51,6 +52,14 @@ export function toggleLayer(page: Page, id: string): Page {
 
 export function setLayerLocked(page: Page, id: string, locked: boolean): Page {
   return updateLayer(page, id, (layer) => (locked === layer.locked ? layer : { ...layer, locked }));
+}
+
+export function renameLayer(page: Page, id: string, draft: string): Page {
+  return updateLayer(page, id, (layer) => {
+    const result = validateLayerName(page.layers, id, draft);
+    if (!result.valid || result.name === layer.name) return layer;
+    return { ...layer, name: result.name };
+  });
 }
 
 export function visibleLayers(page: Page): readonly NoteLayer[] {

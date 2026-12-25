@@ -14,14 +14,19 @@ type ActionButtonProps = Pick<
   variant: keyof typeof variants;
   label?: string;
   disabled?: boolean;
-  onClick: () => void;
   children: ReactNode;
-};
+} & ({ type?: "button"; onClick: () => void } | { type: "submit"; onClick?: never });
 
-export function ActionButton({ variant, label, children, ...props }: ActionButtonProps) {
+export function ActionButton({
+  variant,
+  label,
+  children,
+  type = "button",
+  ...props
+}: ActionButtonProps) {
   return (
     <button
-      type="button"
+      type={type}
       aria-label={label}
       title={label}
       {...props}

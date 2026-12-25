@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
+import { actionsFor, choose, command } from "./fixtures/layerControls";
 import { marksPage, renderMarks } from "./fixtures/marks";
 
 test("the row menu can be opened, navigated and dismissed from the keyboard", async () => {
@@ -10,16 +11,20 @@ test("the row menu can be opened, navigated and dismissed from the keyboard", as
 
   await button.click();
   await expect.element(button).toHaveAttribute("aria-expanded", "true");
+  await expect.element(command("Rename")).toHaveFocus();
+  await userEvent.keyboard("{ArrowUp}");
   await expect.element(lock).toHaveFocus();
-  await userEvent.keyboard("{ArrowDown}{ArrowUp}{Home}{End}");
-  await expect.element(lock).toHaveFocus();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(command("Rename")).toHaveFocus();
+  await userEvent.keyboard("{End}{Home}");
+  await expect.element(command("Rename")).toHaveFocus();
   await userEvent.keyboard("{Escape}");
   await expect.element(button).toHaveFocus();
   await expect.element(button).toHaveAttribute("aria-expanded", "false");
   await expect.element(menu).not.toBeInTheDocument();
 
   await userEvent.keyboard("{Enter}");
-  await expect.element(lock).toHaveFocus();
+  await expect.element(command("Rename")).toHaveFocus();
   await editor.getByRole("button", { name: "Add layer" }).click();
   await expect.element(menu).not.toBeInTheDocument();
 });
@@ -35,7 +40,7 @@ test("locking and unlocking an unselected layer never redirects selection", asyn
   await expect.element(lower).toHaveAccessibleDescription("Locked");
   await expect.element(upper).toHaveAttribute("aria-pressed", "true");
 
-  await userEvent.keyboard("{ArrowDown}");
+  await userEvent.keyboard("{ArrowDown}{End}");
   await expect.element(editor.getByRole("menuitem", { name: "Unlock" })).toHaveFocus();
   await userEvent.keyboard("{Enter}");
   await expect.element(lower).not.toHaveAttribute("aria-describedby");
@@ -65,4 +70,98 @@ test("Fit includes a locked mark and unlocking a hidden layer keeps it hidden", 
   await expect.element(mark).not.toBeInTheDocument();
   await button("Fit visible notes").click();
   await expect.element(editor.getByText("X 0")).toBeVisible();
+});
+
+test("Enter renames a locked layer without selecting it and updates every control", async () => {
+  const editor = await renderMarks();
+  await choose("Layer 1", "Lock");
+  await choose("Layer 1", "Rename");
+  const input = editor.getByRole("textbox", { name: "Layer name" });
+  await expect.element(input).toHaveFocus();
+  await expect.element(input).toHaveValue("Layer 1");
+  await input.fill("  Lecture notes  ");
+  await userEvent.keyboard("{Enter}");
+  await expect.element(input).not.toBeInTheDocument();
+  const row = editor.getByRole("button", { name: "Lecture notes", exact: true });
+  await expect.element(row).toHaveAccessibleDescription("Locked");
+  await expect.element(row).toHaveAttribute("aria-pressed", "false");
+  await expect.element(editor.getByRole("button", { name: "Hide Lecture notes" })).toBeVisible();
+  await expect.element(actionsFor("Lecture notes")).toHaveFocus();
+  await expect.element(actionsFor("Layer 1")).not.toBeInTheDocument();
+  await expect.element(editor.getByTestId("lower")).toBeVisible();
+});
+
+test("invalid names can be corrected and saved without reopening", async () => {
+  const editor = await renderMarks();
+  await choose("Layer 2", "Rename");
+  const input = editor.getByRole("textbox");
+  const save = editor.getByRole("button", { name: "Save" });
+  for (const [value, error] of [
+    ["    ", "Enter a layer name."],
+    [" layer 1 ", "A layer already uses this name."],
+    ["Background", "Background is reserved."],
+  ] as const) {
+    await input.fill(value);
+    await save.click();
+    await expect.element(input).toHaveFocus();
+    await expect.element(input).toHaveAccessibleDescription(error);
+    await expect.element(input).toHaveAttribute("aria-invalid", "true");
+    await expect.element(editor.getByRole("status")).toHaveTextContent("Layer 2 selected");
+  }
+  await input.fill("Review");
+  await save.click();
+  await expect.element(actionsFor("Review")).toHaveFocus();
+  await expect.element(editor.getByRole("status")).toHaveTextContent("Review selected");
+});
+
+test("Escape, Cancel and leaving the field discard the draft", async () => {
+  const editor = await renderMarks();
+  for (const method of ["escape", "cancel", "blur"]) {
+    await choose("Layer 2", "Rename");
+    const input = editor.getByRole("textbox");
+    await input.fill("Discard me");
+    if (method === "escape") await userEvent.keyboard("{Escape}");
+    if (method === "cancel") await editor.getByRole("button", { name: "Cancel" }).click();
+    if (method === "blur") await editor.getByRole("application").click();
+    await expect.element(input).not.toBeInTheDocument();
+    await expect.element(actionsFor("Layer 2")).toBeVisible();
+    await expect.element(actionsFor("Discard me")).not.toBeInTheDocument();
+    if (method !== "blur") await expect.element(actionsFor("Layer 2")).toHaveFocus();
+  }
+});
+
+test("long names fit the phone layout and a renamed layer frees its number", async () => {
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  try {
+    await page.viewport(320, 700);
+    const editor = await renderMarks();
+    const name = "Annotations".repeat(18);
+    const list = editor.getByRole("list").element();
+    await choose("Layer 2", "Rename");
+    const input = editor.getByRole("textbox");
+    await input.fill(name);
+    expect(input.element().getBoundingClientRect().width).toBeGreaterThan(200);
+    const save = editor.getByRole("button", { name: "Save" });
+    for (const control of [input, save, editor.getByRole("button", { name: "Cancel" })]) {
+      const bounds = control.element().getBoundingClientRect();
+      expect(bounds.left).toBeGreaterThanOrEqual(0);
+      expect(bounds.right).toBeLessThanOrEqual(320);
+      expect(bounds.bottom).toBeLessThanOrEqual(list.getBoundingClientRect().bottom);
+    }
+    await save.click();
+    await expect.element(actionsFor(name)).toHaveFocus();
+    expect(list.scrollWidth).toBe(list.clientWidth);
+    expect(document.documentElement.scrollWidth).toBe(320);
+    await choose(name, "Rename");
+    await expect.element(input).toHaveValue(name);
+    await input.fill("Layer 3");
+    await userEvent.keyboard("{Enter}");
+    await editor.getByRole("button", { name: "Add layer" }).click();
+    await expect
+      .element(editor.getByRole("button", { name: "Layer 2", exact: true }))
+      .toHaveAttribute("aria-pressed", "true");
+    await expect.element(actionsFor("Layer 3")).toBeVisible();
+  } finally {
+    await page.viewport(original.width, original.height);
+  }
 });

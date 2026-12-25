@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   appendLayer,
   createPage,
+  renameLayer,
   setLayerLocked,
   toggleLayer,
   visibleLayers,
@@ -59,6 +60,17 @@ test("locks protect a layer independently of its visibility", () => {
     visible: false,
     locked: false,
   });
+});
+
+test("renaming a hidden locked layer changes only its name", () => {
+  const base = setLayerLocked(toggleLayer(createPage("page", "a"), "a"), "a", true);
+  const page = appendLayer(base, "b");
+  const renamed = renameLayer(page, "a", " Notes ");
+  expect(renamed.layers[0]).toEqual({ ...page.layers[0], name: "Notes" });
+  expect(renamed.layers[0]?.items).toBe(page.layers[0]?.items);
+  expect(renamed.layers[1]).toBe(page.layers[1]);
+  expect(renamed.background).toBe(page.background);
+  expect(page.layers[0]?.name).toBe("Layer 1");
 });
 
 test("unknown targets and duplicate IDs leave the page alone", () => {
