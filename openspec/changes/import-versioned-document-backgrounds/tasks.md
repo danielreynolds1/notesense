@@ -12,7 +12,7 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands at the wor
 
 ## 2. Read and validate local sources
 
-- [ ] 2.1 Add the local HTML and Markdown tree parsers, table extensions and browser font engine through pnpm. Check distributable font files and notices, update the manifest and lockfile, and verify `pnpm install --frozen-lockfile`, `pnpm peers check`, strict type checking and a Vite worker build.
+- [x] 2.1 Add the local HTML and Markdown tree parsers, table extensions and browser font engine through pnpm. Check distributable font files and notices, update the manifest and lockfile, and verify `pnpm install --frozen-lockfile`, `pnpm peers check`, strict type checking and a Vite worker build.
 - [ ] 2.2 Define a cancellable import operation accepting bytes and format independently of the picker. Test UTF-8 decoding, supported extensions, invalid and empty content, size and depth limits, repeated attempts, cancellation and a worker failure with no page mutation.
 - [ ] 2.3 Convert [HTML worksheets](specs/document-backgrounds/spec.md) into typed blocks and safe inline values. Add a local fixture with a heading, known phrase, list, 40/60 table, coloured prompt, empty answer row, embedded diagram and Q2 cell. Test declared sizes, nested content, blank lines, dropped positioning and rejected ambiguous spans.
 - [ ] 2.4 Convert Markdown into the same block model. Test a lesson with the known phrase below a diagram, emphasis, a list, quotation, pipe table, link label, code and literal raw HTML. Verify the explicit marker grammar in both formats, including code, escapes, duplicates, orphaned markers and matching keys across formats.
