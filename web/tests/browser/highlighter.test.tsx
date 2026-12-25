@@ -46,4 +46,19 @@ test("retracing keeps a uniform tint over legible ink and new highlights blend i
   expectColour(blended(-60, 4), [195, 220, 201]);
   expectColour(blended(60, 4), [195, 214, 164]);
   expect(blended(110, 4)).toEqual(twice(110, 4));
+
+  await button("Eraser").click();
+  pen("pointerdown", 60);
+  pen("pointerup", 60);
+  const withoutBlue = await pixels(canvas);
+  expect(withoutBlue(60, 4)).toEqual(twice(60, 4));
+  pen("pointerdown", 60);
+  pen("pointerup", 60);
+  const restored = await pixels(canvas);
+  expect(restored(60, 4)).toEqual(committed(60, 4));
+  expect(restored(60, 0)).toEqual(committed(60, 0));
+  await button("Hide Layer 2").click();
+  const diagram = await pixels(canvas);
+  expectColour(diagram(60, 0), [35, 35, 51]);
+  expectColour(diagram(60, 4), [255, 255, 255]);
 });

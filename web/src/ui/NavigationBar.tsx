@@ -12,6 +12,12 @@ type NavigationBarProps = {
   onReset: () => void;
 };
 
+const inkInstructions = {
+  pen: "Draw with Pen.",
+  highlighter: "Draw with Highlighter.",
+  eraser: "Eraser removes whole strokes. Tap the top stroke or drag across several.",
+};
+
 export function NavigationBar({ tools, readout, onZoom, onFit, onReset }: NavigationBarProps) {
   return (
     <nav
@@ -28,8 +34,8 @@ export function NavigationBar({ tools, readout, onZoom, onFit, onReset }: Naviga
         ) : (
           <span>
             <span className="sr-only">
-              {tools.selected === "pen" ? "Draw with Pen." : "Draw with Highlighter."} Draw with
-              touch is {tools.drawWithTouch ? "on" : "off"}.{" "}
+              {inkInstructions[tools.selected]}{" "}
+              {tools.drawWithTouch ? "Draw with touch is on." : "Draw with touch is off."}{" "}
             </span>
             Hold Space and drag or use the middle mouse button to pan.
             <span className="sr-only">Use the arrow keys to pan. Escape cancels an edit.</span>

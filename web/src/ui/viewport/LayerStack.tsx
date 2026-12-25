@@ -47,24 +47,32 @@ function positioned({ item, position, size }: ProjectedItem, renderItem?: Render
 const Committed = memo(function Committed({
   layer,
   renderItem,
+  omitted,
 }: {
   layer: ProjectedLayer;
   renderItem: RenderItem | undefined;
+  omitted: ReadonlySet<string> | undefined;
 }) {
-  return layer.items.map((entry) => positioned(entry, renderItem));
+  return layer.items.map((entry) =>
+    omitted?.has(entry.item.id) ? null : positioned(entry, renderItem),
+  );
 });
 
 type LayerStackProps = {
   layers: readonly ProjectedLayer[];
   renderItem: RenderItem | undefined;
-  draft: { layerId: string; stroke: ProjectedItem } | null;
+  draft: { layerId: string; stroke?: ProjectedItem; omitted?: ReadonlySet<string> } | null;
 };
 
 export function LayerStack({ layers, renderItem, draft }: LayerStackProps) {
   return layers.map((layer) => (
     <Fragment key={layer.id}>
-      <Committed layer={layer} renderItem={renderItem} />
-      {draft?.layerId === layer.id && positioned(draft.stroke, renderItem)}
+      <Committed
+        layer={layer}
+        renderItem={renderItem}
+        omitted={draft?.layerId === layer.id ? draft.omitted : undefined}
+      />
+      {draft?.layerId === layer.id && draft.stroke && positioned(draft.stroke, renderItem)}
     </Fragment>
   ));
 }

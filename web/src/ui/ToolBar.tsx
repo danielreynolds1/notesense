@@ -7,6 +7,7 @@ const toolsList = [
   { tool: "pan", name: "Pan", icon: "hand" },
   { tool: "pen", name: "Pen", icon: "pen" },
   { tool: "highlighter", name: "Highlighter", icon: "highlighter" },
+  { tool: "eraser", name: "Eraser", icon: "eraser" },
 ] as const;
 
 const settings = {
@@ -25,14 +26,14 @@ const settings = {
 type OnToolAction = (action: ToolAction) => void;
 
 const choice =
-  "h-9 w-full cursor-pointer appearance-none rounded-lg border border-line bg-white pr-6 pl-8 text-sm font-medium hover:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent compact-nav:h-10 icon-nav:pr-5 icon-nav:pl-7 icon-nav:text-xs";
+  "h-9 w-full cursor-pointer appearance-none rounded-lg border border-line bg-white pr-6 pl-8 text-sm font-medium hover:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent compact-tools:h-10 icon-nav:pr-5 icon-nav:pl-7 icon-nav:text-xs";
 const sample = "pointer-events-none absolute left-2 size-5 icon-nav:left-1.5 icon-nav:size-4";
 const chevron = "pointer-events-none absolute right-1.5 size-4 text-muted icon-nav:right-1";
 
 function BrushSettings({ brush, onAction }: { brush: Brush; onAction: OnToolAction }) {
   const { name, colours, widths } = settings[brush.tool];
   return (
-    <div className="flex items-center gap-2 border-l border-line pl-3 compact-nav:border-0 compact-nav:pl-0 icon-nav:gap-1">
+    <div className="flex items-center gap-2 border-l border-line pl-3 compact-tools:border-0 compact-tools:pl-0 icon-nav:gap-1">
       <label className="relative flex items-center">
         <svg aria-hidden="true" viewBox="0 0 20 20" className={sample}>
           <circle cx="10" cy="10" r="8" fill={brush.colour} stroke="black" strokeOpacity="0.12" />
@@ -80,9 +81,9 @@ export function ToolBar({ tools, onAction }: { tools: Tools; onAction: OnToolAct
   return (
     <fieldset
       aria-label="Page tools"
-      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 [grid-area:tools] compact-nav:px-3 icon-nav:gap-x-1 icon-nav:px-2 icon-nav:py-1.5"
+      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 [grid-area:tools] compact-tools:px-3 icon-nav:gap-x-1 icon-nav:px-2 icon-nav:py-1.5"
     >
-      <div className="flex gap-1 compact-nav:w-full compact-nav:[&_button]:grow">
+      <div className="flex gap-1 compact-tools:w-full compact-tools:[&_button]:grow">
         {toolsList.map(({ tool, name, icon }) => (
           <ActionButton
             key={tool}
@@ -97,10 +98,14 @@ export function ToolBar({ tools, onAction }: { tools: Tools; onAction: OnToolAct
       </div>
       {brush ? (
         <BrushSettings brush={brush} onAction={onAction} />
+      ) : tools.selected === "eraser" ? (
+        <span className="border-l border-line pl-3 text-xs text-muted compact-tools:border-0 compact-tools:pl-2">
+          Erase whole strokes
+        </span>
       ) : (
-        <span className="hidden pl-2 text-xs text-muted compact-nav:block">Drag to pan</span>
+        <span className="hidden pl-2 text-xs text-muted compact-tools:block">Drag to pan</span>
       )}
-      <label className="relative ml-auto flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-readout compact-nav:min-h-10 icon-nav:gap-1.5 icon-nav:text-xs">
+      <label className="relative ml-auto flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-readout compact-tools:min-h-10 icon-nav:gap-1.5 icon-nav:text-xs">
         <span className="compact-header:w-16 compact-header:text-right">Draw with touch</span>
         <input
           type="checkbox"
