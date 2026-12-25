@@ -34,6 +34,37 @@ try {
   console.log(
     "Two same-origin tabs verified simultaneous claims, closure, reopening and independent writes.",
   );
+  await context.close();
+
+  const editors = await browser.newContext();
+  editors.setDefaultTimeout(5_000);
+  const launch = await originHarness(editors, "../../src/main.tsx");
+  const button = (tab, name) => tab.getByRole("button", { name, exact: true });
+  const saved = (tab) => button(tab, "Save details, Saved locally").waitFor();
+  const writer = await launch();
+  await button(writer, "Add layer").click();
+  await saved(writer);
+  const second = await launch();
+  await button(second, "Save details, Read-only").waitFor();
+  assert.equal(await button(second, "Pen").count(), 0);
+  await button(second, "Zoom in").click();
+  await button(writer, "Hide Layer 2").click();
+  await saved(writer);
+  await button(second, "Edit a copy").click();
+  await button(second, "Pages, Untitled page (copy)").waitFor();
+  await saved(second);
+  await button(second, "Show Layer 2").click();
+  await saved(second);
+  assert.equal(await button(writer, "Show Layer 2").count(), 1);
+  await writer.close();
+  await button(second, "Pages, Untitled page (copy)").click();
+  await second.getByRole("dialog").getByText("Untitled page", { exact: true }).click();
+  await button(second, "Show Layer 2").waitFor();
+  await button(second, "Add layer").click();
+  await saved(second);
+  console.log(
+    "Real editor tabs verified read-only navigation, latest-save copy, independent layers and takeover.",
+  );
 } finally {
   await browser.close();
 }

@@ -64,7 +64,7 @@ test("secondary text is consistent and smaller than the layer name", async () =>
   await editor.getByRole("button", { name: "Hide Layer 1" }).click();
   const name = editor.getByRole("button", { name: "Layer 1", exact: true }).element();
   const nameSize = parseFloat(getComputedStyle(name).fontSize);
-  for (const label of ["Session only", "Hidden", "Read-only"]) {
+  for (const label of ["Temporary page", "Hidden", "Read-only"]) {
     const text = editor.getByText(label, { exact: true });
     await expect.element(text).toBeVisible();
     await expect.element(text).toHaveStyle({ fontSize: "12px", fontWeight: "400" });
@@ -122,7 +122,7 @@ test("the viewport measures only the page and disconnects on unmount", async () 
 
 test("the header hides only the session icon at 375px", async () => {
   const editor = await render(<Editor initialPage={createPage("page", "first")} />);
-  const session = editor.getByText("Session only");
+  const session = editor.getByText("Temporary page");
   const iconWidth = () => session.element().querySelector("svg")?.getBoundingClientRect().width;
   const original = { width: window.innerWidth, height: window.innerHeight };
   try {
@@ -169,7 +169,7 @@ test("the layer panel sits beside wide pages and below narrow ones", async () =>
     const title = editor.getByRole("heading", { name: "Untitled page" }).element();
     expect(title.getBoundingClientRect().height).toBeLessThanOrEqual(24);
     expect(
-      editor.getByText("Session only").element().getBoundingClientRect().height,
+      editor.getByText("Temporary page").element().getBoundingClientRect().height,
     ).toBeLessThanOrEqual(24);
     expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
     await expect.element(editor.getByRole("button", { name: "Add layer" })).toBeVisible();

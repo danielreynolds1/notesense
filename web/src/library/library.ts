@@ -113,6 +113,11 @@ export class Library {
     }
   }
 
+  dismissNotice() {
+    this.notice = null;
+    this.changed();
+  }
+
   async refresh() {
     const store = this.store;
     if (!store) return;

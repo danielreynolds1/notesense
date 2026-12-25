@@ -14,6 +14,7 @@ import { DeleteLayerDialog } from "./layers/DeleteLayerDialog";
 import { LayersPanel } from "./layers/LayersPanel";
 import { NavigationBar } from "./NavigationBar";
 import { newId } from "./newId";
+import { ReaderLayers } from "./pages/Reader";
 import { SelectionControls } from "./SelectionControls";
 import { TextToolbar } from "./text/TextToolbar";
 import { useTextSession } from "./text/useTextSession";
@@ -38,16 +39,33 @@ type SurfaceProps = {
   renderItem?: RenderItem | undefined;
   registerFinish?: (finish: () => void) => () => void;
   header?: ReactNode;
+  reader?: ReactNode;
+  focusCanvas?: boolean;
 };
 
-export function EditorSurface({ state, send, renderItem, registerFinish, header }: SurfaceProps) {
+export function EditorSurface({
+  state,
+  send,
+  renderItem,
+  registerFinish,
+  header,
+  reader,
+  focusCanvas,
+}: SurfaceProps) {
   const { page, view, text } = state;
   const editing = useTextSession(text, view, send);
   useLayoutEffect(() => registerFinish?.(editing.finish), [registerFinish, editing.finish]);
   const { dispatch } = editing;
-  const history = usePageHistory(state, dispatch, editing.local);
+  const history = usePageHistory(state, dispatch, editing.local, !!reader);
+  const root = history.root;
+  useLayoutEffect(() => {
+    if (focusCanvas)
+      root.current
+        ?.querySelector<HTMLElement>('[role="application"]')
+        ?.focus({ preventScroll: true });
+  }, [focusCanvas, root]);
   const layers = useMemo(() => projectedLayers({ page, view, text }), [page, view, text]);
-  const target = editTarget(state);
+  const target = reader ? undefined : editTarget(state);
   return (
     <main
       ref={history.root}
@@ -57,7 +75,7 @@ export function EditorSurface({ state, send, renderItem, registerFinish, header 
       <header className="flex min-h-16 items-center gap-5 border-b border-line px-6 whitespace-nowrap [grid-area:header] stacked:min-h-14 stacked:gap-3 stacked:px-3 compact-header:gap-2 compact-header:px-2">
         <div className="flex items-center gap-2 text-xl font-bold tracking-tight stacked:gap-1 stacked:text-lg compact-header:text-base">
           <img src="/notesense.svg" className="size-8 stacked:size-7" alt="" />
-          NoteSense
+          <span className="icon-nav:sr-only">NoteSense</span>
         </div>
         {header ?? (
           <>
@@ -68,27 +86,29 @@ export function EditorSurface({ state, send, renderItem, registerFinish, header 
               className="ml-auto inline-flex items-center gap-2 text-xs font-normal text-muted stacked:gap-1"
               title="Reloading clears this page"
             >
-              <Icon name="session" className="size-4 compact-header:hidden" /> Session only
+              <Icon name="session" className="size-4 compact-header:hidden" /> Temporary page
             </span>
           </>
         )}
       </header>
-      <ToolBar
-        tools={state.tools}
-        onAction={dispatch}
-        history={<HistoryControls {...history.controls} />}
-      >
-        {editing.controls ? (
-          <TextToolbar key={text?.id} {...editing.controls} />
-        ) : state.tools.selected === "select" || state.selection ? (
-          <SelectionControls
-            layerId={state.selectedLayerId}
-            tools={state.tools}
-            items={selectedItems(target, state.selection)}
-            onAction={dispatch}
-          />
-        ) : null}
-      </ToolBar>
+      {reader ?? (
+        <ToolBar
+          tools={state.tools}
+          onAction={dispatch}
+          history={<HistoryControls {...history.controls} />}
+        >
+          {editing.controls ? (
+            <TextToolbar key={text?.id} {...editing.controls} />
+          ) : state.tools.selected === "select" || state.selection ? (
+            <SelectionControls
+              layerId={state.selectedLayerId}
+              tools={state.tools}
+              items={selectedItems(target, state.selection)}
+              onAction={dispatch}
+            />
+          ) : null}
+        </ToolBar>
+      )}
       <PageViewport
         view={view}
         editing={editing.surface}
@@ -100,13 +120,17 @@ export function EditorSurface({ state, send, renderItem, registerFinish, header 
         activeEdit={state.activeEdit}
         onInput={dispatch}
       />
-      <LayersPanel
-        rows={layerRows(state)}
-        onDelete={history.requestDelete}
-        editingBlocked={state.tools.selected !== "pan" && !target}
-        onAdd={() => dispatch({ type: "layer/add", id: newId() })}
-        onAction={dispatch}
-      />
+      {reader ? (
+        <ReaderLayers rows={layerRows(state)} />
+      ) : (
+        <LayersPanel
+          rows={layerRows(state)}
+          onDelete={history.requestDelete}
+          editingBlocked={state.tools.selected !== "pan" && !target}
+          onAdd={() => dispatch({ type: "layer/add", id: newId() })}
+          onAction={dispatch}
+        />
+      )}
       <NavigationBar
         tools={state.tools}
         readout={navigationReadout(state.view)}

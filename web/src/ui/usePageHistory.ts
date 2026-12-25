@@ -16,6 +16,7 @@ export function usePageHistory(
   state: EditorState,
   dispatch: Dispatch<EditorAction>,
   local: LocalHistory | null,
+  readOnly = false,
 ) {
   const root = useRef<HTMLElement>(null);
   const [removal, setRemoval] = useState<Removal | null>(null);
@@ -47,6 +48,7 @@ export function usePageHistory(
   }
 
   const keyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (readOnly) return;
     const direction = historyShortcut(event);
     if (!direction || removal || !(event.target instanceof Element)) return;
     if (event.target !== document.body && !root.current?.contains(event.target)) return;
