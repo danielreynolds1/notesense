@@ -43,14 +43,10 @@ button {
   font-size: 14px;
 }
 
-.editor-header,
-.navigation {
+.editor-header {
   display: flex;
   align-items: center;
   padding-inline: 24px;
-}
-
-.editor-header {
   grid-area: header;
   min-height: 66px;
   border-bottom: 1px solid var(--line);
@@ -84,35 +80,20 @@ button {
   grid-area: canvas;
   position: relative;
   overflow: clip;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
   background: #fff;
   min-width: 0;
   min-height: 0;
 }
 
-.navigation {
-  grid-area: nav;
-  min-height: 56px;
-  gap: 20px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+.page-viewport:active {
+  cursor: grabbing;
 }
 
-.position {
-  display: flex;
-  gap: 14px;
-  margin-left: auto;
-  color: var(--muted);
-}
-
-.position b {
-  color: #373748;
-  font-weight: 500;
-}
-
-.zoom-value {
-  text-align: center;
-  font-weight: 600;
+.page-viewport:focus-visible {
+  outline-offset: -2px;
 }
 
 .sr-only {
@@ -154,13 +135,9 @@ button {
     grid-template-rows: auto minmax(0, 1fr) auto min(224px, 36dvh);
   }
 
-  .editor-header,
-  .navigation {
+  .editor-header {
     padding-inline: 14px;
     gap: 12px;
-  }
-
-  .editor-header {
     min-height: 56px;
   }
 
@@ -186,6 +163,20 @@ button {
 }
 
 @media (max-width: 375px) {
+  .editor-header {
+    padding-inline: 10px;
+    gap: 8px;
+  }
+
+  .editor-header h1 {
+    padding-left: 8px;
+    font-size: 13px;
+  }
+
+  .brand {
+    font-size: 16px;
+  }
+
   .session-note svg {
     display: none;
   }

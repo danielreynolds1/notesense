@@ -42,6 +42,17 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/ui/viewport/PageViewport.tsx"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-tabindex": [
+          "error",
+          {
+            "roles": ["tabpanel", "application"]
+          }
+        ]
+      }
     }
   ]
 }

@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createPage } from "../../src/model/page";
+import { createViewport } from "../../src/model/viewport";
 import { PageViewport } from "../../src/ui/viewport/PageViewport";
 import { Editor } from "../../src/ui/Editor";
 
@@ -32,7 +33,7 @@ test("the viewport measures only the page and disconnects on unmount", async () 
         }}
       >
         <header style={{ gridArea: "header", height: 60 }} />
-        <PageViewport onInput={input} />
+        <PageViewport view={createViewport()} onInput={input} />
         <nav style={{ gridArea: "nav", height: 40 }} />
       </div>
     );
@@ -68,12 +69,17 @@ test("the layer panel sits beside wide pages and below narrow ones", async () =>
     panel.getBoundingClientRect().left,
   );
   try {
-    await page.viewport(375, 700);
-    await expect.poll(() => canvas.getBoundingClientRect().width).toBe(375);
+    await page.viewport(320, 700);
+    await expect.poll(() => canvas.getBoundingClientRect().width).toBe(320);
     expect(canvas.getBoundingClientRect().height).toBeGreaterThan(200);
     expect(canvas.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       panel.getBoundingClientRect().top,
     );
+    const title = editor.getByRole("heading", { name: "Untitled page" }).element();
+    expect(title.getBoundingClientRect().height).toBeLessThanOrEqual(24);
+    expect(
+      editor.getByText("Session only").element().getBoundingClientRect().height,
+    ).toBeLessThanOrEqual(24);
     expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
     await expect.element(editor.getByRole("button", { name: "Add layer" })).toBeVisible();
   } finally {

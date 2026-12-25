@@ -30,7 +30,7 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
           <Icon name="session" size={17} /> Session only
         </span>
       </header>
-      <PageViewport onInput={dispatch}>
+      <PageViewport view={state.view} onInput={dispatch}>
         <LayerStack items={projectedItems(state)} renderItem={renderItem} />
       </PageViewport>
       <LayersPanel
@@ -40,7 +40,12 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
         onSelect={(id) => dispatch({ type: "layer/select", id })}
         onToggle={(id) => dispatch({ type: "layer/toggle", id })}
       />
-      <NavigationBar readout={navigationReadout(state.view)} />
+      <NavigationBar
+        readout={navigationReadout(state.view)}
+        onZoom={(direction) => dispatch({ type: "view/zoom", direction })}
+        onFit={() => dispatch({ type: "view/fit" })}
+        onReset={() => dispatch({ type: "view/reset" })}
+      />
     </main>
   );
 }
