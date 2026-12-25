@@ -1,0 +1,63 @@
+import { intersects, type Point, type Size } from "../model/geometry";
+import { visibleLayers, type NoteItem, type NoteLayer } from "../model/page";
+import { hasArea, nextZoom, project, visibleRectangle, type Viewport } from "../model/viewport";
+import type { EditorState } from "./reducer";
+
+export type LayerRowData = Readonly<{
+  id: string;
+  name: string;
+  visible: boolean;
+  selected: boolean;
+}>;
+
+export function layerRows({ page, selectedLayerId }: EditorState): readonly LayerRowData[] {
+  return page.layers.toReversed().map(({ id, name, visible }) => ({
+    id,
+    name,
+    visible,
+    selected: id === selectedLayerId,
+  }));
+}
+
+export function editTarget({ page, selectedLayerId }: EditorState): NoteLayer | undefined {
+  return page.layers.find((layer) => layer.id === selectedLayerId && layer.visible);
+}
+
+export function navigationReadout(view: Viewport) {
+  return {
+    x: Math.round(view.centre.x),
+    y: Math.round(view.centre.y),
+    percentage: Math.round(view.zoom * 100),
+    canZoomIn: nextZoom(view.zoom, "in") !== undefined,
+    canZoomOut: nextZoom(view.zoom, "out") !== undefined,
+  };
+}
+
+export type ProjectedItem = Readonly<{
+  layerId: string;
+  item: NoteItem;
+  position: Point;
+  size: Size;
+}>;
+
+export function projectedItems({ page, view }: EditorState): readonly ProjectedItem[] {
+  if (!hasArea(view.size)) return [];
+  const frame = visibleRectangle(view);
+  const result: ProjectedItem[] = [];
+  for (const layer of visibleLayers(page)) {
+    for (const item of layer.items) {
+      const { bounds } = item;
+      if (!intersects(frame, bounds)) continue;
+      result.push({
+        layerId: layer.id,
+        item,
+        position: project(view, { x: bounds.left, y: bounds.top }),
+        size: {
+          width: (bounds.right - bounds.left) * view.zoom,
+          height: (bounds.bottom - bounds.top) * view.zoom,
+        },
+      });
+    }
+  }
+  return result;
+}

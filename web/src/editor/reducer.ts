@@ -1,0 +1,76 @@
+import type { Point, Size } from "../model/geometry";
+import { appendLayer, toggleLayer, visibleBounds, type Page } from "../model/page";
+import {
+  createViewport,
+  fit,
+  hasArea,
+  pan,
+  reset,
+  resize,
+  zoom,
+  type Viewport,
+  type ZoomDirection,
+} from "../model/viewport";
+
+export type EditorState = Readonly<{
+  page: Page;
+  selectedLayerId: string;
+  view: Viewport;
+  fitPending: boolean;
+}>;
+
+export type EditorAction =
+  | { type: "layer/add"; id: string }
+  | { type: "layer/select"; id: string }
+  | { type: "layer/toggle"; id: string }
+  | { type: "view/pan"; displacement: Point; start?: Viewport }
+  | { type: "view/zoom"; direction: ZoomDirection }
+  | { type: "view/reset" }
+  | { type: "view/resize"; size: Size }
+  | { type: "view/fit" };
+
+export function initialiseEditor(page: Page): EditorState {
+  const top = page.layers.at(-1);
+  if (!top) throw new Error("A page needs at least one note layer");
+  return { page, selectedLayerId: top.id, view: createViewport(), fitPending: false };
+}
+
+function withView(state: EditorState, view: Viewport, fitPending = false): EditorState {
+  if (view === state.view && fitPending === state.fitPending) return state;
+  return { ...state, view, fitPending };
+}
+
+function fitVisible(state: EditorState, view: Viewport): EditorState {
+  // Wait for layout without retaining stale bounds if the user changes visibility.
+  if (!hasArea(view.size)) return withView(state, view, true);
+  return withView(state, fit(view, visibleBounds(state.page)));
+}
+
+export function reduceEditor(state: EditorState, action: EditorAction): EditorState {
+  switch (action.type) {
+    case "layer/add": {
+      const page = appendLayer(state.page, action.id);
+      return page === state.page ? state : { ...state, page, selectedLayerId: action.id };
+    }
+    case "layer/select":
+      if (action.id === state.selectedLayerId) return state;
+      if (!state.page.layers.some((layer) => layer.id === action.id)) return state;
+      return { ...state, selectedLayerId: action.id };
+    case "layer/toggle": {
+      const page = toggleLayer(state.page, action.id);
+      return page === state.page ? state : { ...state, page };
+    }
+    case "view/pan":
+      return withView(state, pan(state.view, action.displacement, action.start));
+    case "view/zoom":
+      return withView(state, zoom(state.view, action.direction));
+    case "view/reset":
+      return withView(state, reset(state.view));
+    case "view/fit":
+      return fitVisible(state, state.view);
+    case "view/resize": {
+      const view = resize(state.view, action.size);
+      return state.fitPending ? fitVisible(state, view) : withView(state, view);
+    }
+  }
+}

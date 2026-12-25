@@ -1,0 +1,89 @@
+import { expect, test } from "vitest";
+import { initialiseEditor, reduceEditor, type EditorAction } from "../../src/editor/reducer";
+import { createPage } from "../../src/model/page";
+
+const initial = initialiseEditor(createPage("page", "one"));
+const add: EditorAction = { type: "layer/add", id: "two" };
+
+test("adding one layer selects it atomically and can be replayed", () => {
+  expect(initial.selectedLayerId).toBe("one");
+  const next = reduceEditor(initial, add);
+  expect(next.selectedLayerId).toBe("two");
+  expect(next.page.layers.map((layer) => layer.id)).toEqual(["one", "two"]);
+  expect(next.view).toBe(initial.view);
+  expect(reduceEditor(initial, add)).toEqual(next);
+  expect(reduceEditor(next, add)).toBe(next);
+  expect(initial.page.layers).toHaveLength(1);
+});
+
+test("selection does not change the page, even for a hidden layer", () => {
+  const two = reduceEditor(initial, add);
+  const hidden = reduceEditor(two, { type: "layer/toggle", id: "one" });
+  expect(hidden.selectedLayerId).toBe("two");
+  const selected = reduceEditor(hidden, { type: "layer/select", id: "one" });
+  expect(selected.selectedLayerId).toBe("one");
+  expect(selected.page).toBe(hidden.page);
+  expect(selected.view).toBe(initial.view);
+  expect(selected.page.layers[0]?.visible).toBe(false);
+});
+
+test("an invalid layer ID cannot change visibility or selection", () => {
+  expect(reduceEditor(initial, { type: "layer/select", id: "background" })).toBe(initial);
+  expect(reduceEditor(initial, { type: "layer/toggle", id: "missing" })).toBe(initial);
+});
+
+const measured: EditorAction = { type: "view/resize", size: { width: 800, height: 600 } };
+const scatter = initialiseEditor({
+  ...initial.page,
+  layers: [
+    {
+      id: "notes",
+      name: "Notes",
+      visible: true,
+      items: [
+        { id: "a", bounds: { left: -300, top: -100, right: -270, bottom: -70 } },
+        { id: "b", bounds: { left: 90, top: 190, right: 100, bottom: 200 } },
+      ],
+    },
+    {
+      id: "hidden",
+      name: "Hidden",
+      visible: false,
+      items: [{ id: "outlier", bounds: { left: 5000, top: 5000, right: 5001, bottom: 5001 } }],
+    },
+  ],
+});
+
+test("navigation affects only the view, including when the selected layer is hidden", () => {
+  const actions: EditorAction[] = [
+    measured,
+    { type: "view/pan", displacement: { x: 9000, y: 8000 } },
+    { type: "view/zoom", direction: "in" },
+    { type: "view/fit" },
+    { type: "view/reset" },
+  ];
+  let state = scatter;
+  for (const action of actions) {
+    state = reduceEditor(state, action);
+    expect(state.page).toBe(scatter.page);
+    expect(state.selectedLayerId).toBe("hidden");
+    if (action.type === "view/fit") {
+      expect(state.view.centre).toEqual({ x: -100, y: 50 });
+      expect(state.view.zoom).toBeCloseTo(1.84);
+    }
+  }
+  expect(state.view).toEqual(reduceEditor(scatter, measured).view);
+  expect(reduceEditor(state, measured)).toBe(state);
+});
+
+test("a pending fit is resolved using the current visibility at the first nonzero size", () => {
+  const pending = reduceEditor(scatter, { type: "view/fit" });
+  expect(reduceEditor(pending, measured)).toEqual(
+    reduceEditor(reduceEditor(scatter, measured), { type: "view/fit" }),
+  );
+  const none = reduceEditor(pending, { type: "layer/toggle", id: "notes" });
+  const result = reduceEditor(none, measured);
+  expect(result.view.centre).toEqual({ x: 0, y: 0 });
+  expect(result.view.zoom).toBe(1);
+  expect(result.fitPending).toBe(false);
+});

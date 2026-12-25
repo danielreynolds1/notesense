@@ -20,10 +20,10 @@ Work in `web/` throughout. Paths below are relative to that package. Follow the 
 
 ## 3. Make editor state transitions explicit
 
-- [ ] 3.1 Define page and session state, a discriminated action union and an exhaustive pure reducer in `src/editor/reducer.ts`. Test initial selection and add, select and toggle actions in `tests/unit/reducer.test.ts`. Replay the same action against the same input to verify deterministic IDs and atomic add-and-select behaviour.
-- [ ] 3.2 Connect navigation actions to the viewport model. Test that panning, zooming, resizing, reset and fit preserve the page reference and selection. Fit must include visible items beyond the screen and ignore hidden outliers.
-- [ ] 3.3 Add `src/editor/selectors.ts` for front-to-back panel rows, edit target, readout and clipped items in paint order. In `tests/unit/selectors.test.ts` verify hidden selection yields no target, showing restores it, and computing rows never reorders the page.
-- [ ] 3.4 Temporarily import an editor module in `src/model/` and a UI module in `src/editor/`. Verify Oxlint reports `no-restricted-imports` for each forbidden direction, remove the probes and confirm `npm run check` passes.
+- [x] 3.1 Define page and session state, a discriminated action union and an exhaustive pure reducer in `src/editor/reducer.ts`. Test initial selection and add, select and toggle actions in `tests/unit/reducer.test.ts`. Replay the same action against the same input to verify deterministic IDs and atomic add-and-select behaviour.
+- [x] 3.2 Connect navigation actions to the viewport model. Test that panning, zooming, resizing, reset and fit preserve the page reference and selection. Fit must include visible items beyond the screen and ignore hidden outliers.
+- [x] 3.3 Add `src/editor/selectors.ts` for front-to-back panel rows, edit target, readout and clipped items in paint order. In `tests/unit/selectors.test.ts` verify hidden selection yields no target, showing restores it, and computing rows never reorders the page.
+- [x] 3.4 Temporarily import an editor module in `src/model/` and a UI module in `src/editor/`. Verify Oxlint reports `no-restricted-imports` for each forbidden direction, remove the probes and confirm `npm run check` passes.
 
 ## 4. Compose the React editor
 

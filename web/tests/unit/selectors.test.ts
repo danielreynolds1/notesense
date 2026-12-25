@@ -1,0 +1,59 @@
+import { expect, test } from "vitest";
+import { initialiseEditor, reduceEditor } from "../../src/editor/reducer";
+import {
+  editTarget,
+  layerRows,
+  navigationReadout,
+  projectedItems,
+} from "../../src/editor/selectors";
+import { appendLayer, createPage } from "../../src/model/page";
+
+const page = appendLayer(createPage("page", "lower"), "upper");
+const state = initialiseEditor(page);
+
+test("the panel is front to back and leaves paint order intact", () => {
+  expect(layerRows(state)).toEqual([
+    { id: "upper", name: "Layer 2", selected: true, visible: true },
+    { id: "lower", name: "Layer 1", selected: false, visible: true },
+  ]);
+  expect(page.layers.map((layer) => layer.id)).toEqual(["lower", "upper"]);
+  expect(editTarget(state)).toBe(page.layers[1]);
+});
+
+test("a hidden selection has no fallback target", () => {
+  const hidden = reduceEditor(state, { type: "layer/toggle", id: "upper" });
+  expect(editTarget(hidden)).toBeUndefined();
+  expect(layerRows(hidden)[0]).toMatchObject({ selected: true, visible: false });
+  const shown = reduceEditor(hidden, { type: "layer/toggle", id: "upper" });
+  expect(editTarget(shown)?.id).toBe("upper");
+});
+
+test("the readout rounds for display without rounding page positions", () => {
+  const view = { ...state.view, centre: { x: -1.875, y: 0.25 }, zoom: 1.234 };
+  expect(navigationReadout(view)).toMatchObject({ x: -2, y: 0, percentage: 123 });
+  expect(view.centre).toEqual({ x: -1.875, y: 0.25 });
+});
+
+test("projection retains partial marks, clips off-screen marks and skips hidden layers", () => {
+  const scene = initialiseEditor({
+    ...page,
+    layers: page.layers.map((layer) => ({
+      ...layer,
+      items: [
+        { id: "partial", bounds: { left: -26, top: 2, right: -15, bottom: 4 } },
+        { id: "far", bounds: { left: 28, top: 0, right: 30, bottom: 4 } },
+      ],
+    })),
+  });
+  expect(projectedItems(scene)).toEqual([]);
+  const view = { ...scene.view, size: { width: 100, height: 60 }, zoom: 2 };
+  const visible = { ...scene, view };
+  const items = projectedItems(visible);
+  expect(items.map(({ layerId }) => layerId)).toEqual(["lower", "upper"]);
+  expect(items[0]).toMatchObject({
+    position: { x: -2, y: 34 },
+    size: { width: 22, height: 4 },
+  });
+  const hidden = reduceEditor(visible, { type: "layer/toggle", id: "upper" });
+  expect(projectedItems(hidden)).toEqual([items[0]]);
+});

@@ -1,4 +1,4 @@
-import type { Bounds } from "./geometry";
+import { union, type Bounds } from "./geometry";
 
 export type NoteItem = Readonly<{
   id: string;
@@ -45,4 +45,8 @@ export function toggleLayer(page: Page, id: string): Page {
 
 export function visibleLayers(page: Page): readonly NoteLayer[] {
   return page.layers.filter((layer) => layer.visible);
+}
+
+export function visibleBounds(page: Page): Bounds | null {
+  return union(visibleLayers(page).flatMap((layer) => layer.items.map((item) => item.bounds)));
 }
