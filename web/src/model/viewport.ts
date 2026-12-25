@@ -48,9 +48,18 @@ export function nextZoom(zoom: number, direction: ZoomDirection): number | undef
     : zoomLevels.findLast((level) => level < zoom);
 }
 
-export function zoom(view: Viewport, direction: ZoomDirection): Viewport {
+export function zoom(view: Viewport, direction: ZoomDirection, anchor?: Point): Viewport {
   const level = nextZoom(view.zoom, direction);
-  return level === undefined ? view : { ...view, zoom: level };
+  if (level === undefined) return view;
+  if (!anchor) return { ...view, zoom: level };
+
+  // Keep the same page point beneath a surface-local cursor at the new scale.
+  const point = unproject(view, anchor);
+  const centre = {
+    x: point.x - (anchor.x - view.size.width / 2) / level,
+    y: point.y - (anchor.y - view.size.height / 2) / level,
+  };
+  return { ...view, zoom: level, centre };
 }
 
 export function resize(view: Viewport, size: Size): Viewport {

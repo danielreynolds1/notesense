@@ -13,6 +13,31 @@ import {
 
 const initial = createViewport({ width: 800, height: 600 });
 
+test("wheel steps preserve the page point at the cursor in both directions", () => {
+  const anchor = { x: 600, y: 200 };
+  const closer = zoom(initial, "in", anchor);
+  expect(closer).toMatchObject({ zoom: 1.25, centre: { x: 40, y: -20 } });
+  expect(project(closer, { x: 200, y: -100 })).toEqual(anchor);
+  expect(zoom(closer, "out", anchor)).toEqual(initial);
+  expect(zoom(initial, "in").centre).toBe(initial.centre);
+});
+
+test("anchored zoom keeps fractional positions and does not drift at the limits", () => {
+  const start = { ...initial, centre: { x: -58.31, y: 0.72 }, zoom: 0.413 };
+  const anchor = { x: 61.05, y: 320.375 };
+  const fixed = unproject(start, anchor);
+  for (const direction of ["in", "out"] as const) {
+    let view = start;
+    for (let step = 0; step < 20; step++) {
+      view = zoom(view, direction, anchor);
+      const cursor = project(view, fixed);
+      expect(cursor.x).toBeCloseTo(anchor.x, 9);
+      expect(cursor.y).toBeCloseTo(anchor.y, 9);
+    }
+    expect(zoom(view, direction, anchor)).toBe(view);
+  }
+});
+
 test.each([0.25, 1, 1.75, 4])("projection round trips at scale %s", (scale) => {
   const view = { ...initial, zoom: scale, centre: { x: -530.4, y: 170.13 } };
   const point = { x: 19.75, y: -8.25 };

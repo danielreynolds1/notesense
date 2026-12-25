@@ -18,7 +18,7 @@ const arrowDisplacements = new Map<string, Point>([
 ]);
 
 export type OnViewportInput = (
-  action: Extract<EditorAction, { type: "view/resize" | "view/pan" }>,
+  action: Extract<EditorAction, { type: "view/resize" | "view/pan" | "view/zoom" }>,
 ) => void;
 
 export function useViewportInput(view: Viewport, onInput: OnViewportInput) {
@@ -40,9 +40,47 @@ export function useViewportInput(view: Viewport, onInput: OnViewportInput) {
   }, [onInput]);
 
   const drag = useRef<Drag | null>(null);
+  const wheelDelta = useRef(0);
+  const spaceHeld = useRef(false);
+
+  useEffect(() => {
+    const surface = ref.current;
+    if (!surface) return;
+    let lastWheel = 0;
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const unit = event.deltaMode;
+      const delta = event.deltaY;
+      if (!delta) return;
+      event.preventDefault();
+      if (drag.current) return;
+
+      // Accumulate small trackpad movements, but never skip levels on one notch.
+      if (event.timeStamp - lastWheel > 200 || wheelDelta.current * delta < 0) {
+        wheelDelta.current = 0;
+      }
+      lastWheel = event.timeStamp;
+      wheelDelta.current += unit === WheelEvent.DOM_DELTA_PIXEL ? delta : 50 * delta;
+      if (Math.abs(wheelDelta.current) < 50) return;
+      wheelDelta.current = 0;
+      const { left, top } = surface.getBoundingClientRect();
+      onInput({
+        type: "view/zoom",
+        direction: delta < 0 ? "in" : "out",
+        anchor: { x: event.clientX - left, y: event.clientY - top },
+      });
+    };
+    surface.addEventListener("wheel", wheel, { passive: false });
+    return () => surface.removeEventListener("wheel", wheel);
+  }, [onInput]);
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0 || drag.current) return;
+    if (!event.isPrimary || drag.current) return;
+    const middle = event.pointerType === "mouse" && event.button === 1;
+    if (!middle && event.button !== 0) return;
+    const temporaryPan = middle || (event.pointerType === "mouse" && spaceHeld.current);
+    if (temporaryPan) event.preventDefault();
+    wheelDelta.current = 0;
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
@@ -83,6 +121,11 @@ export function useViewportInput(view: Viewport, onInput: OnViewportInput) {
       event.ctrlKey
     )
       return;
+    if (event.key === " ") {
+      event.preventDefault();
+      spaceHeld.current = true;
+      return;
+    }
     const displacement = arrowDisplacements.get(event.key);
     if (!displacement) return;
     event.preventDefault();
@@ -97,5 +140,11 @@ export function useViewportInput(view: Viewport, onInput: OnViewportInput) {
     onPointerCancel: endDrag,
     onLostPointerCapture: endDrag,
     onKeyDown,
+    onKeyUp(event: KeyboardEvent<HTMLDivElement>) {
+      if (event.key === " ") spaceHeld.current = false;
+    },
+    onBlur() {
+      spaceHeld.current = false;
+    },
   };
 }

@@ -3,6 +3,7 @@ import { page, userEvent, type Locator } from "vitest/browser";
 import { render, type RenderResult } from "vitest-browser-react";
 import { createPage } from "../../src/model/page";
 import { Editor } from "../../src/ui/Editor";
+import { choose } from "./fixtures/layerControls";
 import { marksPage, renderMarks } from "./fixtures/marks";
 import { strokeIn } from "../fixtures/stroke";
 
@@ -158,6 +159,47 @@ async function zoomInToDouble(editor: RenderResult) {
   await expect.element(editor.getByText("200%")).toBeVisible();
 }
 
+test.each(["middle", "space"])(
+  "%s drag pans at the starting scale through release",
+  async (method) => {
+    const editor = await openEditor();
+    const target = editor.getByRole("application");
+    await zoomInToDouble(editor);
+    await target.click();
+    const key = method === "middle" ? "MouseMiddle" : "MouseLeft";
+    if (method === "space") await userEvent.keyboard("[Space>]");
+    await userEvent.pointer({ target, coords: { x: 60, y: 60 }, keys: `[${key}>]` });
+    try {
+      if (method === "space") await userEvent.keyboard("[/Space]");
+      await userEvent.pointer({ target, coords: { x: 220, y: 140 } });
+      await expectCentre(editor, -80, -40);
+    } finally {
+      await userEvent.pointer(`[/${key}]`);
+    }
+    await userEvent.keyboard("{ArrowRight}");
+    await expectCentre(editor, -48, -40);
+  },
+);
+
+test("leaving the page clears held Space and preserves typing and button activation", async () => {
+  const editor = await openEditor();
+  const surface = editor.getByRole("application");
+  await surface.click();
+  await userEvent.keyboard("[Space>]");
+  await userEvent.tab();
+  await userEvent.keyboard("[/Space]");
+  await choose("Layer 1", "Rename");
+  await userEvent.keyboard("New page{Enter}");
+  await expect.element(editor.getByRole("button", { name: "New page", exact: true })).toBeVisible();
+  const add = editor.getByRole("button", { name: "Add layer" }).element();
+  (add as HTMLButtonElement).focus();
+  await userEvent.keyboard(" ");
+  await expect
+    .element(editor.getByRole("button", { name: "Layer 1", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
+  await expectCentre(editor, 0, 0);
+});
+
 test("controls stay fixed and reset does not reveal a hidden selection", async () => {
   const editor = await openEditor();
   const surface = editor.getByRole("application");
@@ -207,6 +249,57 @@ function centreOffset(item: Locator, surface: Locator) {
     y: mark.top + mark.height / 2 - (frame.top + frame.height / 2),
   };
 }
+
+function wheel(target: Element, options: WheelEventInit = {}) {
+  const event = new WheelEvent("wheel", {
+    bubbles: true,
+    cancelable: true,
+    deltaY: -100,
+    ...options,
+  });
+  target.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+test("wheel zoom uses the canvas origin even when the event starts on a mark", async () => {
+  const editor = await renderMarks();
+  const surface = editor.getByRole("application");
+  const lower = editor.getByTestId("lower");
+  const upper = editor.getByTestId("upper");
+  await expect.element(upper).toBeVisible();
+  const { x, y, width, height } = upper.element().getBoundingClientRect();
+  const point = { clientX: x + width / 2, clientY: y + height / 2 };
+  expect(wheel(upper.element(), point)).toBe(true);
+  await expectCentre(editor, 12, -4);
+  await expect.element(editor.getByText("125%")).toBeVisible();
+  for (const mark of [lower, upper]) {
+    expect(centreOffset(mark, surface)).toEqual({ x: 60, y: -20 });
+  }
+  wheel(surface.element(), { ...point, deltaY: 1, deltaMode: WheelEvent.DOM_DELTA_LINE });
+  await expectCentre(editor, 0, 0);
+  await expect.element(editor.getByText("100%")).toBeVisible();
+});
+
+test("the canvas accumulates small deltas and leaves browser shortcuts and layers alone", async () => {
+  const editor = await openEditor();
+  const surface = editor.getByRole("application").element();
+  expect(wheel(editor.getByRole("list").element())).toBe(false);
+  expect(wheel(surface, { ctrlKey: true })).toBe(false);
+  expect(wheel(surface, { metaKey: true })).toBe(false);
+  expect(wheel(surface, { deltaY: 0, deltaX: 20 })).toBe(false);
+  expect(wheel(surface, { deltaY: -20 })).toBe(true);
+  await expect.element(editor.getByText("100%")).toBeVisible();
+  wheel(surface, { deltaY: -30 });
+  await expect.element(editor.getByText("125%")).toBeVisible();
+  await editor.unmount();
+  expect(wheel(surface)).toBe(false);
+  const fresh = await openEditor();
+  wheel(fresh.getByRole("application").element(), {
+    deltaY: -1,
+    deltaMode: WheelEvent.DOM_DELTA_PAGE,
+  });
+  await expect.element(fresh.getByText("125%")).toBeVisible();
+});
 
 test("125% zoom preserves fractional mark bounds and the size of editor controls", async () => {
   const bounds = { left: 1, top: -2, right: 14, bottom: 5 };

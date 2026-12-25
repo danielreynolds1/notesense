@@ -54,6 +54,26 @@ export function toggleLayer(page: Page, id: string): Page {
   return updateLayer(page, id, (layer) => ({ ...layer, visible: !layer.visible }));
 }
 
+export function canEditLayer(layer: NoteLayer): boolean {
+  return layer.visible && !layer.locked;
+}
+
+export function appendStroke(page: Page, layerId: string, stroke: Stroke): Page {
+  return updateLayer(page, layerId, (layer) => {
+    if (!canEditLayer(layer) || layer.items.some((item) => item.id === stroke.id)) return layer;
+    return { ...layer, items: [...layer.items, stroke] };
+  });
+}
+
+export function eraseStrokes(page: Page, layerId: string, ids: ReadonlySet<string>): Page {
+  if (!ids.size) return page;
+  return updateLayer(page, layerId, (layer) => {
+    if (!canEditLayer(layer)) return layer;
+    const items = layer.items.filter((item) => item.kind !== "stroke" || !ids.has(item.id));
+    return items.length === layer.items.length ? layer : { ...layer, items };
+  });
+}
+
 export function setLayerLocked(page: Page, id: string, locked: boolean): Page {
   return updateLayer(page, id, (layer) => (locked === layer.locked ? layer : { ...layer, locked }));
 }

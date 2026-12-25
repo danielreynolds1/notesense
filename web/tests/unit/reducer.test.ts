@@ -34,6 +34,18 @@ test("an invalid layer ID cannot change visibility or selection", () => {
 });
 
 const measured: EditorAction = { type: "view/resize", size: { width: 800, height: 600 } };
+
+test("wheel zoom moves the centre while the buttons preserve it", () => {
+  const state = reduceEditor(initial, measured);
+  const anchor = { x: 600, y: 200 };
+  const wheel = reduceEditor(state, { type: "view/zoom", direction: "in", anchor });
+  expect(wheel.view.centre).toEqual({ x: 40, y: -20 });
+  expect(wheel.page).toBe(state.page);
+  const button = reduceEditor(wheel, { type: "view/zoom", direction: "out" });
+  expect(button.view.centre).toBe(wheel.view.centre);
+  expect(reduceEditor(wheel, { type: "view/zoom", direction: "out", anchor })).toEqual(state);
+});
+
 const scatter = initialiseEditor({
   ...initial.page,
   layers: [

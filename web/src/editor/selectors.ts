@@ -1,5 +1,6 @@
 import { intersects, type Point, type Size } from "../model/geometry";
 import {
+  canEditLayer,
   canRemoveLayer,
   visibleLayers,
   type LayerPlacement,
@@ -39,9 +40,7 @@ export function layerRows({ page, selectedLayerId }: EditorState): readonly Laye
 }
 
 export function editTarget({ page, selectedLayerId }: EditorState): NoteLayer | undefined {
-  return page.layers.find(
-    (layer) => layer.id === selectedLayerId && layer.visible && !layer.locked,
-  );
+  return page.layers.find((layer) => layer.id === selectedLayerId && canEditLayer(layer));
 }
 
 export function navigationReadout(view: Viewport) {

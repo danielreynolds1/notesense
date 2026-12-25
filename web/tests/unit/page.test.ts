@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
 import {
   appendLayer,
+  appendStroke,
   createPage,
+  eraseStrokes,
   moveLayer,
   removeLayer,
   renameLayer,
@@ -10,6 +12,41 @@ import {
   visibleLayers,
 } from "../../src/model/page";
 import { strokeIn } from "../fixtures/stroke";
+
+const mark = (id: string) => strokeIn(id, { left: 0, top: 0, right: 6, bottom: 6 });
+
+test("adding and erasing strokes copy one layer and retain survivors in paint order", () => {
+  const initial = appendLayer(appendStroke(createPage("p", "notes"), "notes", mark("a")), "review");
+  const strokes = ["a", "b", "c", "d"].map(mark);
+  const page = strokes.reduce((p, stroke) => appendStroke(p, "review", stroke), initial);
+  const erased = eraseStrokes(page, "review", new Set(["c", "a", "missing"]));
+  expect(initial.layers[1]?.items).toEqual([]);
+  expect(page.layers[1]?.items).toEqual(strokes);
+  expect(erased.layers[0]).toBe(initial.layers[0]);
+  expect(erased.layers[1]?.items).toEqual([strokes[1], strokes[3]]);
+  expect(erased.layers[1]?.items[0]).toBe(strokes[1]);
+  expect(erased.background).toBe(initial.background);
+});
+
+test("invalid or ineffective stroke edits keep the original page", () => {
+  const page = appendStroke(createPage("p", "notes"), "notes", mark("a"));
+  expect(appendStroke(page, "notes", mark("a"))).toBe(page);
+  expect(eraseStrokes(page, "notes", new Set(["other"]))).toBe(page);
+  expect(eraseStrokes(page, "notes", new Set())).toBe(page);
+  for (const id of ["missing", "background"]) {
+    expect(appendStroke(page, id, mark("b"))).toBe(page);
+    expect(eraseStrokes(page, id, new Set(["a"]))).toBe(page);
+  }
+  const hidden = toggleLayer(page, "notes");
+  for (const restricted of [
+    hidden,
+    setLayerLocked(page, "notes", true),
+    setLayerLocked(hidden, "notes", true),
+  ]) {
+    expect(appendStroke(restricted, "notes", mark("b"))).toBe(restricted);
+    expect(eraseStrokes(restricted, "notes", new Set(["a"]))).toBe(restricted);
+  }
+});
 
 test("a new page has one empty note layer above the separate white background", () => {
   const page = createPage("page", "notes");

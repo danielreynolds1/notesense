@@ -30,18 +30,23 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 
 ## Controls
 
-| Action                                           | Result                                                                                        |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Drag the page with a mouse, pen or finger        | Pan in any direction                                                                          |
-| Focus the canvas with Tab and use the arrow keys | Move the view by 64 screen pixels per key press                                               |
-| Use the minus and plus buttons                   | Zoom around the current centre                                                                |
-| Fit                                              | Show all visible notes, including those off screen. An empty page returns to the initial view |
-| Reset                                            | Return to (0, 0) at 100% without changing layers                                              |
-| Add layer                                        | Create and select a visible layer on top                                                      |
-| Select a layer by name                           | Change the selection without reordering or showing it                                         |
-| Toggle the eye button                            | Hide or show the layer without losing its contents                                            |
+| Action                                                               | Result                                                                                        |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Drag the page with a mouse, pen or finger                            | Pan in any direction                                                                          |
+| Drag with the middle mouse button                                    | Pan temporarily                                                                               |
+| Hold Space with the page focused and drag with the left mouse button | Pan temporarily until you release the mouse button                                            |
+| Turn the mouse wheel over the page                                   | Zoom towards or away from the point under the cursor                                          |
+| Focus the canvas with Tab and use the arrow keys                     | Move the view by 64 screen pixels per key press                                               |
+| Use the minus and plus buttons                                       | Zoom around the current centre                                                                |
+| Fit                                                                  | Show all visible notes, including those off screen. An empty page returns to the initial view |
+| Reset                                                                | Return to (0, 0) at 100% without changing layers                                              |
+| Add layer                                                            | Create and select a visible layer on top                                                      |
+| Select a layer by name                                               | Change the selection without reordering or showing it                                         |
+| Toggle the eye button                                                | Hide or show the layer without losing its contents                                            |
 
-The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. The Layers panel lists the frontmost layer first. The white background is permanent and read-only.
+The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. To zoom into a detail, point at it and turn the wheel. The detail stays under the cursor as the centre changes. The plus and minus buttons keep the centre fixed.
+
+The Layers panel lists the frontmost layer first. The white background is permanent and read-only.
 
 ## Managing layers
 
@@ -85,6 +90,8 @@ Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfi
 
 - [The model](src/model/) owns immutable page data and viewport maths. Background content stays separate from the ordered note layers. Page coordinates survive changes to the view.
 - [The editor reducer](src/editor/reducer.ts) applies typed actions to the page and view session. IDs enter with actions so updates are deterministic. [Selectors](src/editor/selectors.ts) derive the panel, edit target, navigation readout and visible items.
+- Each edit starts with a unique gesture ID, the selected editable layer and the current tool settings. A preview leaves the page untouched. A matching release appends a stroke or removes the hit strokes in one page update. A miss, cancellation or late release leaves the page unchanged. Prior item arrays remain intact, but the editor keeps no undo history and saves nothing on reload.
+- A change of tool, target or view cancels the edit, even if the original selection becomes editable again before release. Renaming or moving the same layer preserves the edit. Colour and width changes apply to the next stroke.
 - [Editor](src/ui/Editor.tsx) binds the reducer once. The panel, viewport and navigation bar receive their own inputs and actions. Keep related changes together in the reducer and compute derived values directly.
 - [LayersPanel](src/ui/layers/LayersPanel.tsx) owns one interaction at a time. A menu, rename draft, drag preview or deletion prompt targets a layer by ID. The menu and [drag handle](src/ui/layers/useLayerDrag.ts) share the same move action. Previewing a drop leaves the page unchanged.
 - [Viewport input](src/ui/viewport/useViewportInput.ts) keeps the drag start in a ref. Its effect observes the size of the page surface and disconnects on unmount.
