@@ -3,6 +3,7 @@ import { prepareDocument } from "../../src/importer/client";
 import type { Drawing } from "../../src/model/background";
 import lesson from "../fixtures/lesson.md?raw";
 import worksheet from "../fixtures/worksheet.html?raw";
+import alternateFont from "@fontsource/noto-sans-mono/files/noto-sans-mono-latin-400-normal.woff?inline";
 
 function read(text: string, format: "html" | "markdown" = "html") {
   return prepareDocument(
@@ -50,7 +51,6 @@ test("Markdown blocks, replacement notices, long words and hard breaks", async (
   expect(new Set(text.slice(2).map((r) => r.bounds.top)).size).toBeGreaterThan(2);
 });
 
-import alternateFont from "@fontsource/noto-sans-mono/files/noto-sans-mono-latin-400-normal.woff?inline";
 test("fresh workers use only bundled faces and a saved layout needs no font lookup", async () => {
   const input = '<p style="font-family:Sample">Measure &amp; compare</p>';
   const first = await read(input);

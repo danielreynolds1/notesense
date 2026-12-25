@@ -56,6 +56,10 @@ The importer bundles Latin faces of [Noto Sans](public/licences/noto-sans.txt) a
 
 ## How worksheet positions work
 
+The preview and the page paint the same saved layout. Line breaks, table bounds, diagrams and answer spaces stay where you approved them even on a phone or a system with different fonts. Zoom enlarges the stored outlines of the letters. The worksheet starts at Y = 0, centred horizontally between white margins that continue in every direction. Try circling “highest value” below the diagram in each example. Resize the window and reopen the page. The circle should still enclose those words.
+
+This guarantee applies within each edition. After an author changes the text, a question with the same key can move an answer to the new question area. It cannot guarantee that the same word is under a circle if that word moved within the question.
+
 A page has one set of notes. Each background edition keeps a layout in page units. Revision order always follows import order, including when you append an edition while reading an older one. It is independent of the order in which you visit them and of local saves.
 
 Each attached item stores its geometry, an exact source key and the edition used for its last placement edit. The editor uses the centre of the complete stroke or box to find its horizontal and vertical fractions in that region. It translates the item to those fractions in the displayed edition without changing its dimensions. A stroke centred at (150, 200) in a 200 by 200 cell starting at (100, 100) appears at (400, 500) when that cell starts at (300, 300) and doubles in size. A margin label at (350, 50) moves to (800, 200). Unattached notes keep their page coordinates.

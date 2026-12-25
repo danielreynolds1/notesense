@@ -1,3 +1,5 @@
+import type { DocumentRevision } from "../../model/background";
+import { DocumentSurface } from "./DocumentSurface";
 import { projectItem, projectLayer, type ProjectedLayer } from "../../editor/selectors";
 import { selectedItems } from "../../editor/selection";
 import type { Point } from "../../model/geometry";
@@ -11,6 +13,7 @@ import { SelectionOverlay } from "./SelectionOverlay";
 import { useViewportInput, type ViewportInput } from "./useViewportInput";
 
 type PageViewportProps = ViewportInput & {
+  revision?: DocumentRevision | undefined;
   layers: readonly ProjectedLayer[];
   renderItem?: RenderItem | undefined;
   editing?: EditingSurface | null;
@@ -33,7 +36,13 @@ function EraserCursor({ x, y }: Point) {
   );
 }
 
-export function PageViewport({ layers, renderItem, editing = null, ...props }: PageViewportProps) {
+export function PageViewport({
+  layers,
+  renderItem,
+  editing = null,
+  revision,
+  ...props
+}: PageViewportProps) {
   const { preview, ...input } = useViewportInput(props);
   const { activeEdit, view, target } = props;
   const edit = preview?.edit;
@@ -83,6 +92,7 @@ export function PageViewport({ layers, renderItem, editing = null, ...props }: P
       }
       className={`relative min-h-0 min-w-0 touch-none overflow-clip bg-white select-none [grid-area:canvas] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${cursor}`}
     >
+      {revision && <DocumentSurface revision={revision} view={view} />}
       <LayerStack
         view={view}
         layers={projected}

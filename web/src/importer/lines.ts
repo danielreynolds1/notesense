@@ -128,10 +128,18 @@ export class Lines {
           alt: item.image.text ?? "",
         });
         if (!item.image.illustration && item.image.text && item.width >= 40 && item.ascent >= 24) {
-          const label = this.output.type.measure(item.image.text.slice(0, 128), {size:12});
+          const label = this.output.type.measure(item.image.text.slice(0, 128), { size: 12 });
           const fit = Math.min(1, (item.width - 12) / label.width);
-          const caption = this.output.type.measure(label.text, {size:12 * fit, colour:"#6b4c23"});
-          this.output.type.write(caption, x + 6, bounds.top + item.ascent/2 + caption.size/3, this.output.draw);
+          const caption = this.output.type.measure(label.text, {
+            size: 12 * fit,
+            colour: "#6b4c23",
+          });
+          this.output.type.write(
+            caption,
+            x + 6,
+            bounds.top + item.ascent / 2 + caption.size / 3,
+            this.output.draw,
+          );
         }
         if (item.image.key) this.output.region({ key: item.image.key, bounds });
       } else this.output.type.write(item, x, baseline, this.output.draw);

@@ -7,6 +7,7 @@ import {
 } from "../editor/reducer";
 import { selectedItems } from "../editor/selection";
 import { editTarget, layerRows, navigationReadout, projectedLayers } from "../editor/selectors";
+import { selectedRevision } from "../model/background";
 import type { Page } from "../model/page";
 import { HistoryControls } from "./HistoryControls";
 import { Icon } from "./Icon";
@@ -110,6 +111,7 @@ export function EditorSurface({
         </ToolBar>
       )}
       <PageViewport
+        revision={selectedRevision(page.background)}
         view={view}
         editing={editing.surface}
         selection={state.selection}
