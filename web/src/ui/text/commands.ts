@@ -1,7 +1,7 @@
-import { baseKeymap, selectAll, setBlockType, toggleMark } from "prosemirror-commands";
+import { baseKeymap, selectAll, toggleMark } from "prosemirror-commands";
 import { keymap } from "prosemirror-keymap";
 import { liftListItem, splitListItemKeepMarks, wrapInList } from "prosemirror-schema-list";
-import { TextSelection, type Command, type EditorState } from "prosemirror-state";
+import { AllSelection, TextSelection, type Command, type EditorState } from "prosemirror-state";
 import type { Alignment } from "../../model/text";
 import { textSchema } from "./schema";
 
@@ -42,12 +42,14 @@ export function textKeymaps() {
 }
 
 export function setHeading(level: number): Command {
-  return (state, dispatch, view) => {
-    const align = state.selection.$from.parent.attrs.align;
-    const command = level
-      ? setBlockType(nodes.heading, { level, align })
-      : setBlockType(nodes.paragraph, { align });
-    return command(state, dispatch, view);
+  return (state, dispatch) => {
+    const { from, to } = state.selection;
+    const tr = state.tr.setBlockType(from, to, level ? nodes.heading : nodes.paragraph, (node) =>
+      level ? { level, align: node.attrs.align } : { align: node.attrs.align },
+    );
+    if (!tr.docChanged) return false;
+    dispatch?.(tr);
+    return true;
   };
 }
 
@@ -67,9 +69,17 @@ export function setAlignment(align: Alignment): Command {
 }
 
 type List = "ordered_list" | "bullet_list";
-function currentList(state: EditorState) {
-  const { $from } = state.selection;
-  for (let depth = $from.depth; depth > 0; depth--) {
+
+// Select All spans the document root. Formatting and list commands need
+// positions inside the first and last editable blocks.
+function textRange({ doc, selection }: EditorState) {
+  return selection instanceof AllSelection
+    ? TextSelection.create(doc, TextSelection.atStart(doc).from, TextSelection.atEnd(doc).to)
+    : selection;
+}
+
+function currentList({ $from, $to }: EditorState["selection"]) {
+  for (let depth = $from.sharedDepth($to.pos); depth > 0; depth--) {
     const node = $from.node(depth);
     if (node.type === nodes.ordered_list || node.type === nodes.bullet_list)
       return { node, pos: $from.before(depth) };
@@ -79,10 +89,13 @@ function currentList(state: EditorState) {
 
 export function toggleList(type: List): Command {
   return (state, dispatch, view) => {
-    const list = currentList(state);
-    if (!list) return wrapInList(nodes[type])(state, dispatch, view);
-    if (list.node.type === nodes[type]) return liftListItem(nodes.list_item)(state, dispatch, view);
-    dispatch?.(state.tr.setNodeMarkup(list.pos, nodes[type]));
+    const range = textRange(state);
+    const selected = range === state.selection ? state : state.apply(state.tr.setSelection(range));
+    const list = currentList(range);
+    if (!list) return wrapInList(nodes[type])(selected, dispatch, view);
+    if (list.node.type === nodes[type])
+      return liftListItem(nodes.list_item)(selected, dispatch, view);
+    dispatch?.(selected.tr.setNodeMarkup(list.pos, nodes[type]));
     return true;
   };
 }
@@ -101,7 +114,8 @@ export function setStyle(style: { size: number } | { colour: string }): Command 
 }
 
 export function formatting(state: EditorState) {
-  const { from, to, $from, empty } = state.selection;
+  const range = textRange(state);
+  const { from, to, $from, empty } = range;
   const active =
     state.storedMarks ?? (empty ? $from.marks() : ($from.nodeAfter?.marks ?? $from.marks()));
   const enabled = (name: "bold" | "italic" | "underline") =>
@@ -114,6 +128,6 @@ export function formatting(state: EditorState) {
     colour: (marks.colour.isInSet(active)?.attrs.colour ?? "#232333") as string,
     align: ($from.parent.attrs.align ?? "left") as Alignment,
     heading: ($from.parent.attrs.level ?? 0) as number,
-    list: currentList(state)?.node.type.name,
+    list: currentList(range)?.node.type.name,
   };
 }

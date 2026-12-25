@@ -79,6 +79,46 @@ test("plain paste keeps consecutive and trailing breaks in the destination's sty
   expect(readDocument(doc).textContent).toBe("HeadingFirstLast");
 });
 
+test("Select All reports the first run and changing block style keeps each alignment", async () => {
+  const editor = edit();
+  const { view } = editor;
+  await userEvent.keyboard("Title{Enter}Second");
+  editor.run(setAlignment("right"));
+  await userEvent.keyboard("{Control>}{Home}{/Control}");
+  editor.run(setAlignment("center"));
+  await userEvent.keyboard("{Control>}a{/Control}");
+  editor.run(setStyle({ size: 32 }));
+  editor.run(setStyle({ colour: "#c223af" }));
+  editor.run(setHeading(2));
+  expect(formatting(view.state)).toMatchObject({
+    heading: 2,
+    align: "center",
+    size: 32,
+    colour: "#c223af",
+  });
+  const alignments = (tag: string) =>
+    Array.from(view.dom.querySelectorAll<HTMLElement>(tag), (element) => element.style.textAlign);
+  expect(alignments("h2")).toEqual(["center", "right"]);
+  editor.run(setHeading(0));
+  expect(alignments("p")).toEqual(["center", "right"]);
+});
+
+test("a whole-box selection can switch list styles and return to paragraphs", async () => {
+  const editor = edit();
+  const { view } = editor;
+  await userEvent.keyboard("Alpha{Enter}Beta{Control>}a{/Control}");
+  editor.run(toggleList("bullet_list"));
+  expect(formatting(view.state).list).toBe("bullet_list");
+  await userEvent.keyboard("{Control>}a{/Control}");
+  editor.run(toggleList("ordered_list"));
+  expect(formatting(view.state).list).toBe("ordered_list");
+  expect(view.dom.querySelectorAll("ol > li")).toHaveLength(2);
+  await userEvent.keyboard("{Control>}a{/Control}");
+  editor.run(toggleList("ordered_list"));
+  expect(view.dom.querySelectorAll(":scope > p")).toHaveLength(2);
+  expect(view.dom.textContent).toBe("AlphaBeta");
+});
+
 test("format a phrase, follow a heading with a paragraph and split numbered list items", async () => {
   const editor = edit();
   const { view } = editor;
