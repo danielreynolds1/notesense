@@ -31,10 +31,10 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands from the w
 - [x] 4.2 Start [autosave](specs/page-autosave/spec.md) on document or title changes, including layer locks, visibility and successful replay. Unit-test immediate submission and zero saves for selection, navigation, cancelled input, unchanged text or blocked Undo.
 - [x] 4.3 Keep one write and the latest pending state per page. Drive the design's edits 8 through 10 with controlled completions. Assert that old, repeated and failed completions cannot acknowledge newer edits, switch pages or change B's status.
 - [x] 4.4 Keep failed pages and later edits in memory. Test switching away and back, Retry after quota failure, reconnection without replacing stored pages and preserving edits as a copy when the original has changed.
-- [ ] 4.5 Keep each immutable page with its [Undo and Redo stacks](specs/page-history/spec.md). Test independent histories, exact item replay, deletion recovery after a failed save, title changes and invalidation on replacement, external Trash and restore with unchanged content, or reload.
-- [ ] 4.6 Finish [accepted text](specs/page-text/spec.md) on the original page before switching. Cancel gestures and guard late callbacks by activation. Extend text focus and interruption tests for composition, late paste, blank drafts, erasure, resize, stale confirmation and a rapid A to B to A switch.
-- [ ] 4.7 Store and validate [view preferences](specs/editor-viewport/spec.md) independently. Test Fit zoom, resizing, hidden or locked selections, stale layer IDs and a delayed preference write after a more recent open. Verify no document or recovery revision changes.
-- [ ] 4.8 Update the README's state and history sections. Check the documented switch and Undo example against the session tests and run `pnpm run test:unit`.
+- [x] 4.5 Keep each immutable page with its [Undo and Redo stacks](specs/page-history/spec.md). Test independent histories, exact item replay, deletion recovery after a failed save, title changes and invalidation on replacement, external Trash and restore with unchanged content, or reload.
+- [x] 4.6 Finish [accepted text](specs/page-text/spec.md) on the original page before switching. Cancel gestures and guard late callbacks by activation. Extend text focus and interruption tests for composition, late paste, blank drafts, erasure, resize, stale confirmation and a rapid A to B to A switch.
+- [x] 4.7 Store and validate [view preferences](specs/editor-viewport/spec.md) independently. Test Fit zoom, resizing, hidden or locked selections, stale layer IDs and a delayed preference write after a more recent open. Verify no document or recovery revision changes.
+- [x] 4.8 Update the README's state and history sections. Check the documented switch and Undo example against the session tests and run `pnpm run test:unit`.
 
 ## 5. Connect the library and save feedback to the editor
 
