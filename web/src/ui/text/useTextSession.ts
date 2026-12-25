@@ -89,11 +89,20 @@ export function useTextSession(
       if (event instanceof PointerEvent && (!event.isPrimary || event.button !== 0)) return;
       if (!inEditor(event.target)) finish();
     };
+    const blur = (event: FocusEvent) => {
+      if (event.relatedTarget || !inEditor(event.target)) return;
+      // A command can temporarily blur the field while restoring its range.
+      queueMicrotask(() => {
+        if (active.current?.id === session.id && !inEditor(document.activeElement)) finish();
+      });
+    };
     document.addEventListener("pointerdown", leave, true);
     document.addEventListener("focusin", leave, true);
+    document.addEventListener("focusout", blur, true);
     return () => {
       document.removeEventListener("pointerdown", leave, true);
       document.removeEventListener("focusin", leave, true);
+      document.removeEventListener("focusout", blur, true);
     };
   }, [session, finish]);
 

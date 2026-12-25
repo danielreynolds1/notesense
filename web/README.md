@@ -66,6 +66,18 @@ Try annotating a diagram in a new session.
 
 If a layer is hidden or locked, the Layers panel explains how to make it editable. Panning still works. Switching tools, losing the target, resizing the canvas or leaving the window during a stroke cancels the preview. Wait for release before zooming or navigating.
 
+## Writing and editing labels
+
+Choose **Text** and tap where the top left of the label should go. A finger works even with Draw with touch off. Tapping a box reopens the foremost label on the selected layer, including under ink. A hidden or locked layer must be shown and unlocked first.
+
+1. Type **Old wording**, press Enter and type **Second line**. Choose **Done**.
+2. Reopen the box. Replace the first line with **New wording** and select those words. Choose **Aa Format** or press Tab in the box to reach Bold. Turn on Bold, Italic or Underline. Change the size, colour, alignment, paragraph style or list type in the same panel.
+3. Press Escape to close the panel and return to the text. Press Escape again to finish, keep the changes and focus the canvas. Choose page **Undo** once to restore both the wording and formatting. The second line stays put.
+
+Enter starts a paragraph or list item. Shift + Enter breaks a line within the current block. Paste retains supported structure and styling and discards media, active markup and link destinations. For the destination style, use **Paste as plain text** in Format or press Control or Command + Shift + V.
+
+While the caret or formatting controls are active, the history buttons say **Text** and only correct that session. Finishing, clicking away, changing tools or switching layers keeps confirmed input as one page step. Reopening starts another session. An unchanged or blank new label adds no step. Clearing an existing label removes it and page Undo restores it.
+
 ## Managing layers
 
 Open the **…** menu on a note layer to act on that row without changing the selection. Use Enter or Space to open it, the arrow keys to navigate and Escape to dismiss.
