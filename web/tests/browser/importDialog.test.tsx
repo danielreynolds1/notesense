@@ -1,0 +1,178 @@
+import { expect, onTestFinished, test, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { editions } from "../../src/storage/editions";
+import { LibraryEditor } from "../../src/ui/LibraryEditor";
+import { documentPage } from "../fixtures/documentPage";
+import { deferred, memory, saved, settle } from "../fixtures/library";
+import worksheet from "../fixtures/worksheet.html?raw";
+import lesson from "../fixtures/lesson.md?raw";
+import { savedPages } from "./savedPages";
+
+const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+const picker = () => page.getByLabelText("Document file");
+const canvas = () => page.getByRole("application");
+const file = (name = "sample.html", content = worksheet) => new File([content], name);
+const append = "Import background revision";
+const create = "Import document";
+
+async function review(title: string, destination: string, input: File) {
+  await button("Pages, " + title).click();
+  await button(destination).click();
+  await expect.element(picker()).toHaveFocus();
+  await picker().upload(input);
+  await expect.element(page.getByRole("region", { name: "Document preview" })).toBeVisible();
+}
+
+test("preview the file and warnings, cancel and import the same file twice into independent saved pages", async () => {
+  const { library, store } = await savedPages();
+  await render(<LibraryEditor library={library} />);
+  const example = file("review.html", worksheet + '<p style="position:absolute">Margin</p>');
+  await review("Untitled page", create, example);
+  await expect.element(page.getByText(/review.html · Preview ready/)).toBeVisible();
+  await expect.element(page.getByText("Positioned content uses normal text flow.")).toBeVisible();
+  expect(await store.list()).toEqual([]);
+  await userEvent.keyboard("{Escape}");
+  await expect.element(button(create)).toHaveFocus();
+  expect(button(append).query()).toBeNull();
+  expect(library.rows()).toHaveLength(1);
+  await button(create).click();
+  await picker().upload(example);
+  await expect.element(button("Create page")).toBeEnabled();
+  const prepared = document.querySelector("dialog canvas")!.getAttribute("aria-label");
+  await button("Create page").click();
+  await expect.element(canvas()).toHaveFocus();
+  await expect.poll(() => library.unsafe).toBe(false);
+  const first = library.active!;
+  expect(first.title).toBe("Growth");
+  expect(first.state.page.layers).toMatchObject([{ visible: true, locked: false, items: [] }]);
+  expect(canvas().element().querySelector("canvas")?.getAttribute("aria-label")).toBe(prepared);
+  expect((await store.read(first.id)).revision).toBe(1);
+  await review("Growth", create, example);
+  await button("Create page").click();
+  await expect.poll(() => library.unsafe).toBe(false);
+  const second = library.active!;
+  expect(first.id).not.toBe(second.id);
+  expect(first.state.selectedLayerId).not.toBe(second.state.selectedLayerId);
+  expect(first.state.revisionId).not.toBe(second.state.revisionId);
+  expect(library.rows("Growth")).toHaveLength(2);
+  const layers = second.state.page.layers;
+  await review("Growth", append, file("lesson.md", lesson));
+  const dialog = page.getByRole("dialog", { name: append });
+  expect(dialog.element().textContent).toContain("#" + second.id.slice(-6));
+  expect(dialog.element().textContent).toContain("Revision 2 · All revisions share the same notes");
+  expect(dialog.element().textContent).toContain("lesson.md");
+  await button("Add revision").click();
+  await expect.element(canvas()).toHaveFocus();
+  await expect.poll(() => library.unsafe).toBe(false);
+  expect(library.active).toBe(second);
+  expect(second.title).toBe("Growth");
+  expect(second.state.page.layers).toBe(layers);
+  expect(editions((await store.read(second.id)).page.background)).toHaveLength(2);
+  expect(editions((await store.read(first.id)).page.background)).toHaveLength(1);
+  library.rename(library.activation, "Edited");
+  await expect.poll(() => library.unsafe).toBe(false);
+  expect((await store.read(first.id)).title).toBe("Growth");
+  await button("Pages, Edited").click();
+  await button("New page").click();
+  expect(library.active!.state.page.background.kind).toBe("white");
+});
+
+test("invalid file, encoding or empty content disables confirmation until a replacement preview is ready", async () => {
+  const { library, store } = await savedPages();
+  await render(<LibraryEditor library={library} />);
+  await button("Pages, Untitled page").click();
+  await button(create).click();
+  for (const [input, warning] of [
+    [file("no.txt"), /Choose an HTML or Markdown file/],
+    [new File([new Uint8Array([0xff])], "broken.html"), /Save the document as UTF-8/],
+    [file("empty.md", ""), /document is empty/],
+  ] as const) {
+    await picker().upload(input);
+    await expect.element(page.getByText(warning)).toBeVisible();
+    await expect.element(button("Create page")).toBeDisabled();
+  }
+  await picker().upload(file());
+  await expect.element(button("Create page")).toBeEnabled();
+  await button("Cancel").click();
+  await expect.element(button(create)).toHaveFocus();
+  expect(await store.list()).toEqual([]);
+});
+
+test.each(["replacement", "cancel", "owner", "revisit"])(
+  "late file reads do not survive %s",
+  async (cause) => {
+    const records = [saved(documentPage("a"), "A", 2), saved(documentPage("b"), "B")];
+    const { library, store } = memory(...records);
+    onTestFinished(() => library.close());
+    let current = true;
+    store.claim.mockImplementationOnce(async () => ({
+      entry: records[0]!.entry,
+      owner: {
+        token: "visit",
+        current: () => current,
+        renew: async () => current,
+        release: async () => {},
+      },
+    }));
+    await render(<LibraryEditor library={library} />);
+    await button("Pages, A").click();
+    await button(append).click();
+    const pending = deferred<ArrayBuffer>();
+    const read = vi.spyOn(File.prototype, "arrayBuffer").mockReturnValueOnce(pending.promise);
+    try {
+      await picker().upload(file("old.html"));
+      await expect.element(page.getByText(/Preparing preview/)).toBeVisible();
+      expect(read).toHaveBeenCalledOnce();
+      if (cause === "replacement") {
+        await picker().upload(file("new.md", lesson));
+        await expect.element(button("Add revision")).toBeEnabled();
+      } else if (cause === "cancel") await button("Cancel").click();
+      else if (cause === "owner") {
+        current = false;
+        await library.resume();
+      } else {
+        await library.open("b");
+        await library.open("a");
+      }
+      pending.resolve(new TextEncoder().encode(worksheet).buffer);
+      await settle();
+      if (cause === "replacement") {
+        await expect.element(page.getByText(/new.md · Preview ready/)).toBeVisible();
+        await button("Add revision").click();
+        expect(store.save).toHaveBeenCalledOnce();
+        expect(editions(library.active!.state.page.background).at(-1)?.source.name).toBe("new.md");
+      } else {
+        expect(button("Add revision").query()).toBeNull();
+        expect(store.save).not.toHaveBeenCalled();
+        expect(library.active!.state.revisionId).toBe("three");
+      }
+    } finally {
+      read.mockRestore();
+    }
+  },
+);
+
+test("an expired owner cannot accept a ready preview or import into the new reader visit", async () => {
+  const record = saved(documentPage("a"), "A");
+  const { library, store } = memory(record);
+  onTestFinished(() => library.close());
+  let current = true;
+  store.claim.mockImplementationOnce(async () => ({
+    entry: record.entry,
+    owner: {
+      token: "visit",
+      current: () => current,
+      renew: async () => current,
+      release: async () => {},
+    },
+  }));
+  await render(<LibraryEditor library={library} />);
+  await review("A", append, file());
+  current = false;
+  await button("Add revision").click();
+  await expect.element(button("Edit a copy")).toBeVisible();
+  expect(store.save).not.toHaveBeenCalled();
+  await button("Pages, A").click();
+  expect(button(append).query()).toBeNull();
+});

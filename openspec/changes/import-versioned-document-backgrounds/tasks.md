@@ -48,7 +48,7 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands at the wor
 
 ## 6. Expose imports, revision browsing and attachment controls
 
-- [ ] 6.1 Add [Import document and Import background revision](specs/page-library/spec.md) to their distinct destinations. Test preview, file and page identity, warnings, confirm once, Escape, duplicate names, invalid files, cancellation, replacement, owner loss and a late result after A to B to A. Confirm two new imports create independent pages.
+- [x] 6.1 Add [Import document and Import background revision](specs/page-library/spec.md) to their distinct destinations. Test preview, file and page identity, warnings, confirm once, Escape, duplicate names, invalid files, cancellation, replacement, owner loss and a late result after A to B to A. Confirm two new imports create independent pages.
 - [ ] 6.2 Add the revision chooser to editable and reader views. Test that switching keeps the camera and note history, settles confirmed text once and discards pending pointer, selection and picker actions. Verify a late release after switching back cannot affect notes.
 - [ ] 6.3 Extend view preferences and [navigation](specs/editor-viewport/spec.md). Test first positioning after layout, Find document on a long worksheet with all notes hidden, normal Fit and Reset, a stale revision preference, writer resumption and independent browsing in another tab.
 - [ ] 6.4 Add manual selection controls, temporary target highlights and the equivalent named list. Browser-test choosing nested targets by keyboard, touch and mouse, no eligible target, reassignment, detachment, cancellation, focus restoration and no persistent attachment mode.
