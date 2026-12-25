@@ -1,8 +1,36 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import type { ProjectedItem } from "../../editor/selectors";
 import type { NoteItem } from "../../model/page";
 
 export type RenderItem = (item: NoteItem) => ReactNode;
+
+const Ink = memo(function Ink({ item }: { item: NoteItem }) {
+  const { brush, bounds, points } = item;
+  const { left, top, right, bottom } = bounds;
+  const radius = brush.width / 2;
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-full"
+      data-stroke-id={item.id}
+      viewBox={`0 0 ${right - left} ${bottom - top}`}
+      opacity={brush.opacity}
+    >
+      {points.length === 1 ? (
+        <circle cx={radius} cy={radius} r={radius} fill={brush.colour} />
+      ) : (
+        <path
+          d={`M${points.map(({ x, y }) => `${x - left} ${y - top}`).join(" ")}`}
+          fill="none"
+          stroke={brush.colour}
+          strokeWidth={brush.width}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+});
 
 type LayerStackProps = {
   items: readonly ProjectedItem[];
@@ -16,7 +44,7 @@ export function LayerStack({ items, renderItem }: LayerStackProps) {
       className="absolute"
       style={{ left: position.x, top: position.y, width: size.width, height: size.height }}
     >
-      {renderItem?.(item)}
+      {renderItem ? renderItem(item) : <Ink item={item} />}
     </div>
   ));
 }

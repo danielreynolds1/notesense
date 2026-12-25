@@ -9,6 +9,7 @@ import {
   toggleLayer,
   visibleLayers,
 } from "../../src/model/page";
+import { strokeIn } from "../fixtures/stroke";
 
 test("a new page has one empty note layer above the separate white background", () => {
   const page = createPage("page", "notes");
@@ -35,7 +36,7 @@ test("hiding and restoring coincident items preserves data and order", () => {
   const blank = appendLayer(createPage("page", "below"), "above");
   const page = {
     ...blank,
-    layers: blank.layers.map((layer) => ({ ...layer, items: [{ id: layer.id, bounds }] })),
+    layers: blank.layers.map((layer) => ({ ...layer, items: [strokeIn(layer.id, bounds)] })),
   };
   const lowerOnly = toggleLayer(page, "above");
   const hidden = toggleLayer(lowerOnly, "below");
@@ -81,7 +82,7 @@ test("moving relative to another layer preserves items and the order of all othe
     ...base,
     layers: base.layers.map((layer) => ({
       ...layer,
-      items: [{ id: layer.id, bounds: { left: 1, top: 2, right: 4, bottom: 6 } }],
+      items: [strokeIn(layer.id, { left: 1, top: 2, right: 4, bottom: 6 })],
     })),
   };
   const first = moveLayer(page, "d", { targetId: "a", side: "above" });
@@ -128,7 +129,7 @@ test("removing a hidden layer removes its marks, keeps survivors and frees the n
       ...base,
       layers: base.layers.map((layer) => ({
         ...layer,
-        items: [{ id: layer.id, bounds: { left: 1, top: 1, right: 3, bottom: 3 } }],
+        items: [strokeIn(layer.id, { left: 1, top: 1, right: 3, bottom: 3 })],
       })),
     },
     "b",

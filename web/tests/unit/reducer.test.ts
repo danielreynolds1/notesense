@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { initialiseEditor, reduceEditor, type EditorAction } from "../../src/editor/reducer";
 import { createPage } from "../../src/model/page";
+import { strokeIn } from "../fixtures/stroke";
 
 const initial = initialiseEditor(createPage("page", "one"));
 const add: EditorAction = { type: "layer/add", id: "two" };
@@ -42,8 +43,8 @@ const scatter = initialiseEditor({
       visible: true,
       locked: false,
       items: [
-        { id: "a", bounds: { left: -300, top: -100, right: -270, bottom: -70 } },
-        { id: "b", bounds: { left: 90, top: 190, right: 100, bottom: 200 } },
+        strokeIn("a", { left: -300, top: -100, right: -270, bottom: -70 }),
+        strokeIn("b", { left: 90, top: 190, right: 100, bottom: 200 }),
       ],
     },
     {
@@ -51,7 +52,7 @@ const scatter = initialiseEditor({
       name: "Hidden",
       visible: false,
       locked: false,
-      items: [{ id: "outlier", bounds: { left: 5000, top: 5000, right: 5001, bottom: 5001 } }],
+      items: [strokeIn("outlier", { left: 5000, top: 5000, right: 5001, bottom: 5001 })],
     },
   ],
 });

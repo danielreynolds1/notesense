@@ -2,6 +2,7 @@ import { render } from "vitest-browser-react";
 import type { Bounds } from "../../../src/model/geometry";
 import { appendLayer, createPage, type Page } from "../../../src/model/page";
 import { Editor } from "../../../src/ui/Editor";
+import { strokeIn } from "../../fixtures/stroke";
 
 const base = appendLayer(createPage("page", "lower"), "upper");
 
@@ -10,7 +11,7 @@ export function marksPage(lower: Bounds, upper: Bounds): Page {
     ...base,
     layers: base.layers.map((layer) => ({
       ...layer,
-      items: [{ id: layer.id, bounds: layer.id === "lower" ? lower : upper }],
+      items: [strokeIn(layer.id, layer.id === "lower" ? lower : upper)],
     })),
   };
 }

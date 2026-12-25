@@ -1,10 +1,8 @@
 import { union, type Bounds } from "./geometry";
+import type { Stroke } from "./ink";
 import { nextLayerName, validateLayerName } from "./layerNames";
 
-export type NoteItem = Readonly<{
-  id: string;
-  bounds: Bounds;
-}>;
+export type NoteItem = Stroke;
 
 export type NoteLayer = Readonly<{
   id: string;

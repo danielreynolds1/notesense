@@ -4,11 +4,11 @@ Paths and commands are relative to `web/`. Use the pinned pnpm version and the [
 
 ## 1. Represent and render strokes in page space
 
-- [ ] 1.1 Add stroke construction, light smoothing and width-inclusive bounds to `src/model/ink.ts`. In `tests/unit/ink.test.ts`, cover duplicate samples, taps, a noisy line, an exact right angle, final endpoints, negative coordinates and equivalent smoothing limits at two zooms.
-- [ ] 1.2 Make the stroke a typed item in `src/model/page.ts`. Convert bounds-only fixtures in the page, reducer, selector and browser tests to valid strokes while retaining the test renderer. Run `pnpm run typecheck` and verify the original expected positions and bounds still pass.
-- [ ] 1.3 Exercise real strokes in the projection and Fit tests. Check a partially visible thick edge, a locked off-screen stroke, a hidden outlier and the line/dot bounds (-82, -42) to (62, 2). Run `pnpm run test:unit` and confirm Fit centres on (-10, -20).
-- [ ] 1.4 Give `LayerStack` a production SVG renderer for paths and dots. In Chromium, render prepared strokes through `Editor` without the fixture override. Verify fractional placement, round ends, clipping, overlap and correct order after a layer move.
-- [ ] 1.5 Document the page item and rendering boundaries in the State and rendering section of `README.md`. Check that it distinguishes the stroke properties held in memory from projected screen dimensions and temporary UI state.
+- [x] 1.1 Add stroke construction, light smoothing and width-inclusive bounds to `src/model/ink.ts`. In `tests/unit/ink.test.ts`, cover duplicate samples, taps, a noisy line, an exact right angle, final endpoints, negative coordinates and equivalent smoothing limits at two zooms.
+- [x] 1.2 Make the stroke a typed item in `src/model/page.ts`. Convert bounds-only fixtures in the page, reducer, selector and browser tests to valid strokes while retaining the test renderer. Run `pnpm run typecheck` and verify the original expected positions and bounds still pass.
+- [x] 1.3 Exercise real strokes in the projection and Fit tests. Check a partially visible thick edge, a locked off-screen stroke, a hidden outlier and the line/dot bounds (-82, -42) to (62, 2). Run `pnpm run test:unit` and confirm Fit centres on (-10, -20).
+- [x] 1.4 Give `LayerStack` a production SVG renderer for paths and dots. In Chromium, render prepared strokes through `Editor` without the fixture override. Verify fractional placement, round ends, clipping, overlap and correct order after a layer move.
+- [x] 1.5 Document the page item and rendering boundaries in the State and rendering section of `README.md`. Check that it distinguishes the stroke properties held in memory from projected screen dimensions and temporary UI state.
 
 ## 2. Add mouse navigation to the existing viewport
 

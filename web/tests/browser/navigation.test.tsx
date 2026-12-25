@@ -4,6 +4,7 @@ import { render, type RenderResult } from "vitest-browser-react";
 import { createPage } from "../../src/model/page";
 import { Editor } from "../../src/ui/Editor";
 import { marksPage, renderMarks } from "./fixtures/marks";
+import { strokeIn } from "../fixtures/stroke";
 
 function openEditor() {
   return render(<Editor initialPage={createPage("page", "first")} />);
@@ -274,7 +275,7 @@ test("fit finds off-screen marks on both sides of the origin and ignores hidden 
         name: "Far away",
         visible: false,
         locked: false,
-        items: [{ id: "outlier", bounds: { left: -10000, top: 0, right: -9990, bottom: 10 } }],
+        items: [strokeIn("outlier", { left: -10000, top: 0, right: -9990, bottom: 10 })],
       },
     ],
   });

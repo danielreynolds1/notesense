@@ -6,8 +6,10 @@ import {
   navigationReadout,
   projectedItems,
 } from "../../src/editor/selectors";
-import { appendLayer, createPage } from "../../src/model/page";
-import { createViewport, fit } from "../../src/model/viewport";
+import { createStroke } from "../../src/model/ink";
+import { appendLayer, createPage, visibleBounds } from "../../src/model/page";
+import { createViewport, fit, visibleRectangle } from "../../src/model/viewport";
+import { strokeIn } from "../fixtures/stroke";
 
 const page = appendLayer(createPage("page", "lower"), "upper");
 const state = initialiseEditor(page);
@@ -57,7 +59,7 @@ test("moving the back row up reverses paint order at the same projected coordina
   const bounds = { left: -5, top: -5, right: 5, bottom: 5 };
   const scene = initialiseEditor({
     ...page,
-    layers: page.layers.map((layer) => ({ ...layer, items: [{ id: layer.id, bounds }] })),
+    layers: page.layers.map((layer) => ({ ...layer, items: [strokeIn(layer.id, bounds)] })),
   });
   const before = reduceEditor(scene, { type: "view/resize", size: { width: 600, height: 400 } });
   const placement = layerRows(before)[1]?.moveUp;
@@ -104,8 +106,8 @@ test("projection retains partial marks, clips off-screen marks and skips hidden 
     layers: page.layers.map((layer) => ({
       ...layer,
       items: [
-        { id: "partial", bounds: { left: -26, top: 2, right: -15, bottom: 4 } },
-        { id: "far", bounds: { left: 28, top: 0, right: 30, bottom: 4 } },
+        strokeIn("partial", { left: -26, top: 2, right: -15, bottom: 4 }),
+        strokeIn("far", { left: 28, top: 0, right: 30, bottom: 4 }),
       ],
     })),
   });
@@ -132,4 +134,38 @@ test("fit keeps a positive zoom readout even across a million page units", () =>
     bottom: 500000,
   });
   expect(navigationReadout(view).percentage).toBe(0.065);
+});
+
+test("a thick edge survives clipping and Fit includes distant locked ink at full width", () => {
+  const brush = { tool: "pen", colour: "black", width: 4, opacity: 1 } as const;
+  const line = createStroke("line", brush, [
+    { x: -60, y: 0 },
+    { x: 60, y: 0 },
+  ]);
+  const dot = createStroke("dot", brush, [{ x: -80, y: -40 }]);
+  const outlier = createStroke("far", brush, [{ x: 5000, y: 0 }]);
+  const notes = initialiseEditor({
+    ...page,
+    layers: page.layers.map((layer) =>
+      layer.id === "lower"
+        ? { ...layer, locked: true, items: [line, dot] }
+        : { ...layer, visible: false, items: [outlier] },
+    ),
+  });
+  const view = { centre: { x: 86, y: 0 }, zoom: 2, size: { width: 100, height: 60 } };
+  // The centreline ends at 60 and the left viewport edge is 61.
+  expect(projectedItems({ ...notes, view })).toMatchObject([
+    { item: line, position: { x: -246, y: 26 }, size: { width: 248, height: 8 } },
+  ]);
+  const away = { ...notes, view: { ...view, centre: { x: 500, y: 0 } } };
+  expect(projectedItems(away)).toEqual([]);
+  expect(visibleBounds(notes.page)).toEqual({ left: -82, top: -42, right: 62, bottom: 2 });
+  const fitted = reduceEditor(away, { type: "view/fit" });
+  expect(fitted.view.centre).toEqual({ x: -10, y: -20 });
+  const frame = visibleRectangle(fitted.view);
+  expect(frame.left).toBeLessThan(-82);
+  expect(frame.right).toBeGreaterThan(62);
+  expect(frame.top).toBeLessThan(-42);
+  expect(frame.bottom).toBeGreaterThan(2);
+  expect(projectedItems(fitted).map(({ item }) => item)).toEqual([line, dot]);
 });
