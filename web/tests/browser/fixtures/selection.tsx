@@ -26,3 +26,22 @@ export async function selectSketch(point: ReturnType<typeof syntheticPointer>, z
   point("pointerup", 35 * zoom, 30 * zoom);
   await expect.poll(selected).toEqual(firstSketch);
 }
+
+export async function selectLabel(point: ReturnType<typeof syntheticPointer>, zoom = 1) {
+  point("pointerdown", -32 * zoom, -21 * zoom);
+  point("pointerup", -32 * zoom, -21 * zoom);
+  await expect.poll(selected).toEqual(["labelA"]);
+}
+
+export function beginHandle(
+  point: ReturnType<typeof syntheticPointer>,
+  name: "Move selection" | "Resize text box",
+) {
+  const handle = button(name).element();
+  const bounds = handle.getBoundingClientRect();
+  const frame = canvas().element().getBoundingClientRect();
+  const x = bounds.x + bounds.width / 2 - frame.x - frame.width / 2;
+  const y = bounds.y + bounds.height / 2 - frame.y - frame.height / 2;
+  point("pointerdown", x, y, { dispatchTo: handle, pointerType: "touch" });
+  return (type: string, dx = 0, dy = 0) => point(type, x + dx, y + dy, { pointerType: "touch" });
+}

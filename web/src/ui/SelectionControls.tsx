@@ -45,6 +45,15 @@ export function SelectionControls({ layerId, items, tools, onAction }: Props) {
           <Icon name="rename" />
         </ActionButton>
       )}
+      {items.length > 0 && (
+        <ActionButton
+          variant="icon"
+          label="Delete selection"
+          onClick={() => onAction({ type: "selection/delete" })}
+        >
+          <Icon name="trash" />
+        </ActionButton>
+      )}
     </div>
   );
 }

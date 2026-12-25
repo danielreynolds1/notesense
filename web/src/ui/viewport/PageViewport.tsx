@@ -1,7 +1,10 @@
-import { projectItem, type ProjectedLayer } from "../../editor/selectors";
+import { projectItem, projectLayer, type ProjectedLayer } from "../../editor/selectors";
 import { selectedItems } from "../../editor/selection";
 import type { Point } from "../../model/geometry";
 import { createStroke } from "../../model/ink";
+import { translateItem } from "../../model/itemEdits";
+import { newId } from "../newId";
+import { transformPath } from "./transformPath";
 import type { EditingSurface } from "../text/useTextSession";
 import { LayerStack, type RenderItem } from "./LayerStack";
 import { SelectionOverlay } from "./SelectionOverlay";
@@ -32,13 +35,34 @@ function EraserCursor({ x, y }: Point) {
 
 export function PageViewport({ layers, renderItem, editing = null, ...props }: PageViewportProps) {
   const { preview, ...input } = useViewportInput(props);
-  const { activeEdit, view } = props;
+  const { activeEdit, view, target } = props;
   const edit = preview?.edit;
   const selecting = edit?.type === "selection/set" ? edit : null;
   const selection =
     selecting && props.target
       ? { layerId: props.target.id, ids: selecting.ids }
       : (props.selection ?? null);
+  let items = selectedItems(target, selection);
+  let projected = layers;
+  if (target && (edit?.type === "selection/move" || edit?.type === "selection/resize")) {
+    items =
+      edit.type === "selection/move"
+        ? items.map((item) => translateItem(item, edit.delta))
+        : [edit.box];
+    const replacements = new Map(items.map((item) => [item.id, item]));
+    projected = layers.map((layer) =>
+      layer.id === target.id ? projectLayer(view, target, undefined, replacements) : layer,
+    );
+  }
+  function nudge(operation: "move" | "resize", delta: Point) {
+    if (!target || activeEdit || !items.length) return;
+    const box = operation === "resize" && items[0]?.kind === "text" ? items[0] : null;
+    const id = newId();
+    const path = transformPath({ x: 0, y: 0 }, 1, box);
+    path.add(delta);
+    props.onInput({ type: "selection/start", id, operation, layerId: target.id });
+    props.onInput(path.snapshot(id));
+  }
   let draft = null;
   if (edit?.type === "ink/draw" && activeEdit?.brush) {
     const stroke = createStroke(edit.id, activeEdit.brush, edit.points);
@@ -52,7 +76,7 @@ export function PageViewport({ layers, renderItem, editing = null, ...props }: P
       {...input}
       role="application"
       tabIndex={0}
-      aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space Escape"
+      aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space Escape Delete Enter"
       aria-label="Page canvas"
       aria-describedby={
         props.tools.selected !== "pan" && !props.target ? "layer-status canvas-help" : "canvas-help"
@@ -61,14 +85,16 @@ export function PageViewport({ layers, renderItem, editing = null, ...props }: P
     >
       <LayerStack
         view={view}
-        layers={layers}
+        layers={projected}
         renderItem={renderItem}
         draft={draft}
         editing={editing}
       />
       <SelectionOverlay
         view={view}
-        items={selectedItems(props.target, selection)}
+        items={items}
+        onNudge={nudge}
+        preview={activeEdit?.kind}
         outline={selecting?.outline ?? null}
       />
       {preview?.cursor && <EraserCursor {...preview.cursor} />}

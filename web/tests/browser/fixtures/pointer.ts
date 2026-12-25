@@ -1,7 +1,7 @@
 import { onTestFinished, vi } from "vitest";
 
 type Sample = readonly [number, number];
-type Options = PointerEventInit & { samples?: Sample[] | null };
+type Options = PointerEventInit & { samples?: Sample[] | null; dispatchTo?: Element };
 
 // Chromium cannot capture an invented pointer ID. Only stub capture on this one surface.
 // Positions are CSS pixels from the centre, independent of toolbar and panel dimensions.
@@ -20,7 +20,12 @@ export function syntheticPointer(surface: Element) {
     release.mockRestore();
   });
 
-  return (type: string, x = 0, y = 0, { samples, ...options }: Options = {}) => {
+  return (
+    type: string,
+    x = 0,
+    y = 0,
+    { samples, dispatchTo = surface, ...options }: Options = {},
+  ) => {
     const rect = surface.getBoundingClientRect();
     const point = (dx: number, dy: number) =>
       new PointerEvent(type, {
@@ -40,7 +45,7 @@ export function syntheticPointer(surface: Element) {
         value: samples === null ? undefined : () => samples.map(([dx, dy]) => point(dx, dy)),
       });
     }
-    surface.dispatchEvent(event);
+    dispatchTo.dispatchEvent(event);
   };
 }
 

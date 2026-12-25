@@ -1,5 +1,5 @@
 import { DOMSerializer, type Node as TextNode } from "prosemirror-model";
-import { createTextBox, type TextBox } from "../../model/text";
+import { createTextBox, minimumTextWidth, type TextBox } from "../../model/text";
 import { readDocument, textSchema } from "./schema";
 
 const serializer = DOMSerializer.fromSchema(textSchema);
@@ -30,9 +30,11 @@ export function measureTextHeight(doc: TextNode, width: number) {
   }
 }
 
-export function resizeText(box: TextBox, width: number) {
+export function resizeText(box: TextBox, requested: number, measured?: TextBox | null) {
+  const width = Math.max(minimumTextWidth, requested);
   const { left, top } = box.bounds;
-  if (width === box.bounds.right - left) return box;
+  if (!Number.isFinite(width) || width === box.bounds.right - left) return box;
+  if (measured && measured.bounds.right === left + width) return measured;
   const height = measureTextHeight(readDocument(box.doc), width);
   return createTextBox(box.id, { left, top, right: left + width, bottom: top + height }, box.doc);
 }

@@ -1,4 +1,6 @@
-import { union, type Bounds } from "../../model/geometry";
+import { union, type Bounds, type Point } from "../../model/geometry";
+import type { EditorState } from "../../editor/reducer";
+import { Icon } from "../Icon";
 import type { NoteItem } from "../../model/page";
 import type { Enclosure } from "../../model/selection";
 import { project, type Viewport } from "../../model/viewport";
@@ -78,14 +80,58 @@ type Props = {
   items: readonly NoteItem[];
   view: Viewport;
   outline: Enclosure | null;
+  preview: NonNullable<EditorState["activeEdit"]>["kind"] | undefined;
+  onNudge: (operation: "move" | "resize", delta: Point) => void;
 };
 
-export function SelectionOverlay({ items, view, outline }: Props) {
+function Handle({
+  x,
+  y,
+  kind,
+  onNudge,
+}: Point & Pick<Props, "onNudge"> & { kind: "move" | "resize" }) {
+  const move = kind === "move";
+  return (
+    <button
+      type="button"
+      aria-label={move ? "Move selection" : "Resize text box"}
+      title={move ? "Drag or use arrow keys to move" : "Drag or use Left and Right to resize"}
+      data-transform={kind}
+      className={
+        "pointer-events-auto absolute flex size-9 -translate-1/2 touch-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent " +
+        (move ? "cursor-move" : "cursor-ew-resize")
+      }
+      style={{ left: x, top: y }}
+      onKeyDown={(event) => {
+        const step = event.shiftKey ? 10 : 1;
+        const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+        const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+        if (!dx && !(move && dy)) return;
+        event.preventDefault();
+        onNudge(kind, { x: dx, y: dy });
+      }}
+    >
+      <span className="flex size-7 items-center justify-center rounded-full border border-accent bg-white text-accent shadow-sm hover:bg-selection">
+        <Icon name={move ? "move" : "width"} className="size-4" />
+      </span>
+    </button>
+  );
+}
+
+export function SelectionOverlay({ items, view, outline, onNudge, preview }: Props) {
   const bounds = union(items.map((item) => item.bounds));
   if (!bounds && !outline) return null;
   const box = bounds && screenBox(view, bounds);
+  const handles =
+    box &&
+    preview !== "select" &&
+    box.x + box.width >= 0 &&
+    box.y + box.height >= 0 &&
+    box.x <= view.size.width &&
+    box.y <= view.size.height;
+  const centre = (value: number, extent: number) => Math.max(18, Math.min(value, extent - 18));
   return (
-    <div className="pointer-events-none absolute inset-0">
+    <div className="pointer-events-none absolute inset-0" data-preview={preview}>
       <svg aria-hidden="true" className="size-full">
         {outline && <Trace outline={outline} view={view} />}
         {items.map((item) => (
@@ -104,6 +150,24 @@ export function SelectionOverlay({ items, view, outline }: Props) {
           />
         )}
       </svg>
+      {box && handles && (
+        <>
+          <Handle
+            kind="move"
+            x={centre(box.x + box.width / 2, view.size.width)}
+            y={centre(box.y - 22, view.size.height)}
+            onNudge={onNudge}
+          />
+          {items.length === 1 && items[0]?.kind === "text" && (
+            <Handle
+              kind="resize"
+              x={centre(box.x + box.width + 6, view.size.width)}
+              y={centre(box.y + box.height / 2, view.size.height)}
+              onNudge={onNudge}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }
