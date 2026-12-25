@@ -48,6 +48,8 @@ Open the **…** menu on a note layer to act on that row without changing the se
 
 **Lock** protects the contents of a layer. **Unlock** removes that protection. Visible locked layers still appear in Fit. You can select, hide or show a locked layer, and unlocking a hidden layer leaves it hidden. A hidden or locked selection has no edit target. The editor never redirects edits to another layer.
 
+**Move up** brings a layer one place towards the front. **Move down** sends it one place towards the back. Where notes overlap, the higher layer appears on top. Both commands work on hidden and locked layers and preserve the selection and view.
+
 ## Verification
 
 `npm run check` runs the following commands in order. It stops at the first failure and leaves source files unchanged.

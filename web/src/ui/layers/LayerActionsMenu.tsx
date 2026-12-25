@@ -3,7 +3,7 @@ import type { LayerRowData } from "../../editor/selectors";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
 
-export type LayerCommand = "rename" | "lock";
+export type LayerCommand = "rename" | "moveUp" | "moveDown" | "lock";
 
 type LayerActionsMenuProps = {
   layer: LayerRowData;
@@ -17,15 +17,17 @@ type LayerActionsMenuProps = {
 type MenuItemProps = {
   label: string;
   icon: ComponentProps<typeof Icon>["name"];
+  disabled?: boolean;
   onClick: () => void;
 };
 
-function MenuItem({ label, icon, onClick }: MenuItemProps) {
+function MenuItem({ label, icon, onClick, disabled }: MenuItemProps) {
   return (
     <button
       type="button"
       role="menuitem"
       tabIndex={-1}
+      disabled={disabled}
       className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium focus-visible:bg-selection focus-visible:text-selection-ink focus-visible:outline-hidden enabled:hover:bg-row-hover disabled:cursor-default disabled:text-disabled"
       onClick={onClick}
     >
@@ -105,6 +107,18 @@ export function LayerActionsMenu({
           }}
         >
           <MenuItem label="Rename" icon="rename" onClick={() => onChoose("rename")} />
+          <MenuItem
+            label="Move up"
+            icon="up"
+            disabled={!layer.moveUp}
+            onClick={() => onChoose("moveUp")}
+          />
+          <MenuItem
+            label="Move down"
+            icon="down"
+            disabled={!layer.moveDown}
+            onClick={() => onChoose("moveDown")}
+          />
           <MenuItem
             label={layer.locked ? "Unlock" : "Lock"}
             icon={layer.locked ? "unlock" : "lock"}

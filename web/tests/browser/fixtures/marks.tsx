@@ -30,3 +30,9 @@ export function renderMarks(page = marksPage(coincident, coincident)) {
     />,
   );
 }
+
+/** Sample the same screen point before and after a layer operation. */
+export function markAtCentre(mark: Element) {
+  const { x, y, width, height } = mark.getBoundingClientRect();
+  return () => document.elementFromPoint(x + width / 2, y + height / 2);
+}

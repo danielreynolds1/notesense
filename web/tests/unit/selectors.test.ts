@@ -14,11 +14,43 @@ const state = initialiseEditor(page);
 
 test("the panel is front to back and leaves paint order intact", () => {
   expect(layerRows(state)).toEqual([
-    { id: "upper", name: "Layer 2", selected: true, visible: true, locked: false },
-    { id: "lower", name: "Layer 1", selected: false, visible: true, locked: false },
+    {
+      id: "upper",
+      name: "Layer 2",
+      selected: true,
+      visible: true,
+      locked: false,
+      moveUp: undefined,
+      moveDown: { targetId: "lower", side: "below" },
+    },
+    {
+      id: "lower",
+      name: "Layer 1",
+      selected: false,
+      visible: true,
+      locked: false,
+      moveUp: { targetId: "upper", side: "above" },
+      moveDown: undefined,
+    },
   ]);
   expect(page.layers.map((layer) => layer.id)).toEqual(["lower", "upper"]);
   expect(editTarget(state)).toBe(page.layers[1]);
+});
+
+test("moving the back row up reverses paint order at the same projected coordinates", () => {
+  const bounds = { left: -5, top: -5, right: 5, bottom: 5 };
+  const scene = initialiseEditor({
+    ...page,
+    layers: page.layers.map((layer) => ({ ...layer, items: [{ id: layer.id, bounds }] })),
+  });
+  const before = reduceEditor(scene, { type: "view/resize", size: { width: 600, height: 400 } });
+  const placement = layerRows(before)[1]?.moveUp;
+  if (!placement) throw new Error("Missing move up");
+  const after = reduceEditor(before, { type: "layer/move", id: "lower", placement });
+  expect(layerRows(after).map((row) => row.id)).toEqual(["lower", "upper"]);
+  expect(layerRows(after)[0]?.moveDown).toEqual({ targetId: "upper", side: "below" });
+  expect(projectedItems(after)).toEqual(projectedItems(before).toReversed());
+  expect(after.selectedLayerId).toBe("upper");
 });
 
 test("a lock blocks edits without changing selection or redirecting edits", () => {

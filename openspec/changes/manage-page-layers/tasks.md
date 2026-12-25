@@ -19,10 +19,10 @@ Use the [layer scenarios](specs/page-layers/spec.md) and [design](design.md). Pa
 
 ## 3. Reorder layers through the row menu
 
-- [ ] 3.1 Implement the [ID-based move operation](design.md#2-share-one-move-operation-between-the-menu-and-the-handle) in `src/model/page.ts`. In `tests/unit/page.test.ts`, exercise adjacent and multi-row moves both ways, original item references, unaffected relative order, self, missing and unchanged targets, and attempts to move the background.
-- [ ] 3.2 Add the move action and derive neighbouring IDs in `src/editor/reducer.ts` and `src/editor/selectors.ts`. In the corresponding unit tests, verify front-to-back rows against back-to-front paint order and preserve selection, coordinates, zoom, visibility and locks. Run `npm run test:unit`.
-- [ ] 3.3 Add Move up and Move down in `LayerActionsMenu.tsx`. Verify keyboard operation, row focus after moving, boundary commands disabled, and moving a hidden or locked layer without selecting it in `tests/browser/layerActions.test.tsx`.
-- [ ] 3.4 Extend `tests/browser/layers.test.tsx` with overlapping marks. Verify moving a row changes the actual frontmost mark at the same screen point and moving it back restores the original overlap. Document the two directions in `README.md` and run `npm run test:browser`.
+- [x] 3.1 Implement the [ID-based move operation](design.md#2-share-one-move-operation-between-the-menu-and-the-handle) in `src/model/page.ts`. In `tests/unit/page.test.ts`, exercise adjacent and multi-row moves both ways, original item references, unaffected relative order, self, missing and unchanged targets, and attempts to move the background.
+- [x] 3.2 Add the move action and derive neighbouring IDs in `src/editor/reducer.ts` and `src/editor/selectors.ts`. In the corresponding unit tests, verify front-to-back rows against back-to-front paint order and preserve selection, coordinates, zoom, visibility and locks. Run `npm run test:unit`.
+- [x] 3.3 Add Move up and Move down in `LayerActionsMenu.tsx`. Verify keyboard operation, row focus after moving, boundary commands disabled, and moving a hidden or locked layer without selecting it in `tests/browser/layerActions.test.tsx`.
+- [x] 3.4 Extend `tests/browser/layers.test.tsx` with overlapping marks. Verify moving a row changes the actual frontmost mark at the same screen point and moving it back restores the original overlap. Document the two directions in `README.md` and run `npm run test:browser`.
 
 ## 4. Reuse the move operation for handle dragging
 

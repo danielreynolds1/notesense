@@ -71,6 +71,22 @@ test("rename targets the requested ID and preserves the view and selection", () 
   }
 });
 
+test("a hidden locked layer can move without changing its selection, items or view", () => {
+  const zoomed = reduceEditor(scatter, { type: "view/zoom", direction: "in" });
+  const locked = reduceEditor(zoomed, { type: "layer/lock", id: "hidden", locked: true });
+  const action: EditorAction = {
+    type: "layer/move",
+    id: "hidden",
+    placement: { targetId: "notes", side: "below" },
+  };
+  const moved = reduceEditor(locked, action);
+  expect(moved.page.layers[0]).toBe(locked.page.layers[1]);
+  expect(moved.page.layers[0]).toMatchObject({ visible: false, locked: true });
+  expect(moved.selectedLayerId).toBe("hidden");
+  expect(moved.view).toBe(zoomed.view);
+  expect(reduceEditor(moved, action)).toBe(moved);
+});
+
 test("locking a visible layer preserves the view and selection and keeps its bounds in Fit", () => {
   const state = reduceEditor(scatter, measured);
   const action: EditorAction = { type: "layer/lock", id: "notes", locked: true };

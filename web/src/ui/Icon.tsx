@@ -1,4 +1,6 @@
 const paths = {
+  up: "M12 20V4M5 11l7-7 7 7",
+  down: "M12 4v16M5 13l7 7 7-7",
   rename: "m15 5 4 4m-16 12 5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16Z",
   more: "M5 12h.01M12 12h.01M19 12h.01M5 11.5v1M12 11.5v1M19 11.5v1",
   unlock:

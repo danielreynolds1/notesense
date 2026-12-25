@@ -46,9 +46,15 @@ export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
         return;
       case "lock":
         onAction({ type: "layer/lock", id: layer.id, locked: !layer.locked });
-        close(layer.id);
-        return;
+        break;
+      case "moveUp":
+      case "moveDown": {
+        const placement = layer[command];
+        if (placement) onAction({ type: "layer/move", id: layer.id, placement });
+        break;
+      }
     }
+    close(layer.id);
   }
 
   function renderRow(layer: LayerRowData) {

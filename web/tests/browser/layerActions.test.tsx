@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { actionsFor, choose, command } from "./fixtures/layerControls";
+import { actionsFor, choose, command, rowNames } from "./fixtures/layerControls";
 import { marksPage, renderMarks } from "./fixtures/marks";
 
 test("the row menu can be opened, navigated and dismissed from the keyboard", async () => {
@@ -46,6 +46,42 @@ test("locking and unlocking an unselected layer never redirects selection", asyn
   await expect.element(lower).not.toHaveAttribute("aria-describedby");
   await expect.element(upper).toHaveAttribute("aria-pressed", "true");
   await expect.element(actions).toHaveFocus();
+});
+
+test("keyboard moves skip disabled actions and return focus to the same layer", async () => {
+  const editor = await renderMarks();
+  const actions = actionsFor("Layer 1");
+  actions.element().focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(command("Move down")).toBeDisabled();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(command("Move up")).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(actions).toHaveFocus();
+  expect(rowNames()).toEqual(["Layer 1", "Layer 2", "Background"]);
+  await userEvent.keyboard(" ");
+  await expect.element(command("Move up")).toBeDisabled();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(command("Move down")).toHaveFocus();
+  await userEvent.keyboard(" ");
+  await expect.element(actions).toHaveFocus();
+  expect(rowNames()).toEqual(["Layer 2", "Layer 1", "Background"]);
+  await expect.element(editor.getByRole("status")).toHaveTextContent("Layer 2 selected");
+});
+
+test("a hidden locked row can move without becoming the selection", async () => {
+  const editor = await renderMarks();
+  await choose("Layer 1", "Lock");
+  await editor.getByRole("button", { name: "Hide Layer 1" }).click();
+  await choose("Layer 1", "Move up");
+  expect(rowNames()).toEqual(["Layer 1", "Layer 2", "Background"]);
+  const lower = editor.getByRole("button", { name: "Layer 1", exact: true });
+  await expect.element(lower).toHaveAccessibleDescription("Hidden, Locked");
+  await expect.element(lower).toHaveAttribute("aria-pressed", "false");
+  await expect.element(editor.getByTestId("lower")).not.toBeInTheDocument();
+  await editor.getByRole("button", { name: "Show Layer 1" }).click();
+  await expect.element(editor.getByTestId("lower")).toBeVisible();
+  await expect.element(lower).toHaveAccessibleDescription("Locked");
 });
 
 test("Fit includes a locked mark and unlocking a hidden layer keeps it hidden", async () => {

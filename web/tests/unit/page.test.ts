@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   appendLayer,
   createPage,
+  moveLayer,
   renameLayer,
   setLayerLocked,
   toggleLayer,
@@ -71,6 +72,40 @@ test("renaming a hidden locked layer changes only its name", () => {
   expect(renamed.layers[1]).toBe(page.layers[1]);
   expect(renamed.background).toBe(page.background);
   expect(page.layers[0]?.name).toBe("Layer 1");
+});
+
+test("moving relative to another layer preserves items and the order of all other layers", () => {
+  const base = ["c", "b", "a"].reduce(appendLayer, createPage("page", "d"));
+  const page = {
+    ...base,
+    layers: base.layers.map((layer) => ({
+      ...layer,
+      items: [{ id: layer.id, bounds: { left: 1, top: 2, right: 4, bottom: 6 } }],
+    })),
+  };
+  const first = moveLayer(page, "d", { targetId: "a", side: "above" });
+  expect(first.layers.map((layer) => layer.id)).toEqual(["c", "b", "a", "d"]);
+  expect(first.layers[3]?.items).toBe(page.layers[0]?.items);
+  expect(first.layers[0]).toBe(page.layers[1]);
+  expect(first.background).toBe(page.background);
+  const last = moveLayer(first, "d", { targetId: "c", side: "below" });
+  expect(last).toEqual(page);
+  expect(page.layers.map((layer) => layer.id)).toEqual(["d", "c", "b", "a"]);
+
+  const swapped = moveLayer(page, "b", { targetId: "c", side: "below" });
+  expect(swapped.layers.map((layer) => layer.id)).toEqual(["d", "b", "c", "a"]);
+  expect(moveLayer(swapped, "b", { targetId: "c", side: "above" })).toEqual(page);
+});
+
+test("invalid moves and moves to the current gap preserve page identity", () => {
+  const page = appendLayer(createPage("page", "a"), "b");
+  for (const id of ["missing", "background"]) {
+    expect(moveLayer(page, id, { targetId: "a", side: "above" })).toBe(page);
+    expect(moveLayer(page, "b", { targetId: id, side: "below" })).toBe(page);
+  }
+  expect(moveLayer(page, "a", { targetId: "a", side: "above" })).toBe(page);
+  expect(moveLayer(page, "a", { targetId: "b", side: "below" })).toBe(page);
+  expect(moveLayer(page, "b", { targetId: "a", side: "above" })).toBe(page);
 });
 
 test("unknown targets and duplicate IDs leave the page alone", () => {

@@ -12,3 +12,10 @@ export async function choose(layer: string, action: string) {
   await actionsFor(layer).click();
   await command(action).click();
 }
+
+export function rowNames() {
+  return page
+    .getByRole("listitem")
+    .elements()
+    .map((row) => row.querySelector("[aria-pressed]")?.getAttribute("aria-label") ?? "Background");
+}

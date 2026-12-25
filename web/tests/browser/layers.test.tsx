@@ -5,7 +5,8 @@ import { appendLayer, createPage, setLayerLocked } from "../../src/model/page";
 import { Editor } from "../../src/ui/Editor";
 import { newId } from "../../src/ui/newId";
 
-import { renderMarks } from "./fixtures/marks";
+import { choose, rowNames } from "./fixtures/layerControls";
+import { markAtCentre, renderMarks } from "./fixtures/marks";
 
 async function openLayers(initialPage = createPage(newId(), newId())) {
   const editor = await render(<Editor initialPage={initialPage} />);
@@ -34,17 +35,12 @@ test("adding above a hidden layer preserves its position and visibility", async 
   await expect.element(button("Layer 3")).toHaveAttribute("aria-pressed", "true");
   await expect.element(button("Show Layer 2")).toBeVisible();
   await expect.element(button("Hide Layer 1")).toBeVisible();
-  const order = () =>
-    panel
-      .getByRole("listitem")
-      .elements()
-      .map((row) => row.querySelector("[aria-pressed]")?.getAttribute("aria-label"));
-  expect(order()).toEqual(["Layer 3", "Layer 2", "Layer 1", undefined]);
+  expect(rowNames()).toEqual(["Layer 3", "Layer 2", "Layer 1", "Background"]);
   await button("Layer 2").click();
   await expect.element(button("Layer 2")).toHaveAttribute("aria-pressed", "true");
   await expect.element(button("Layer 3")).toHaveAttribute("aria-pressed", "false");
   await expect.element(button("Show Layer 2")).toBeVisible();
-  expect(order()[0]).toBe("Layer 3");
+  expect(rowNames()[0]).toBe("Layer 3");
 });
 
 test("the selected layer reports its name, visibility and lock independently", async () => {
@@ -141,8 +137,7 @@ test("overlapping marks keep their paint order when selection or visibility chan
   const upper = editor.getByTestId("upper");
   await expect.element(lower).toBeVisible();
   await expect.element(upper).toBeVisible();
-  const { x, y, width, height } = lower.element().getBoundingClientRect();
-  const topMark = () => document.elementFromPoint(x + width / 2, y + height / 2);
+  const topMark = markAtCentre(lower.element());
 
   expect(topMark()).toBe(upper.element());
   await editor.getByRole("button", { name: "Layer 1" }).click();
@@ -153,6 +148,23 @@ test("overlapping marks keep their paint order when selection or visibility chan
   await editor.getByRole("button", { name: "Show Layer 2" }).click();
   await expect.element(upper).toBeVisible();
   expect(topMark()).toBe(upper.element());
+});
+
+test("menu moves swap the frontmost mark without moving or selecting the other layer", async () => {
+  const editor = await renderMarks();
+  await editor.getByRole("button", { name: "Zoom in" }).click();
+  const lower = editor.getByTestId("lower").element();
+  const upper = editor.getByTestId("upper").element();
+  const topMark = markAtCentre(lower);
+  const position = upper.getBoundingClientRect().toJSON();
+  expect(topMark()).toBe(upper);
+  await choose("Layer 2", "Move down");
+  expect(topMark()).toBe(lower);
+  expect(lower.getBoundingClientRect().toJSON()).toEqual(position);
+  await choose("Layer 2", "Move up");
+  expect(topMark()).toBe(upper);
+  expect(upper.getBoundingClientRect().toJSON()).toEqual(position);
+  await expect.element(editor.getByRole("status")).toHaveTextContent("Layer 2 selected");
 });
 
 test("the page and new layers work when the browser only exposes getRandomValues", async () => {

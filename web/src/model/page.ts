@@ -21,6 +21,11 @@ export type Page = Readonly<{
   layers: readonly NoteLayer[];
 }>;
 
+export type LayerPlacement = Readonly<{
+  targetId: string;
+  side: "above" | "below";
+}>;
+
 function emptyLayer(id: string, layers: readonly NoteLayer[]): NoteLayer {
   return { id, name: nextLayerName(layers), visible: true, locked: false, items: [] };
 }
@@ -60,6 +65,21 @@ export function renameLayer(page: Page, id: string, draft: string): Page {
     if (!result.valid || result.name === layer.name) return layer;
     return { ...layer, name: result.name };
   });
+}
+
+export function moveLayer(page: Page, id: string, { targetId, side }: LayerPlacement): Page {
+  const from = page.layers.findIndex((layer) => layer.id === id);
+  const source = page.layers[from];
+  if (!source || id === targetId) return page;
+
+  // Locate the gap after removing the source. Higher layers paint later.
+  const layers = page.layers.toSpliced(from, 1);
+  const target = layers.findIndex((layer) => layer.id === targetId);
+  if (target < 0) return page;
+  const to = side === "above" ? target + 1 : target;
+  if (from === to) return page;
+  layers.splice(to, 0, source);
+  return { ...page, layers };
 }
 
 export function visibleLayers(page: Page): readonly NoteLayer[] {
