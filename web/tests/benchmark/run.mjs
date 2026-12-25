@@ -60,7 +60,7 @@ async function pixels(page) {
 
 async function compare(browser, renderer) {
   const page = await browser.newPage({
-    viewport: { width: 1120, height: 773 },
+    viewport: { width: 1120, height: 775 },
     deviceScaleFactor: 1,
   });
   page.on("pageerror", (error) => console.error(error));
