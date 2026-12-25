@@ -15,7 +15,12 @@ const ready = (
     { type: "tool/select", tool: "select" },
   ] as EditorAction[]
 ).reduce(reduceEditor, initialiseEditor(sketches));
-const start = { type: "selection/start", id: "gesture", layerId: "notes" } as const;
+const start = {
+  type: "selection/start",
+  operation: "select",
+  id: "gesture",
+  layerId: "notes",
+} as const;
 const end = { type: "selection/set", id: "gesture", ids: new Set(["labelA", "sketch"]) } as const;
 function pick(state: EditorState, ...ids: string[]) {
   return reduceEditor(reduceEditor(state, start), { ...end, ids: new Set(ids) });

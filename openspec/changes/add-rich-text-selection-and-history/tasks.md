@@ -45,7 +45,7 @@ Paths and commands are relative to `web/`. Use the [web setup instructions](../.
 
 ## 5. Move, resize and delete selections
 
-- [ ] 5.1 Add immutable whole-set translation and deletion to the page model. Unit test interleaved items, stable IDs, unchanged stroke widths, relative spacing, missing IDs, invalid targets and rejection of a partially stale set. Verify one step restores all original slots.
+- [x] 5.1 Add immutable whole-set translation and deletion to the page model. Unit test interleaved items, stable IDs, unchanged stroke widths, relative spacing, missing IDs, invalid targets and rejection of a partially stale set. Verify one step restores all original slots.
 - [ ] 5.2 Connect item and handle drags to the existing pointer owner. Preview each item in its own paint slot, including at the viewport edge. At 200% zoom verify (80, -30) screen pixels move all selected items by (40, -15) page units with no drift, pan or promotion above another layer.
 - [ ] 5.3 Add width resizing for one box, including remeasurement, clamping and history. Verify the top left stays fixed, minimum width is positive, height shrinks and grows, handles keep screen size and mixed selections offer no group resize.
 - [ ] 5.4 Connect the Delete key and a named selection button to one deletion step. Test touch and keyboard deletion, restoring interleaved items in order, clearing selection after deletion, ignoring Delete in text fields and sweeping the eraser through a label without affecting it.

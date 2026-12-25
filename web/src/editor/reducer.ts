@@ -156,6 +156,9 @@ function transition(state: EditorState, action: EditorAction): EditorState {
     case "selection/start":
     case "selection/set":
     case "selection/cancel":
+    case "selection/move":
+    case "selection/resize":
+    case "selection/delete":
       return selectionTransition(state, action);
     case "text/start":
     case "text/finish":

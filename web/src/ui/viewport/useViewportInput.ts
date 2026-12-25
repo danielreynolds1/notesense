@@ -213,7 +213,7 @@ export function useViewportInput({
         id,
         path: selectionPath(target, point, tools.shape, itemAt(target, point)),
       };
-      onInput({ type: "selection/start", id, layerId: target.id });
+      onInput({ type: "selection/start", operation: "select", id, layerId: target.id });
       schedulePreview(drag.current);
     } else if (tools.selected === "text") {
       if (!target) return;

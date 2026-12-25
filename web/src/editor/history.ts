@@ -34,6 +34,14 @@ export function selectionAfterRemoval(state: EditorState, id: string) {
   return (layers[index - 1] ?? layers[index + 1])?.id ?? state.selectedLayerId;
 }
 
+const labels = {
+  "ink/draw": "Draw stroke",
+  "ink/erase": "Erase strokes",
+  "selection/move": "Move selection",
+  "selection/delete": "Delete selection",
+  "selection/resize": "Resize text box",
+};
+
 function entryFor(
   before: EditorState,
   after: EditorState,
@@ -44,6 +52,9 @@ function entryFor(
   const current = after.page.layers;
   switch (action.type) {
     case "ink/draw":
+    case "selection/move":
+    case "selection/delete":
+    case "selection/resize":
     case "text/finish":
     case "ink/erase": {
       const layerId = before.selectedLayerId;
@@ -51,15 +62,13 @@ function entryFor(
       const newLayer = current.find((layer) => layer.id === layerId);
       if (!oldLayer || !newLayer || oldLayer.items === newLayer.items) return;
       const label =
-        action.type === "text/finish"
-          ? !action.box
+        action.type !== "text/finish"
+          ? labels[action.type]
+          : !action.box
             ? "Delete text"
             : before.text?.original
               ? "Edit text"
-              : "Add text"
-          : action.type === "ink/draw"
-            ? "Draw stroke"
-            : "Erase strokes";
+              : "Add text";
       return {
         kind: "content",
         pageId,
