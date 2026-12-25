@@ -59,7 +59,13 @@ export function PageViewport({ layers, renderItem, editing = null, ...props }: P
       }
       className={`relative min-h-0 min-w-0 touch-none overflow-clip bg-white select-none [grid-area:canvas] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${cursor}`}
     >
-      <LayerStack layers={layers} renderItem={renderItem} draft={draft} editing={editing} />
+      <LayerStack
+        view={view}
+        layers={layers}
+        renderItem={renderItem}
+        draft={draft}
+        editing={editing}
+      />
       <SelectionOverlay
         view={view}
         items={selectedItems(props.target, selection)}

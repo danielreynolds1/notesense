@@ -63,6 +63,7 @@
 }
 
 /* Marks above the editing box still paint over it without taking its caret. */
-[role="application"]:has([data-text-editor]) > :has(> :is([data-text-id], [data-stroke-id])) {
+[role="application"]:has([data-text-editor]) > :has(> [data-text-id]),
+[role="application"]:has([data-text-editor]) [data-stroke-id] {
   pointer-events: none;
 }

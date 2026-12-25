@@ -34,7 +34,8 @@ test("mixed items retain paint slots at 125% through visibility and reordering",
   const rect = canvas.getBoundingClientRect();
   const x = rect.left + rect.width / 2 + 100,
     y = rect.top + rect.height / 2 + 25;
-  const front = () => document.elementFromPoint(x, y)?.closest("svg")?.dataset.strokeId;
+  const front = () =>
+    document.elementFromPoint(x, y)?.closest("[data-stroke-id]")?.getAttribute("data-stroke-id");
   expect(front()).toBe("highlight");
   await editor.getByRole("button", { name: "Hide Answers" }).click();
   await expect.poll(ids).toEqual(["over"]);

@@ -129,6 +129,8 @@ Content history selects the affected layer. If the next edit is on a hidden or l
 
 Use `pnpm run format` to rewrite formatting and `pnpm run lint:fix` to apply automatic lint fixes. Run `pnpm run build` to generate static assets in `dist/`, then `pnpm run preview` to serve them locally.
 
+Run `pnpm run bench:ink` to compare the SVG renderer and a Canvas 2D reference in headless Chromium. The [benchmark](tests/benchmark/run.mjs) builds a test editor in memory and drives the same inputs on both renderers. It checks colours, taps and the final curve endpoint. Times are in milliseconds and vary with the machine and browser load. No timing thresholds gate `pnpm run check`.
+
 ## Updating dependencies
 
 Use `pnpm install --frozen-lockfile` to reproduce the committed versions. For an upgrade, run `pnpm outdated` and check the latest stable releases against the supported Node.js versions and peer requirements.
@@ -148,7 +150,7 @@ Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfi
 - [Viewport input](src/ui/viewport/useViewportInput.ts) captures one pointer, measures the surface and collects page points at the starting zoom. It updates the local preview at most once per frame and processes the release synchronously. Cancellation and unmount release capture and discard any pending frame.
 - [Ink](src/model/ink.ts) keeps each stroke's ID, brush (tool, colour, width and opacity), smoothed page points and bounds in memory. A dot is a single point. The bounds include the round ends and half the width on each side. Screen positions and temporary previews stay outside the page.
 - [The eraser](src/model/eraser.ts) checks every segment of the sweep against the original strokes on the selected layer. It converts the eight-pixel radius to page units and includes the painted edges. The preview omits matching IDs only on that layer.
-- [LayerStack](src/ui/viewport/LayerStack.tsx) paints ink and text in a single item sequence per layer. Text wraps in page units before scaling. The browser tests can supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Fit uses the bounds of every visible layer before clipping.
+- [LayerStack](src/ui/viewport/LayerStack.tsx) paints ink and text in a single item sequence per layer. Consecutive strokes share one SVG view box. A label ends that run so later ink remains above it, including while the label is being edited. Text wraps in page units before scaling. The browser tests can supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Fit uses the bounds of every visible layer before clipping.
 
 ### Data for future local saving
 
