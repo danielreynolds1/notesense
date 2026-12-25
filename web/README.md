@@ -2,7 +2,7 @@
 
 The editor opens one blank, unbounded page. **The session lives in memory. Reloading or closing the tab clears it.** No account or note service is required.
 
-Draw a diagram on one layer and highlight it on another. You can hide, move or lock either layer independently. The editor starts in **Pan** with no sample content. Text entry and saving are future work.
+Draw a diagram on one layer and highlight it on another. You can erase whole strokes, hide a layer or change the order of the layers. The editor starts in **Pan** with no sample content. Add rich text labels with **Text**. Undo and Redo follow your edits across layers. Saving is future work.
 
 ## Development
 
@@ -24,9 +24,9 @@ Open the local URL printed by Vite. Stop the server with Ctrl+C.
 Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](src/styles.css) loads Tailwind, defines the NoteSense colour palette and checkerboard, and names the responsive variants. Both the app and the Chromium test project load this entry through the same Vite configuration.
 
 - Use the default spacing, type, weight and radius scales. Use theme colours such as `bg-accent`, `text-muted` and `border-line` for shared roles.
-- Use `compact-nav` at 740px, `stacked` at 680px, `icon-nav` at 520px and `compact-header` at 375px. Each variant includes its boundary and all narrower widths.
+- Use `compact-tools` at 800px, `compact-nav` at 740px, `stacked` at 680px, `icon-nav` at 520px and `compact-header` at 375px. Each variant includes its boundary and all narrower widths.
 - Keep class names complete so Tailwind can detect them at build time. Share repeated treatments in React. Oxfmt sorts classes against the shared stylesheet with `pnpm run format`. Use `pnpm run format:check` to check the order without rewriting files.
-- Only [LayerStack](src/ui/viewport/LayerStack.tsx) uses inline styles in the app. React sets `left`, `top`, `width` and `height` directly from the projection so notes retain fractional CSS pixels at any zoom. Tailwind handles absolute positioning and all other presentation.
+- [LayerStack](src/ui/viewport/LayerStack.tsx) sets position and dimensions from the projection so notes retain fractional CSS pixels. Rich text uses validated mark styles, shared typography and a single scale transform. Keep these data-dependent values separate from the shared Tailwind treatments.
 
 ## Controls
 
@@ -34,6 +34,8 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Select Pan and drag with a mouse, stylus or finger                   | Move around the page in any direction                                                         |
 | Select Pen or Highlighter, then press and drag                       | Draw on the selected visible, unlocked layer. Tap to make a dot                               |
+| Tap with Eraser                                                      | Remove the frontmost stroke under the circle on the selected layer                            |
+| Drag with Eraser                                                     | Remove every stroke the circle touches on that layer                                          |
 | Choose a colour or width                                             | Change the next stroke for that tool. Widths are in page units                                |
 | Turn on Draw with touch                                              | Allow a finger to use the active ink tool                                                     |
 | Press Escape before release                                          | Cancel the current edit                                                                       |
@@ -56,15 +58,20 @@ The Layers panel lists the frontmost layer first. The white background is perman
 
 Use the left mouse button or a stylus tip. Each stroke has a fixed width regardless of pressure. Light smoothing preserves sharp corners and the start and end of your stroke. The Pen and Highlighter remember their own settings until reload. Tab to a control and press Space or Enter to select a tool. The colour and width lists also accept the first letters or digits of an option.
 
-**Draw with touch** starts off. When using an ink tool, you can rest a hand on the screen without drawing or panning. Turn it on to draw with a finger. Choose Pan to move the page with a finger in either mode. Only the pointer that started a gesture can finish it.
+**Draw with touch** starts off. With Pen, Highlighter or Eraser selected, the editor ignores contacts the browser identifies as touch. Turn the switch on to draw or erase with a finger. Choose Pan to move the page with a finger in either mode. Only the pointer that started a gesture can finish it.
 
 Try annotating a diagram in a new session.
 
 1. Rename Layer 1 to **Notes**. Select Pen, choose Blue and 4 units, then draw a box and an arrow.
 2. Choose Add layer and rename the new layer to **Review**. Select Highlighter and draw across the arrow. Retrace part of the stroke before releasing. The tint stays even. Lift and draw again to deepen it.
 3. Hide Review to see the original diagram. Show Review to restore both highlights in the same place.
+4. Keep Review selected. Tap the overlap with Eraser to remove the second highlight. The original tint returns and the drawing on Notes stays intact.
 
-If a layer is hidden or locked, the Layers panel explains how to make it editable. Panning still works. Switching tools, losing the target, resizing the canvas or leaving the window during a stroke cancels the preview. Wait for release before zooming or navigating.
+If a layer is hidden or locked, the Layers panel explains how to make it editable. Panning still works. Switching tools, losing the target, resizing the canvas or switching away from the window during a stroke cancels the preview. Wait for release before zooming or navigating.
+
+## Erasing
+
+The eraser circle stays the same size on screen as you zoom. A tap removes one whole stroke, including a dot. Move more than three screen pixels from the press to sweep across several strokes. The proposed removals disappear as you move. Press **Escape before releasing** to bring them all back, or release to confirm. After release, one **Undo** restores every erased stroke in order. Text stays intact throughout a sweep.
 
 ## Writing and editing labels
 
@@ -132,6 +139,7 @@ Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfi
 - [LayersPanel](src/ui/layers/LayersPanel.tsx) owns one menu, rename draft or drag preview at a time. The menu and [drag handle](src/ui/layers/useLayerDrag.ts) share the same move action. Previewing a drop leaves the page unchanged. The editor shares one deletion prompt between the panel and history commands.
 - [Viewport input](src/ui/viewport/useViewportInput.ts) captures one pointer, measures the surface and collects page points at the starting zoom. It updates the local preview at most once per frame and processes the release synchronously. Cancellation and unmount release capture and discard any pending frame.
 - [Ink](src/model/ink.ts) keeps each stroke's ID, brush (tool, colour, width and opacity), smoothed page points and bounds in memory. A dot is a single point. The bounds include the round ends and half the width on each side. Screen positions and temporary previews stay outside the page.
+- [The eraser](src/model/eraser.ts) checks every segment of the sweep against the original strokes on the selected layer. It converts the eight-pixel radius to page units and includes the painted edges. The preview omits matching IDs only on that layer.
 - [LayerStack](src/ui/viewport/LayerStack.tsx) paints ink and text in a single item sequence per layer. Text wraps in page units before scaling. The browser tests can supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Fit uses the bounds of every visible layer before clipping.
 
 ### Data for future local saving

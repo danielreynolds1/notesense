@@ -38,10 +38,10 @@ Paths and commands are relative to `web/`. Use the pinned pnpm version and the [
 
 ## 5. Erase whole strokes
 
-- [ ] 5.1 Add pure tap and sweep hit tests in the model. Cover dots, round ends, edge equality, a near miss inside the bounds, a crossing between sparse samples and repeated hits. At 200% verify an eight-pixel radius hits a four-unit stroke at six page units from its centreline and misses just beyond.
-- [ ] 5.2 Connect the Eraser control, constant-size cursor and preview to gesture handling. Test a tap on stacked highlights, stationary jitter, crossing the drag threshold, a sweep returning to its start and a miss. Verify only the frontmost hit disappears on a tap and all distinct swept hits disappear on a drag.
-- [ ] 5.3 Exercise the eraser on overlapping layers and at several zooms in Chromium. Verify only the selected editable layer changes, hidden and locked targets reject the gesture, touch follows its toggle, and cancelling a sweep restores the original marks and ordering. Recheck keyboard access to all four tools at 320 CSS pixels.
-- [ ] 5.4 Document tap, drag and cancellation in `README.md`, including the absence of undo. Repeat the Notes and Review example and check that removing one highlight restores the earlier tint while leaving the diagram intact.
+- [x] 5.1 Add pure tap and sweep hit tests in the model. Cover dots, round ends, edge equality, a near miss inside the bounds, a crossing between sparse samples and repeated hits. At 200% verify an eight-pixel radius hits a four-unit stroke at six page units from its centreline and misses just beyond.
+- [x] 5.2 Connect the Eraser control, constant-size cursor and preview to gesture handling. Test a tap on stacked highlights, stationary jitter, crossing the drag threshold, a sweep returning to its start and a miss. Verify only the frontmost hit disappears on a tap and all distinct swept hits disappear on a drag.
+- [x] 5.3 Exercise the eraser on overlapping layers and at several zooms in Chromium. Verify only the selected editable layer changes, hidden and locked targets reject the gesture, touch follows its toggle, and cancelling a sweep restores the original marks and ordering. Recheck keyboard access to all four tools at 320 CSS pixels.
+- [x] 5.4 Document tap, drag and cancellation in `README.md`, including the absence of undo. Repeat the Notes and Review example and check that removing one highlight restores the earlier tint while leaving the diagram intact.
 
 ## 6. Compare renderers and check input devices
 

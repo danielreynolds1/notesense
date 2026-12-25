@@ -74,22 +74,26 @@ const Committed = memo(function Committed({
   layer,
   renderItem,
   editing,
+  omitted,
 }: {
   layer: ProjectedLayer;
   renderItem: RenderItem | undefined;
+  omitted: ReadonlySet<string> | undefined;
   editing: EditingSurface | null;
 }) {
   return layer.items.map((entry) =>
     editing && entry.item.id === editing.session.itemId
       ? editingBox(editing)
-      : positioned(entry, renderItem),
+      : omitted?.has(entry.item.id)
+        ? null
+        : positioned(entry, renderItem),
   );
 });
 
 type LayerStackProps = {
   layers: readonly ProjectedLayer[];
   renderItem: RenderItem | undefined;
-  draft: { layerId: string; stroke: ProjectedItem } | null;
+  draft: { layerId: string; stroke?: ProjectedItem; omitted?: ReadonlySet<string> } | null;
   editing?: EditingSurface | null;
 };
 
@@ -99,10 +103,11 @@ export function LayerStack({ layers, renderItem, draft, editing }: LayerStackPro
       <Committed
         layer={layer}
         renderItem={renderItem}
+        omitted={draft?.layerId === layer.id ? draft.omitted : undefined}
         editing={editing?.session.layerId === layer.id ? editing : null}
       />
       {editing?.session.layerId === layer.id && !editing.session.original && editingBox(editing)}
-      {draft?.layerId === layer.id && positioned(draft.stroke, renderItem)}
+      {draft?.layerId === layer.id && draft.stroke && positioned(draft.stroke, renderItem)}
     </Fragment>
   ));
 }

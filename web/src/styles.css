@@ -23,6 +23,7 @@
 }
 
 /* These layouts include the boundary width. Apply narrower overrides last. */
+@custom-variant compact-tools (@media (max-width: 800px));
 @custom-variant compact-nav (@media (max-width: 740px));
 @custom-variant stacked (@media (max-width: 680px));
 @custom-variant icon-nav (@media (max-width: 520px));
@@ -57,4 +58,10 @@
   .page-tools select {
     min-width: 0;
   }
+}
+
+@utility cursor-eraser {
+  cursor:
+    url("/eraser.svg") 10 10,
+    crosshair;
 }

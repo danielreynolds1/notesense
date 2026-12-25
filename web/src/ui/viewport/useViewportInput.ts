@@ -8,30 +8,41 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import type { EditorAction, EditorState, InkAction } from "../../editor/reducer";
+import { eraserPath } from "../../model/eraser";
 import type { Point, Size } from "../../model/geometry";
-import { strokePath, type StrokePoints } from "../../model/ink";
+import { strokePath } from "../../model/ink";
 import type { NoteLayer } from "../../model/page";
 import { unproject, type Viewport } from "../../model/viewport";
 import { newId } from "../newId";
 
 type SurfacePointer = ReactPointerEvent<HTMLDivElement>;
 
+type InkDrag = { id: string; frame?: number } & (
+  | { kind: "draw"; path: ReturnType<typeof strokePath> }
+  | { kind: "erase"; path: ReturnType<typeof eraserPath>; cursor: Point | null }
+);
+type Edit = Extract<InkAction, { type: "ink/draw" | "ink/erase" }>;
+type Preview = { edit: Edit; cursor: Point | null };
+
+function snapshot(active: InkDrag): Edit {
+  return active.kind === "draw"
+    ? { type: "ink/draw", id: active.id, points: active.path.points() }
+    : { type: "ink/erase", id: active.id, ids: active.path.ids() };
+}
+
 type Drag = {
   surface: HTMLDivElement;
   pointerId: number;
   origin: Point;
   start: Viewport;
-} & (
-  | { kind: "pan" }
-  | { kind: "draw"; id: string; path: ReturnType<typeof strokePath>; frame?: number }
-);
+} & ({ kind: "pan" } | InkDrag);
 
 function relativePoint(event: PointerEvent, origin: Point) {
   return { x: event.clientX - origin.x, y: event.clientY - origin.y };
 }
 
 function release(active: Drag) {
-  if (active.kind === "draw" && active.frame !== undefined) cancelAnimationFrame(active.frame);
+  if (active.kind !== "pan" && active.frame !== undefined) cancelAnimationFrame(active.frame);
   const { surface, pointerId } = active;
   if (surface.hasPointerCapture(pointerId)) surface.releasePointerCapture(pointerId);
 }
@@ -72,7 +83,7 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
   }, [onInput]);
 
   const drag = useRef<Drag | null>(null);
-  const [preview, setPreview] = useState<{ id: string; points: StrokePoints } | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const wheelDelta = useRef(0);
   const spaceHeld = useRef(false);
 
@@ -85,18 +96,14 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
       release(active);
       if (active.kind === "pan") return;
       setPreview(null);
-      onInput(
-        commit
-          ? { type: "ink/draw", id: active.id, points: active.path.points() }
-          : { type: "ink/cancel", id: active.id },
-      );
+      onInput(commit ? snapshot(active) : { type: "ink/cancel", id: active.id });
     },
     [onInput],
   );
 
   useLayoutEffect(() => {
     const active = drag.current;
-    if (active?.kind === "draw" && active.id !== activeEdit?.id) finish(false);
+    if (active && active.kind !== "pan" && active.id !== activeEdit?.id) finish(false);
   });
 
   useLayoutEffect(() => {
@@ -147,11 +154,16 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
     return () => surface.removeEventListener("wheel", wheel);
   }, [onInput]);
 
-  function schedulePreview(active: Extract<Drag, { kind: "draw" }>) {
+  function schedulePreview(active: InkDrag) {
     if (active.frame !== undefined) return;
     active.frame = requestAnimationFrame(() => {
       delete active.frame;
-      if (drag.current === active) setPreview({ id: active.id, points: active.path.points() });
+      if (drag.current === active) {
+        setPreview({
+          edit: snapshot(active),
+          cursor: active.kind === "erase" ? active.cursor : null,
+        });
+      }
     });
   }
 
@@ -176,12 +188,27 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
       onInput({ type: "text/start", id: newId(), layerId: target.id, at });
       return;
     } else {
-      if (!target || (touch && !tools.drawWithTouch) || tools.selected === "eraser") return;
+      if (!target || (touch && !tools.drawWithTouch)) return;
       if (!touch && pointerType !== "mouse" && pointerType !== "pen") return;
       const origin = surface.getBoundingClientRect();
-      const point = unproject(view, relativePoint(event.nativeEvent, origin));
+      const local = relativePoint(event.nativeEvent, origin);
+      const point = unproject(view, local);
       const id = newId();
-      drag.current = { ...base, kind: "draw", origin, id, path: strokePath(point, view.zoom) };
+      drag.current =
+        tools.selected === "eraser"
+          ? {
+              ...base,
+              kind: "erase",
+              origin,
+              id,
+              path: eraserPath(
+                target.items.filter((item) => item.kind === "stroke"),
+                point,
+                view.zoom,
+              ),
+              cursor: pointerType === "mouse" ? null : local,
+            }
+          : { ...base, kind: "draw", origin, id, path: strokePath(point, view.zoom) };
       onInput({ type: "ink/start", id, layerId: target.id, tool: tools.selected, touch });
       schedulePreview(drag.current);
     }
@@ -200,7 +227,9 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
     }
     const samples = event.type === "pointermove" && event.nativeEvent.getCoalescedEvents?.();
     for (const sample of samples && samples.length ? samples : [event.nativeEvent]) {
-      active.path.add(unproject(start, relativePoint(sample, origin)));
+      const local = relativePoint(sample, origin);
+      active.path.add(unproject(start, local));
+      if (active.kind === "erase" && active.cursor) active.cursor = local;
     }
     if (event.type === "pointermove") schedulePreview(active);
   }
@@ -232,7 +261,7 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
   }
 
   return {
-    preview,
+    preview: preview?.edit.id === activeEdit?.id ? preview : null,
     ref,
     onPointerDown: startDrag,
     onPointerMove: moveDrag,

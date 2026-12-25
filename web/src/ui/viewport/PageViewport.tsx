@@ -1,4 +1,5 @@
 import { projectItem, type ProjectedLayer } from "../../editor/selectors";
+import type { Point } from "../../model/geometry";
 import { createStroke } from "../../model/ink";
 import type { EditingSurface } from "../text/useTextSession";
 import { LayerStack, type RenderItem } from "./LayerStack";
@@ -10,24 +11,34 @@ type PageViewportProps = ViewportInput & {
   editing?: EditingSurface | null;
 };
 
+function cursorStyle({ tools, target }: ViewportInput) {
+  if (tools.selected === "pan") return "cursor-grab active:cursor-grabbing";
+  if (!target) return "cursor-not-allowed";
+  if (tools.selected === "text") return "cursor-text";
+  return tools.selected === "eraser" ? "cursor-eraser" : "cursor-crosshair";
+}
+
+// Mouse input uses the native cursor. Show the same footprint at the finger or stylus tip.
+function EraserCursor({ x, y }: Point) {
+  return (
+    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
+      <image href="/eraser.svg" x={x - 10} y={y - 10} width="20" height="20" />
+    </svg>
+  );
+}
+
 export function PageViewport({ layers, renderItem, editing = null, ...props }: PageViewportProps) {
   const { preview, ...input } = useViewportInput(props);
   const { activeEdit, view } = props;
-  const draft =
-    activeEdit?.brush && preview?.id === activeEdit.id
-      ? {
-          layerId: activeEdit.layerId,
-          stroke: projectItem(view, createStroke(activeEdit.id, activeEdit.brush, preview.points)),
-        }
-      : null;
-  const cursor =
-    props.tools.selected === "pan"
-      ? "cursor-grab active:cursor-grabbing"
-      : props.target
-        ? props.tools.selected === "text"
-          ? "cursor-text"
-          : "cursor-crosshair"
-        : "cursor-not-allowed";
+  const edit = preview?.edit;
+  let draft = null;
+  if (edit?.type === "ink/draw" && activeEdit?.brush) {
+    const stroke = createStroke(edit.id, activeEdit.brush, edit.points);
+    draft = { layerId: activeEdit.layerId, stroke: projectItem(view, stroke) };
+  } else if (edit?.type === "ink/erase" && activeEdit) {
+    draft = { layerId: activeEdit.layerId, omitted: edit.ids };
+  }
+  const cursor = preview?.cursor ? "cursor-none" : cursorStyle(props);
   return (
     <div
       {...input}
@@ -41,6 +52,7 @@ export function PageViewport({ layers, renderItem, editing = null, ...props }: P
       className={`relative min-h-0 min-w-0 touch-none overflow-clip bg-white select-none [grid-area:canvas] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${cursor}`}
     >
       <LayerStack layers={layers} renderItem={renderItem} draft={draft} editing={editing} />
+      {preview?.cursor && <EraserCursor {...preview.cursor} />}
     </div>
   );
 }

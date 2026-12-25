@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { createPage } from "../../src/model/page";
+import { createPage, updateLayer } from "../../src/model/page";
+import { labelA, sketch, highlightA } from "../fixtures/sketches";
 import { Editor } from "../../src/ui/Editor";
 import { choose, rowNames } from "./fixtures/layerControls";
 import { renderMarks } from "./fixtures/marks";
@@ -40,6 +41,35 @@ test("page history explains both restrictions, then selects the content layer on
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 const dialog = () => page.getByRole("dialog", { name: "Delete “Layer 2”?" });
+
+test("a sweep through text previews and commits just the two strokes as one reversible edit", async () => {
+  const mixed = updateLayer(createPage("p", "one"), "one", (layer) => ({
+    ...layer,
+    items: [sketch, labelA, highlightA],
+  }));
+  await render(<Editor initialPage={mixed} />);
+  const canvas = page.getByRole("application").element();
+  const order = () =>
+    Array.from(
+      canvas.querySelectorAll<HTMLElement>("[data-text-id],[data-stroke-id]"),
+      (element) => element.dataset.strokeId ?? element.dataset.textId,
+    );
+  const sweep = syntheticPointer(canvas);
+  await button("Eraser").click();
+  await expect.poll(order).toEqual(["sketch", "labelA", "underline"]);
+  const label = canvas.querySelector("[data-text-id]");
+  sweep("pointerdown", -90, -28);
+  sweep("pointermove", 3, -1);
+  await expect.poll(order).toEqual(["labelA"]);
+  sweep("pointerup", 10, 0);
+  await expect.poll(order).toEqual(["labelA"]);
+  await button("Undo").click();
+  expect(order()).toEqual(["sketch", "labelA", "underline"]);
+  await expect.element(button("Undo")).toBeDisabled();
+  await button("Redo").click();
+  expect(order()).toEqual(["labelA"]);
+  expect(canvas.querySelector("[data-text-id]")).toBe(label);
+});
 
 test("Undo of Add asks before removing, returns focus on Escape and restores current visibility", async () => {
   await render(<Editor initialPage={createPage("p", "one")} />);

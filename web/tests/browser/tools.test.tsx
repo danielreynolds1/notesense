@@ -24,6 +24,9 @@ test("the keyboard selects tools independently of focus, with separate brush set
     .element(canvas)
     .toHaveAccessibleDescription(/Draw with Pen.*touch is off.*Space.*middle mouse/);
   await userEvent.tab();
+  await expect.element(button("Highlighter")).toHaveFocus();
+  await userEvent.tab();
+  await expect.element(button("Eraser")).toHaveFocus();
   await userEvent.tab();
   await expect.element(button("Text")).toHaveFocus();
   await userEvent.tab();
@@ -32,6 +35,7 @@ test("the keyboard selects tools independently of focus, with separate brush set
   await userEvent.tab();
   await expect.element(setting("Pen width")).toHaveFocus();
   await userEvent.keyboard("4");
+  await userEvent.tab({ shift: true });
   await userEvent.tab({ shift: true });
   await userEvent.tab({ shift: true });
   await userEvent.tab({ shift: true });
@@ -48,10 +52,11 @@ test("the keyboard selects tools independently of focus, with separate brush set
   await userEvent.tab();
   await userEvent.tab();
   await userEvent.tab();
+  await userEvent.tab();
   await userEvent.keyboard(" ");
   await expect.element(touch).toBeChecked();
   await expect.element(canvas).toHaveAccessibleDescription(/Highlighter.*touch is on/);
-  for (let i = 0; i < 5; i++) await userEvent.tab({ shift: true });
+  for (let i = 0; i < 6; i++) await userEvent.tab({ shift: true });
   await userEvent.keyboard("{Enter}");
   await expect.element(setting("Pen colour")).toHaveDisplayValue("Blue");
   await expect.element(setting("Pen width")).toHaveDisplayValue("4 units");
@@ -120,6 +125,15 @@ test("phone controls remain reachable with brush settings and a restricted layer
     await userEvent.tab();
     await userEvent.keyboard("{Enter}");
     await expect.element(canvas).toHaveAccessibleDescription(/Pen.*touch is off/);
+    for (const name of ["Highlighter", "Eraser"]) {
+      await userEvent.tab();
+      await expect.element(button(name)).toHaveFocus();
+      await userEvent.keyboard(" ");
+      await expect.element(button(name)).toHaveAttribute("aria-pressed", "true");
+    }
+    for (let i = 0; i < 3; i++) await userEvent.tab({ shift: true });
+    await userEvent.keyboard("{Enter}");
+    await expect.element(button("Pan")).toHaveAttribute("aria-pressed", "true");
     await touch.click();
     await button("Highlighter").click();
     await editor.getByRole("combobox", { name: "Highlighter colour" }).selectOptions("Pink");
@@ -141,6 +155,7 @@ test("phone controls remain reachable with brush settings and a restricted layer
       "Pan",
       "Pen",
       "Highlighter",
+      "Eraser",
       "Zoom in",
       "Zoom out",
       "Fit visible notes",
