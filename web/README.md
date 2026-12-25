@@ -1,10 +1,12 @@
 # NoteSense web editor
 
-This package runs on its own. No note service or account is required.
+The editor opens one blank, unbounded page. **The session lives in memory. Reloading or closing the tab clears it.** No account or note service is required.
+
+This first change covers navigation and layers. Ink, text entry and saving are future work. The application starts without sample content.
 
 ## Development
 
-Use Node.js 22.12+ on the 22.x line, 24.x, or 26+ with npm. Run the following from `web/`.
+Use Node.js 22.12+ on the 22.x line, 24.x, or 26+ with npm. Run these commands from `web/`.
 
 ```sh
 npm ci
@@ -14,14 +16,39 @@ npm run dev
 
 Open the local URL printed by Vite. Stop the server with Ctrl+C.
 
+## Controls
+
+| Action                                           | Result                                                                                        |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Drag the page with a mouse, pen or finger        | Pan in any direction                                                                          |
+| Focus the canvas with Tab and use the arrow keys | Move the view by 64 screen pixels per key press                                               |
+| Use the minus and plus buttons                   | Zoom around the current centre                                                                |
+| Fit                                              | Show all visible notes, including those off screen. An empty page returns to the initial view |
+| Reset                                            | Return to (0, 0) at 100% without changing layers                                              |
+| Add layer                                        | Create and select a visible layer on top                                                      |
+| Select a layer by name                           | Change the selection without reordering or showing it                                         |
+| Toggle the eye button                            | Hide or show the layer without losing its contents                                            |
+
+The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. The Layers panel lists the frontmost layer first. A hidden selection stays selected and has no edit target. The white background is permanent and read-only.
+
 ## Verification
 
-`npm run check` runs the read-only checks in order and stops on failure. Use `npm run build` to generate static assets in `dist/`, then `npm run preview` to serve them locally.
+`npm run check` runs the following commands in order. It stops at the first failure and leaves source files unchanged.
 
-| Command                | Effect                                                   |
-| ---------------------- | -------------------------------------------------------- |
-| `npm run format:check` | Check formatting with Oxfmt                              |
-| `npm run lint`         | Check Oxlint rules and fail on warnings                  |
-| `npm run typecheck`    | Type-check the source, tests and tooling with TypeScript |
-| `npm run format`       | Rewrite files with Oxfmt                                 |
-| `npm run lint:fix`     | Apply Oxlint's automatic fixes                           |
+| Command                | Check                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm run format:check` | Oxfmt formatting                                                                                 |
+| `npm run lint`         | Oxlint rules, including React hooks, accessibility and import direction. Warnings fail the check |
+| `npm run typecheck`    | Strict TypeScript for source, tests and configuration                                            |
+| `npm run test:unit`    | Geometry, page operations, reducer and selectors in Node                                         |
+| `npm run test:browser` | Controls, focus, layout and rendering in headless Chromium                                       |
+
+Use `npm run format` to rewrite formatting and `npm run lint:fix` to apply automatic lint fixes. Run `npm run build` to generate static assets in `dist/`, then `npm run preview` to serve them locally.
+
+## State and rendering
+
+- [The model](src/model/) owns immutable page data and viewport maths. Background content stays separate from the ordered note layers. Page coordinates survive changes to the view.
+- [The editor reducer](src/editor/reducer.ts) applies typed actions to the page and view session. IDs enter with actions so updates are deterministic. [Selectors](src/editor/selectors.ts) derive the panel, edit target, navigation readout and visible items.
+- [Editor](src/ui/Editor.tsx) binds the reducer once. The panel, viewport and navigation bar receive their own inputs and actions. Keep related changes together in the reducer and compute derived values directly.
+- [Viewport input](src/ui/viewport/useViewportInput.ts) keeps the drag start in a ref. Its effect observes the size of the page surface and disconnects on unmount.
+- [LayerStack](src/ui/viewport/LayerStack.tsx) places items in paint order. The browser tests supply a renderer and [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Only on-screen items are rendered. Fit uses the bounds of every visible layer before clipping.
