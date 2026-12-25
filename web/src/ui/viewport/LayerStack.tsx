@@ -1,5 +1,5 @@
-import { memo, type ReactNode } from "react";
-import type { ProjectedItem } from "../../editor/selectors";
+import { Fragment, memo, type ReactNode } from "react";
+import type { ProjectedItem, ProjectedLayer } from "../../editor/selectors";
 import type { NoteItem } from "../../model/page";
 
 export type RenderItem = (item: NoteItem) => ReactNode;
@@ -32,19 +32,39 @@ const Ink = memo(function Ink({ item }: { item: NoteItem }) {
   );
 });
 
-type LayerStackProps = {
-  items: readonly ProjectedItem[];
-  renderItem: RenderItem | undefined;
-};
-
-export function LayerStack({ items, renderItem }: LayerStackProps) {
-  return items.map(({ layerId, item, position, size }) => (
+function positioned({ item, position, size }: ProjectedItem, renderItem?: RenderItem) {
+  return (
     <div
-      key={`${layerId}:${item.id}`}
+      key={item.id}
       className="absolute"
       style={{ left: position.x, top: position.y, width: size.width, height: size.height }}
     >
       {renderItem ? renderItem(item) : <Ink item={item} />}
     </div>
+  );
+}
+
+const Committed = memo(function Committed({
+  layer,
+  renderItem,
+}: {
+  layer: ProjectedLayer;
+  renderItem: RenderItem | undefined;
+}) {
+  return layer.items.map((entry) => positioned(entry, renderItem));
+});
+
+type LayerStackProps = {
+  layers: readonly ProjectedLayer[];
+  renderItem: RenderItem | undefined;
+  draft: { layerId: string; stroke: ProjectedItem } | null;
+};
+
+export function LayerStack({ layers, renderItem, draft }: LayerStackProps) {
+  return layers.map((layer) => (
+    <Fragment key={layer.id}>
+      <Committed layer={layer} renderItem={renderItem} />
+      {draft?.layerId === layer.id && positioned(draft.stroke, renderItem)}
+    </Fragment>
   ));
 }

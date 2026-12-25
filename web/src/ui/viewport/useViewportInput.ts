@@ -1,13 +1,39 @@
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
-import type { EditorAction } from "../../editor/reducer";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import type { EditorAction, EditorState, InkAction } from "../../editor/reducer";
 import type { Point, Size } from "../../model/geometry";
-import type { Viewport } from "../../model/viewport";
+import { strokePath, type StrokePoints } from "../../model/ink";
+import type { NoteLayer } from "../../model/page";
+import { unproject, type Viewport } from "../../model/viewport";
+import { newId } from "../newId";
+
+type SurfacePointer = ReactPointerEvent<HTMLDivElement>;
 
 type Drag = {
+  surface: HTMLDivElement;
   pointerId: number;
   origin: Point;
   start: Viewport;
-};
+} & (
+  | { kind: "pan" }
+  | { kind: "draw"; id: string; path: ReturnType<typeof strokePath>; frame?: number }
+);
+
+function relativePoint(event: PointerEvent, origin: Point) {
+  return { x: event.clientX - origin.x, y: event.clientY - origin.y };
+}
+
+function release(active: Drag) {
+  if (active.kind === "draw" && active.frame !== undefined) cancelAnimationFrame(active.frame);
+  const { surface, pointerId } = active;
+  if (surface.hasPointerCapture(pointerId)) surface.releasePointerCapture(pointerId);
+}
 
 // Arrow keys move the view, so the page travels in the opposite direction.
 const arrowDisplacements = new Map<string, Point>([
@@ -17,11 +43,14 @@ const arrowDisplacements = new Map<string, Point>([
   ["ArrowRight", { x: -64, y: 0 }],
 ]);
 
-export type OnViewportInput = (
-  action: Extract<EditorAction, { type: "view/resize" | "view/pan" | "view/zoom" }>,
-) => void;
+export type ViewportInput = Pick<EditorState, "view" | "tools" | "activeEdit"> & {
+  target: NoteLayer | undefined;
+  onInput: (
+    action: InkAction | Extract<EditorAction, { type: "view/resize" | "view/pan" | "view/zoom" }>,
+  ) => void;
+};
 
-export function useViewportInput(view: Viewport, onInput: OnViewportInput) {
+export function useViewportInput({ view, tools, target, activeEdit, onInput }: ViewportInput) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,8 +69,18 @@ export function useViewportInput(view: Viewport, onInput: OnViewportInput) {
   }, [onInput]);
 
   const drag = useRef<Drag | null>(null);
+  const [preview, setPreview] = useState<{ id: string; points: StrokePoints } | null>(null);
   const wheelDelta = useRef(0);
   const spaceHeld = useRef(false);
+
+  useLayoutEffect(() => {
+    const active = drag.current;
+    if (active?.kind === "draw" && active.id !== activeEdit?.id) {
+      drag.current = null;
+      release(active);
+      setPreview(null);
+    }
+  }, [activeEdit, preview]);
 
   useEffect(() => {
     const surface = ref.current;
@@ -74,42 +113,69 @@ export function useViewportInput(view: Viewport, onInput: OnViewportInput) {
     return () => surface.removeEventListener("wheel", wheel);
   }, [onInput]);
 
-  function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || drag.current) return;
-    const middle = event.pointerType === "mouse" && event.button === 1;
-    if (!middle && event.button !== 0) return;
-    const temporaryPan = middle || (event.pointerType === "mouse" && spaceHeld.current);
-    if (temporaryPan) event.preventDefault();
-    wheelDelta.current = 0;
-    event.currentTarget.focus({ preventScroll: true });
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = {
-      pointerId: event.pointerId,
-      origin: { x: event.clientX, y: event.clientY },
-      start: view,
-    };
-  }
-
-  function moveDrag(event: PointerEvent<HTMLDivElement>) {
-    const active = drag.current;
-    if (!active || active.pointerId !== event.pointerId) return;
-    onInput({
-      type: "view/pan",
-      start: active.start,
-      displacement: {
-        x: event.clientX - active.origin.x,
-        y: event.clientY - active.origin.y,
-      },
+  function schedulePreview(active: Extract<Drag, { kind: "draw" }>) {
+    if (active.frame !== undefined) return;
+    active.frame = requestAnimationFrame(() => {
+      delete active.frame;
+      if (drag.current === active) setPreview({ id: active.id, points: active.path.points() });
     });
   }
 
-  function endDrag(event: PointerEvent<HTMLDivElement>) {
-    if (drag.current?.pointerId !== event.pointerId) return;
-    if (event.type === "pointerup") moveDrag(event);
-    drag.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+  function startDrag(event: SurfacePointer) {
+    if (!event.isPrimary || drag.current) return;
+    const { currentTarget: surface, pointerId, pointerType } = event;
+    const middle = pointerType === "mouse" && event.button === 1;
+    if (!middle && event.button !== 0) return;
+    const temporaryPan = middle || (pointerType === "mouse" && spaceHeld.current);
+    if (temporaryPan || pointerType === "touch") event.preventDefault();
+    const base = { surface, pointerId, start: view };
+    if (temporaryPan || tools.selected === "pan") {
+      drag.current = { ...base, kind: "pan", origin: { x: event.clientX, y: event.clientY } };
+    } else {
+      const touch = pointerType === "touch";
+      if (!target || (touch && !tools.drawWithTouch) || tools.selected === "eraser") return;
+      const origin = surface.getBoundingClientRect();
+      const point = unproject(view, relativePoint(event.nativeEvent, origin));
+      const id = newId();
+      drag.current = { ...base, kind: "draw", origin, id, path: strokePath(point, view.zoom) };
+      onInput({ type: "ink/start", id, layerId: target.id, tool: tools.selected, touch });
+      schedulePreview(drag.current);
     }
+    wheelDelta.current = 0;
+    surface.focus({ preventScroll: true });
+    surface.setPointerCapture(pointerId);
+  }
+
+  function moveDrag(event: SurfacePointer) {
+    const active = drag.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    const { start, origin } = active;
+    if (active.kind === "pan") {
+      onInput({ type: "view/pan", start, displacement: relativePoint(event.nativeEvent, origin) });
+      return;
+    }
+    const samples = event.type === "pointermove" && event.nativeEvent.getCoalescedEvents?.();
+    for (const sample of samples && samples.length ? samples : [event.nativeEvent]) {
+      active.path.add(unproject(start, relativePoint(sample, origin)));
+    }
+    if (event.type === "pointermove") schedulePreview(active);
+  }
+
+  function endDrag(event: SurfacePointer) {
+    const active = drag.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    const commit = event.type === "pointerup";
+    if (commit) moveDrag(event);
+    drag.current = null;
+    if (active.kind === "draw") {
+      setPreview(null);
+      onInput(
+        commit
+          ? { type: "ink/draw", id: active.id, points: active.path.points() }
+          : { type: "ink/cancel", id: active.id },
+      );
+    }
+    release(active);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -133,6 +199,7 @@ export function useViewportInput(view: Viewport, onInput: OnViewportInput) {
   }
 
   return {
+    preview,
     ref,
     onPointerDown: startDrag,
     onPointerMove: moveDrag,

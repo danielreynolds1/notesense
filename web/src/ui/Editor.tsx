@@ -1,12 +1,13 @@
-import { useReducer } from "react";
+import { useMemo, useReducer } from "react";
 import { initialiseEditor, reduceEditor } from "../editor/reducer";
-import { layerRows, navigationReadout, projectedItems } from "../editor/selectors";
+import { editTarget, layerRows, navigationReadout, projectedLayers } from "../editor/selectors";
 import type { Page } from "../model/page";
 import { Icon } from "./Icon";
 import { LayersPanel } from "./layers/LayersPanel";
 import { NavigationBar } from "./NavigationBar";
 import { newId } from "./newId";
-import { LayerStack, type RenderItem } from "./viewport/LayerStack";
+import { ToolBar } from "./ToolBar";
+import type { RenderItem } from "./viewport/LayerStack";
 import { PageViewport } from "./viewport/PageViewport";
 
 type EditorProps = {
@@ -16,9 +17,11 @@ type EditorProps = {
 
 export function Editor({ initialPage, renderItem }: EditorProps) {
   const [state, dispatch] = useReducer(reduceEditor, initialPage, initialiseEditor);
+  const { page, view } = state;
+  const layers = useMemo(() => projectedLayers({ page, view }), [page, view]);
   return (
     <main
-      className="grid h-dvh grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] bg-white text-sm text-ink antialiased [grid-template-areas:'header_header'_'canvas_layers'_'nav_nav'] stacked:grid-cols-1 stacked:grid-rows-[auto_minmax(0,1fr)_auto_min(224px,36dvh)] stacked:[grid-template-areas:'header'_'canvas'_'nav'_'layers']"
+      className="grid h-dvh grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)_auto] bg-white text-sm text-ink antialiased [grid-template-areas:'header_header'_'tools_tools'_'canvas_layers'_'nav_nav'] stacked:grid-cols-1 stacked:grid-rows-[auto_auto_minmax(0,1fr)_auto_min(224px,36dvh)] stacked:[grid-template-areas:'header'_'tools'_'canvas'_'nav'_'layers']"
       aria-label="NoteSense editor"
     >
       <header className="flex min-h-16 items-center gap-5 border-b border-line px-6 whitespace-nowrap [grid-area:header] stacked:min-h-14 stacked:gap-3 stacked:px-3 compact-header:gap-2 compact-header:px-2">
@@ -36,15 +39,23 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
           <Icon name="session" className="size-4 compact-header:hidden" /> Session only
         </span>
       </header>
-      <PageViewport view={state.view} onInput={dispatch}>
-        <LayerStack items={projectedItems(state)} renderItem={renderItem} />
-      </PageViewport>
+      <ToolBar tools={state.tools} onAction={dispatch} />
+      <PageViewport
+        view={view}
+        layers={layers}
+        renderItem={renderItem}
+        tools={state.tools}
+        target={editTarget(state)}
+        activeEdit={state.activeEdit}
+        onInput={dispatch}
+      />
       <LayersPanel
         rows={layerRows(state)}
         onAdd={() => dispatch({ type: "layer/add", id: newId() })}
         onAction={dispatch}
       />
       <NavigationBar
+        tools={state.tools}
         readout={navigationReadout(state.view)}
         onZoom={(direction) => dispatch({ type: "view/zoom", direction })}
         onFit={() => dispatch({ type: "view/fit" })}
