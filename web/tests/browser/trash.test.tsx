@@ -186,3 +186,23 @@ test("a page expires while the tab stays open at its own 720 hour deadline", asy
     vi.useRealTimers();
   }
 });
+
+test("a returning reader stops listing a page moved to Trash by its writer", async () => {
+  let time = 1;
+  const { library, seed, store } = await savedPages(() => time);
+  await seed("other", ["Biology"]);
+  time++;
+  const active = await seed("a", ["Algebra"]);
+  const { owner } = await store.claim("a");
+  try {
+    await library.start();
+    expect(library.active?.readOnly).toBe(true);
+    await store.trash(active.entry, owner!.token, "remove");
+    await library.resume();
+    expect(library.active?.id).toBe("other");
+    expect(library.rows("Algebra")).toEqual([]);
+    expect(library.trash.rows().map((row) => row.id)).toEqual(["a"]);
+  } finally {
+    await owner?.release();
+  }
+});

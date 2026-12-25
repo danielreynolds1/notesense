@@ -132,11 +132,27 @@ export class Library {
   }
 
   async refresh() {
-    const store = this.store;
+    const { store, intent, active } = this;
     if (!store) return;
     try {
       const rows = await store.list();
-      if (store === this.store) this.replaceRows(rows);
+      if (store !== this.store || this.closed) return;
+      this.replaceRows(rows);
+      // A reader may have been suspended while the writer removed the page.
+      // Never discard a protected local edit or interrupt a newer navigation.
+      if (
+        active?.readOnly &&
+        !active.dirty &&
+        active === this.active &&
+        !this.managing &&
+        intent === this.intent &&
+        this.catalogue.get(active.id)?.deletedAt !== null
+      ) {
+        this.sessions.delete(active.id);
+        void active.dispose();
+        this.notice = active.title + " is no longer available in the active page list.";
+        await this.fallback();
+      }
     } catch (error) {
       this.notice = describe(error);
     }
@@ -223,7 +239,8 @@ export class Library {
       if (this.closed || this.store !== store || intent !== this.intent) return false;
       const session = loaded ? new Session(this, loaded, loaded) : prior!;
       if (prior && session !== prior) void prior.dispose();
-      session.resetInput(place ?? null);
+      if (session.viewFailed && owner && !session.readOnly) session.resetInput();
+      else session.resetInput(place ?? null);
       session.setOwner(owner);
       owner = null;
       this.sessions.set(id, session);

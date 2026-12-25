@@ -188,3 +188,20 @@ test("a slow activation write and a background view flush cannot replace a later
   expect(places.get("b")).toMatchObject({ centre: { x: -100, y: 3 } });
   expect(store.save).not.toHaveBeenCalled();
 });
+
+test("a failed preference flush keeps the latest centre for Retry after leaving and returning", async () => {
+  const { library, store, send, state, places } = await setup();
+  store.remember.mockRejectedValueOnce(new Error("Busy"));
+  send({ type: "view/pan", displacement: { x: -80, y: 12 } });
+  library.flush();
+  await settle();
+  expect(library.active?.viewFailed).toBe(true);
+  await library.open("b");
+  await library.open("a");
+  expect(state().view.centre).toEqual({ x: 80, y: -12 });
+  await library.retry("a");
+  await settle();
+  expect(places.get("a")).toMatchObject({ centre: { x: 80, y: -12 } });
+  expect(library.active?.viewFailed).toBe(false);
+  expect(store.save).not.toHaveBeenCalled();
+});
