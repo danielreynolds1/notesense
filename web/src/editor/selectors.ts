@@ -24,10 +24,11 @@ export function editTarget({ page, selectedLayerId }: EditorState): NoteLayer | 
 }
 
 export function navigationReadout(view: Viewport) {
+  const percentage = view.zoom * 100;
   return {
     x: Math.round(view.centre.x),
     y: Math.round(view.centre.y),
-    percentage: Math.round(view.zoom * 100),
+    percentage: percentage < 1 ? Number(percentage.toPrecision(2)) : Math.round(percentage),
     canZoomIn: nextZoom(view.zoom, "in") !== undefined,
     canZoomOut: nextZoom(view.zoom, "out") !== undefined,
   };

@@ -7,6 +7,7 @@ import {
   projectedItems,
 } from "../../src/editor/selectors";
 import { appendLayer, createPage } from "../../src/model/page";
+import { createViewport, fit } from "../../src/model/viewport";
 
 const page = appendLayer(createPage("page", "lower"), "upper");
 const state = initialiseEditor(page);
@@ -56,4 +57,14 @@ test("projection retains partial marks, clips off-screen marks and skips hidden 
   });
   const hidden = reduceEditor(visible, { type: "layer/toggle", id: "upper" });
   expect(projectedItems(hidden)).toEqual([items[0]]);
+});
+
+test("fit keeps a positive zoom readout even across a million page units", () => {
+  const view = fit(createViewport({ width: 1000, height: 700 }), {
+    left: -500000,
+    top: -500000,
+    right: 500000,
+    bottom: 500000,
+  });
+  expect(navigationReadout(view).percentage).toBe(0.065);
 });
