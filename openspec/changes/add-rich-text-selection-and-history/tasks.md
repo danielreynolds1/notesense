@@ -49,9 +49,9 @@ Paths and commands are relative to `web/`. Use the [web setup instructions](../.
 - [x] 5.2 Connect item and handle drags to the existing pointer owner. Preview each item in its own paint slot, including at the viewport edge. At 200% zoom verify (80, -30) screen pixels move all selected items by (40, -15) page units with no drift, pan or promotion above another layer.
 - [x] 5.3 Add width resizing for one box, including remeasurement, clamping and history. Verify the top left stays fixed, minimum width is positive, height shrinks and grows, handles keep screen size and mixed selections offer no group resize.
 - [ ] 5.4 Connect the Delete key and a named selection button to one deletion step. Test touch and keyboard deletion, restoring interleaved items in order, clearing selection after deletion, ignoring Delete in text fields and sweeping the eraser through a label without affecting it.
-- [ ] 5.5 Invalidate active selection and transform gestures on Escape, cancellation, lost capture, blur, tool switch, resize or target loss. Check stale frames and late releases after hide/show, lock/unlock, select away/back or delete/restore. Verify no new entry and that the next drag works.
-- [ ] 5.6 Verify gesture routing in Chromium. Cover ignored wheel and arrow input during gestures, middle-button and Space-drag Pan between gestures, no-op moves and a single Undo per group move or resize despite many preview events.
-- [ ] 5.7 Document moving and resizing, cancellation and deletion in `README.md`. Follow the example to resize a label and move it with a sketch, then check two Undos restore the positions followed by the original layout.
+- [x] 5.5 Invalidate active selection and transform gestures on Escape, cancellation, lost capture, blur, tool switch, resize or target loss. Check stale frames and late releases after hide/show, lock/unlock, select away/back or delete/restore. Verify no new entry and that the next drag works.
+- [x] 5.6 Verify gesture routing in Chromium. Cover ignored wheel and arrow input during gestures, middle-button and Space-drag Pan between gestures, no-op moves and a single Undo per group move or resize despite many preview events.
+- [x] 5.7 Document moving and resizing, cancellation and deletion in `README.md`. Follow the example to resize a label and move it with a sketch, then check two Undos restore the positions followed by the original layout.
 
 ## 6. Verify the complete editor
 

@@ -93,6 +93,14 @@ To select a diagram, draw two sketches with labels and a connecting arrow on the
 
 Each selected item is highlighted inside one shared outline. The count shows how many will be affected. Tap empty space to clear the set. A selection is temporary. Reordering its layer keeps the selection. Switching, hiding, locking or deleting that layer clears it.
 
+### Moving, resizing and deleting
+
+1. Select just the label beside a sketch. Drag the width grip on the right to make it narrower. The words reflow from the same top left. Zooming keeps the grip the same size on screen.
+2. Enclose the label and sketch. Drag either selected item or the shared move handle. The items keep their spacing. Releasing completes one move. Press Escape during a drag to cancel it.
+3. Choose **Undo** to put both items back. A second Undo restores the original width and wrapping. **Redo** applies those edits in order.
+
+For fine adjustments, tab to the move handle and use the arrow keys. The width grip accepts Left and Right. Hold Shift for ten page units at a time. To delete the set, choose **Delete selection** or press Delete with the canvas focused. One Undo restores all the items in their original paint order. While editing words, Delete acts on the text.
+
 ## Managing layers
 
 Open the **…** menu on a note layer to act on that row without changing the selection. Use Enter or Space to open it, the arrow keys to navigate and Escape to dismiss.
