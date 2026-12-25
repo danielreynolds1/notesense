@@ -1,5 +1,11 @@
 # Phase 4 verification
 
+## Automated checks
+
+At commit `76cc9a5`, the frozen pnpm install and peer check passed. `pnpm run check` passed formatting, lint, strict TypeScript, 115 unit tests and 148 Chromium tests. The production build completed without warnings. The rich text engine is preloaded separately so tapping a box can focus it immediately. `openspec validate --all --strict` passed both changes and all three existing specs.
+
+Regression tests cover changing paragraph styles across differently aligned blocks, switching a whole list between bullets and numbers, pasting named colours and aligned paragraphs, and narrowing a label with a character wider than 48 page units. The measured width keeps that character inside the box through editing, selection, Undo and Redo.
+
 ## Production walkthrough
 
 Ran `pnpm run build` and served the output with `pnpm run preview` from `web/`. Drove headless Chromium 161.0.8219.4 with Playwright on macOS (Apple M2, 16 GiB) and stopped the server after the checks.
@@ -34,8 +40,8 @@ Ten runs per shape used 320 movement samples in batches of 16. Three edges wobbl
 
 | Expected items | Preview DOM update | Next frame after input | Release DOM update | Next frame after release |
 | --- | --- | --- | --- | --- |
-| 1,450 | 18.3 / 21.1 | 33.3 / 34.8 | 1.0 / 1.2 | 16.2 / 18.1 |
-| 3,030 | 21.0 / 22.7 | 33.3 / 34.9 | 1.1 / 1.2 | 16.0 / 17.1 |
+| 1,450 | 18.4 / 21.3 | 33.3 / 35.1 | 1.0 / 1.4 | 16.2 / 18.2 |
+| 3,030 | 21.0 / 22.8 | 33.3 / 34.8 | 1.1 / 1.2 | 15.0 / 17.3 |
 
 Preview timing starts with a batch of pointer moves and includes waiting for the scheduled animation frame. Release here repeats the last preview point. A different release point recomputes the enclosure. Frame times measure the next browser animation callback, which may precede physical display.
 

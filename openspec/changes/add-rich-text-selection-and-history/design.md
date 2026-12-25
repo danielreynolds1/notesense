@@ -115,3 +115,5 @@ Derive available actions and labels from the interaction and next history entry.
 ## Migration Plan
 
 Build on the Phase 3 item and input contracts. Add the proposed editing and clipboard dependencies with pnpm, update typed fixtures and check the static build. No stored pages need migration. Keep the Session only notice. Roll back with the previous static build if necessary. Reloading either build ends the session.
+
+See the [verification results](verification.md) for the built editor walkthrough, input coverage, dense page measurements and remaining physical device checks.
