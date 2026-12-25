@@ -13,6 +13,7 @@
     "bench:ink": "node tests/benchmark/run.mjs",
     "bench:selection": "node tests/benchmark/runSelection.mjs",
     "bench:storage": "node tests/benchmark/runStorage.mjs",
+    "bench:editor-storage": "node tests/benchmark/runEditorStorage.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:browser && pnpm run test:tabs",
