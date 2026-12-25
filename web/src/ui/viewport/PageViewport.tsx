@@ -1,8 +1,10 @@
 import { projectItem, type ProjectedLayer } from "../../editor/selectors";
+import { selectedItems } from "../../editor/selection";
 import type { Point } from "../../model/geometry";
 import { createStroke } from "../../model/ink";
 import type { EditingSurface } from "../text/useTextSession";
 import { LayerStack, type RenderItem } from "./LayerStack";
+import { SelectionOverlay } from "./SelectionOverlay";
 import { useViewportInput, type ViewportInput } from "./useViewportInput";
 
 type PageViewportProps = ViewportInput & {
@@ -15,6 +17,7 @@ function cursorStyle({ tools, target }: ViewportInput) {
   if (tools.selected === "pan") return "cursor-grab active:cursor-grabbing";
   if (!target) return "cursor-not-allowed";
   if (tools.selected === "text") return "cursor-text";
+  if (tools.selected === "select") return "cursor-default";
   return tools.selected === "eraser" ? "cursor-eraser" : "cursor-crosshair";
 }
 
@@ -31,6 +34,11 @@ export function PageViewport({ layers, renderItem, editing = null, ...props }: P
   const { preview, ...input } = useViewportInput(props);
   const { activeEdit, view } = props;
   const edit = preview?.edit;
+  const selecting = edit?.type === "selection/set" ? edit : null;
+  const selection =
+    selecting && props.target
+      ? { layerId: props.target.id, ids: selecting.ids }
+      : (props.selection ?? null);
   let draft = null;
   if (edit?.type === "ink/draw" && activeEdit?.brush) {
     const stroke = createStroke(edit.id, activeEdit.brush, edit.points);
@@ -52,6 +60,11 @@ export function PageViewport({ layers, renderItem, editing = null, ...props }: P
       className={`relative min-h-0 min-w-0 touch-none overflow-clip bg-white select-none [grid-area:canvas] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${cursor}`}
     >
       <LayerStack layers={layers} renderItem={renderItem} draft={draft} editing={editing} />
+      <SelectionOverlay
+        view={view}
+        items={selectedItems(props.target, selection)}
+        outline={selecting?.outline ?? null}
+      />
       {preview?.cursor && <EraserCursor {...preview.cursor} />}
     </div>
   );

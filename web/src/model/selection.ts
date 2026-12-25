@@ -122,3 +122,28 @@ export function enclosedIds(layer: NoteLayer, shape: Enclosure): ReadonlySet<str
   }
   return ids;
 }
+
+export function selectionPath(
+  layer: NoteLayer,
+  start: Point,
+  mode: Enclosure["kind"],
+  hit: NoteItem | undefined,
+) {
+  const points = [start];
+  let tip = start;
+  return {
+    add(point: Point) {
+      if (hit || (tip.x === point.x && tip.y === point.y)) return;
+      tip = point;
+      if (mode === "lasso") points.push(point);
+    },
+    snapshot(): { ids: ReadonlySet<string>; outline: Enclosure | null } {
+      if (hit) return { ids: new Set([hit.id]), outline: null };
+      const outline: Enclosure =
+        mode === "rectangle"
+          ? { kind: "rectangle", bounds: segmentBounds(start, tip) }
+          : { kind: "lasso", points: points.slice() };
+      return { ids: enclosedIds(layer, outline), outline };
+    },
+  };
+}

@@ -1,5 +1,6 @@
 import { useMemo, useReducer } from "react";
 import { initialiseEditor, reduceEditor } from "../editor/reducer";
+import { selectedItems } from "../editor/selection";
 import { editTarget, layerRows, navigationReadout, projectedLayers } from "../editor/selectors";
 import type { Page } from "../model/page";
 import { HistoryControls } from "./HistoryControls";
@@ -8,6 +9,7 @@ import { DeleteLayerDialog } from "./layers/DeleteLayerDialog";
 import { LayersPanel } from "./layers/LayersPanel";
 import { NavigationBar } from "./NavigationBar";
 import { newId } from "./newId";
+import { SelectionControls } from "./SelectionControls";
 import { TextToolbar } from "./text/TextToolbar";
 import { useTextSession } from "./text/useTextSession";
 import { ToolBar } from "./ToolBar";
@@ -54,11 +56,21 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
         onAction={dispatch}
         history={<HistoryControls {...history.controls} />}
       >
-        {editing.controls && <TextToolbar key={text?.id} {...editing.controls} />}
+        {editing.controls ? (
+          <TextToolbar key={text?.id} {...editing.controls} />
+        ) : state.tools.selected === "select" || state.selection ? (
+          <SelectionControls
+            layerId={state.selectedLayerId}
+            tools={state.tools}
+            items={selectedItems(target, state.selection)}
+            onAction={dispatch}
+          />
+        ) : null}
       </ToolBar>
       <PageViewport
         view={view}
         editing={editing.surface}
+        selection={state.selection}
         layers={layers}
         renderItem={renderItem}
         tools={state.tools}

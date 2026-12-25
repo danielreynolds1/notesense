@@ -39,9 +39,9 @@ Paths and commands are relative to `web/`. Use the [web setup instructions](../.
 - [x] 4.1 Extend box targeting to pick the foremost hit of either kind in Select. Unit test overlapping layers, a newer stroke over a box, a gap inside a stroke's bounds, round dots and the different Text and Select hit rules.
 - [x] 4.2 Implement [rectangle and lasso enclosure](specs/item-selection/spec.md) in page units. Test both drag directions, closure, retraced edges, a zero-area trace, a U-shaped stroke, a crossing between samples, a notch cutting a box and a dot of radius two at distances 2 and 1.9 from the boundary.
 - [x] 4.3 Extend the single-box selection to a temporary set of item IDs on one layer. Test choosing one, replacing a set, clearing on empty tap, preserving it across layer reorder and clearing it on hide, lock, switch and deletion. Verify selection creates no history entry.
-- [ ] 4.4 Add Select, Rectangle and Lasso controls and live enclosure feedback. Verify the preview and released set match in Chromium for the connected sketches, including the excluded arrow and coincident item on another layer. Check touch with ink touch disabled and a second pointer during selection.
-- [ ] 4.5 Provide individual highlights, one shared outline, a selection count and an accessible Edit control. Verify keyboard entry into one selected box, announcement of the count and differentiation of an unselected item inside the outline. Check that Select explains hidden and locked states independently.
-- [ ] 4.6 Explain full enclosure, overlap targeting and temporary selections in `README.md`. Follow the connected-sketch example with both tools and verify the crossing arrow stays out of the selection.
+- [x] 4.4 Add Select, Rectangle and Lasso controls and live enclosure feedback. Verify the preview and released set match in Chromium for the connected sketches, including the excluded arrow and coincident item on another layer. Check touch with ink touch disabled and a second pointer during selection.
+- [x] 4.5 Provide individual highlights, one shared outline, a selection count and an accessible Edit control. Verify keyboard entry into one selected box, announcement of the count and differentiation of an unselected item inside the outline. Check that Select explains hidden and locked states independently.
+- [x] 4.6 Explain full enclosure, overlap targeting and temporary selections in `README.md`. Follow the connected-sketch example with both tools and verify the crossing arrow stays out of the selection.
 
 ## 5. Move, resize and delete selections
 

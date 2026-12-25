@@ -10,6 +10,7 @@ const toolsList = [
   { tool: "highlighter", name: "Highlighter", icon: "highlighter" },
   { tool: "eraser", name: "Eraser", icon: "eraser" },
   { tool: "text", name: "Text", icon: "text" },
+  { tool: "select", name: "Select", icon: "select" },
 ] as const;
 
 const settings = {

@@ -85,6 +85,14 @@ Enter starts a paragraph or list item. Shift + Enter breaks a line within the cu
 
 While the caret or formatting controls are active, the history buttons say **Text** and only correct that session. Finishing, clicking away, changing tools or switching layers keeps confirmed input as one page step. Reopening starts another session. An unchanged or blank new label adds no step. Clearing an existing label removes it and page Undo restores it.
 
+## Selecting notes
+
+Choose **Select** on the layer you want to edit. Tap an item to select it. Where notes overlap, Select picks the last painted item on that layer. A gap between the painted parts of a stroke lets you reach the item behind it. A text box includes its whole rectangle. With one label selected, choose **Edit** or press Enter on the canvas to change the words.
+
+To select a diagram, draw two sketches with labels and a connecting arrow on the same layer. Choose **Rectangle** and drag from empty space around the first sketch and label, cutting across the arrow. Try **Lasso** with a freehand outline around the same items. The lasso closes when you lift. Both tools include only fully enclosed items, including the width of each stroke. Touching an edge is fine. Crossing it leaves the arrow out.
+
+Each selected item is highlighted inside one shared outline. The count shows how many will be affected. Tap empty space to clear the set. A selection is temporary. Reordering its layer keeps the selection. Switching, hiding, locking or deleting that layer clears it.
+
 ## Managing layers
 
 Open the **…** menu on a note layer to act on that row without changing the selection. Use Enter or Space to open it, the arrow keys to navigate and Escape to dismiss.

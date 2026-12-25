@@ -2,6 +2,10 @@ const paths = {
   undo: "M9 5 3 11l6 6M3 11h10a7 7 0 0 1 7 7",
   redo: "m15 5 6 6-6 6m6-6H11a7 7 0 0 0-7 7",
   text: "M4 7V4h16v3M12 4v16m-4 0h8",
+  select: "M5 3l15 9-7 1 4 7-3 1-4-7-5 5Z",
+  rectangle: "M4 7V4h3m3 0h4m3 0h3v3m0 3v4m0 3v3h-3m-3 0h-4m-3 0H4v-3m0-3v-4",
+  lasso:
+    "M8 17c-3-1-5-3-5-6 0-4 4-7 9-7s9 3 9 7-4 7-9 7m-4 2-2 2m6-4a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
   tick: "M4 12l5 5L20 6",
   bullets: "M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1",
   numbers: "M10 6h11M10 12h11M10 18h11M3 4l2-1v5m-1 0h2M3 14q0-2 1.5-2t1 3L3 18h3",
