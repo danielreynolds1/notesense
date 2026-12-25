@@ -1,11 +1,19 @@
 import { expect, test } from "vitest";
-import { appendLayer, createPage, toggleLayer, visibleLayers } from "../../src/model/page";
+import {
+  appendLayer,
+  createPage,
+  setLayerLocked,
+  toggleLayer,
+  visibleLayers,
+} from "../../src/model/page";
 
 test("a new page has one empty note layer above the separate white background", () => {
   const page = createPage("page", "notes");
   expect(page.id).toBe("page");
   expect(page.background).toEqual({ kind: "white" });
-  expect(page.layers).toEqual([{ id: "notes", name: "Layer 1", visible: true, items: [] }]);
+  expect(page.layers).toEqual([
+    { id: "notes", name: "Layer 1", visible: true, locked: false, items: [] },
+  ]);
   expect(createPage("page", "notes")).toEqual(page);
 });
 
@@ -33,6 +41,24 @@ test("hiding and restoring coincident items preserves data and order", () => {
   expect(hidden.layers[1]?.items).toBe(page.layers[1]?.items);
   expect(toggleLayer(toggleLayer(hidden, "above"), "below")).toEqual(page);
   expect(page.layers.every((layer) => layer.visible)).toBe(true);
+});
+
+test("locks protect a layer independently of its visibility", () => {
+  const page = appendLayer(createPage("page", "base"), "notes");
+  const locked = setLayerLocked(page, "notes", true);
+  expect(page.layers[1]?.locked).toBe(false);
+  expect(locked.layers[0]).toBe(page.layers[0]);
+  expect(locked.layers[1]?.items).toBe(page.layers[1]?.items);
+  expect(locked.layers[1]).toMatchObject({ visible: true, locked: true });
+  expect(setLayerLocked(locked, "notes", true)).toBe(locked);
+  expect(setLayerLocked(locked, "background", false)).toBe(locked);
+
+  const hidden = toggleLayer(locked, "notes");
+  expect(hidden.layers[1]).toMatchObject({ visible: false, locked: true });
+  expect(setLayerLocked(hidden, "notes", false).layers[1]).toMatchObject({
+    visible: false,
+    locked: false,
+  });
 });
 
 test("unknown targets and duplicate IDs leave the page alone", () => {

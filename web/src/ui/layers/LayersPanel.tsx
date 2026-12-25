@@ -1,19 +1,29 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { LayerAction } from "../../editor/reducer";
 import type { LayerRowData } from "../../editor/selectors";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
-import { LayerRow } from "./LayerRow";
+import { LayerActionsMenu } from "./LayerActionsMenu";
+import { LayerRow, layerStatus } from "./LayerRow";
+
+type Interaction = { kind: "idle"; focusActionsFor?: string } | { kind: "menu"; id: string };
 
 type LayersPanelProps = {
   rows: readonly LayerRowData[];
-  activeName: string | undefined;
   onAdd: () => void;
-  onSelect: (id: string) => void;
-  onToggle: (id: string) => void;
+  onAction: (action: LayerAction) => void;
 };
 
-export function LayersPanel({ rows, activeName, onAdd, onSelect, onToggle }: LayersPanelProps) {
+export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
   const list = useRef<HTMLOListElement>(null);
+  const [interaction, setInteraction] = useState<Interaction>({ kind: "idle" });
+  const selected = rows.find((row) => row.selected);
+
+  useLayoutEffect(() => {
+    if (interaction.kind !== "idle" || !interaction.focusActionsFor) return;
+    const row = `[data-layer-id="${CSS.escape(interaction.focusActionsFor)}"]`;
+    list.current?.querySelector<HTMLButtonElement>(`${row} [aria-haspopup="menu"]`)?.focus();
+  }, [interaction]);
 
   function addLayer() {
     onAdd();
@@ -38,7 +48,21 @@ export function LayersPanel({ rows, activeName, onAdd, onSelect, onToggle }: Lay
         ref={list}
       >
         {rows.map((layer) => (
-          <LayerRow key={layer.id} layer={layer} onSelect={onSelect} onToggle={onToggle} />
+          <LayerRow
+            key={layer.id}
+            layer={layer}
+            onSelect={() => onAction({ type: "layer/select", id: layer.id })}
+            onToggle={() => onAction({ type: "layer/toggle", id: layer.id })}
+          >
+            <LayerActionsMenu
+              layer={layer}
+              open={interaction.kind === "menu" && interaction.id === layer.id}
+              onOpen={() => setInteraction({ kind: "menu", id: layer.id })}
+              onDismiss={() => setInteraction({ kind: "idle" })}
+              onClose={() => setInteraction({ kind: "idle", focusActionsFor: layer.id })}
+              onLock={() => onAction({ type: "layer/lock", id: layer.id, locked: !layer.locked })}
+            />
+          </LayerRow>
         ))}
         <li className="flex min-h-16 items-center gap-3 rounded-xl border border-transparent pr-4 pl-2.5 stacked:min-h-14">
           <span
@@ -53,7 +77,8 @@ export function LayersPanel({ rows, activeName, onAdd, onSelect, onToggle }: Lay
         </li>
       </ol>
       <output className="sr-only">
-        {activeName ? `${activeName} selected` : "Selected layer is hidden"}
+        {selected &&
+          [`${selected.name} selected`, layerStatus(selected)].filter(Boolean).join(". ")}
       </output>
     </aside>
   );

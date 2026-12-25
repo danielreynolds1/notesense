@@ -2,7 +2,7 @@
 
 The editor opens one blank, unbounded page. **The session lives in memory. Reloading or closing the tab clears it.** No account or note service is required.
 
-This first change covers navigation and layers. Ink, text entry and saving are future work. The application starts without sample content.
+The editor supports navigation and layer management. Ink, text entry and saving are future work. The application starts without sample content.
 
 ## Development
 
@@ -38,7 +38,13 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 | Select a layer by name                           | Change the selection without reordering or showing it                                         |
 | Toggle the eye button                            | Hide or show the layer without losing its contents                                            |
 
-The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. The Layers panel lists the frontmost layer first. A hidden selection stays selected and has no edit target. The white background is permanent and read-only.
+The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. The Layers panel lists the frontmost layer first. The white background is permanent and read-only.
+
+## Managing layers
+
+Open the **…** menu on a note layer to act on that row without changing the selection. Use Enter or Space to open it, the arrow keys to navigate and Escape to dismiss.
+
+**Lock** protects the contents of a layer. **Unlock** removes that protection. Visible locked layers still appear in Fit. You can select, hide or show a locked layer, and unlocking a hidden layer leaves it hidden. A hidden or locked selection has no edit target. The editor never redirects edits to another layer.
 
 ## Verification
 

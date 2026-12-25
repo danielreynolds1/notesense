@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const variants = {
   icon: "size-9 enabled:hover:bg-control-hover",
@@ -7,7 +7,10 @@ const variants = {
     "h-9 bg-accent px-3 text-white shadow-sm enabled:hover:bg-accent-hover enabled:active:bg-accent-active",
 };
 
-type ActionButtonProps = {
+type ActionButtonProps = Pick<
+  ComponentProps<"button">,
+  "aria-haspopup" | "aria-expanded" | "onKeyDown"
+> & {
   variant: keyof typeof variants;
   label?: string;
   disabled?: boolean;
@@ -15,14 +18,13 @@ type ActionButtonProps = {
   children: ReactNode;
 };
 
-export function ActionButton({ variant, label, disabled, onClick, children }: ActionButtonProps) {
+export function ActionButton({ variant, label, children, ...props }: ActionButtonProps) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      disabled={disabled}
-      onClick={onClick}
+      {...props}
       className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:text-disabled ${variants[variant]}`}
     >
       {children}

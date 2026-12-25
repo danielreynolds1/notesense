@@ -40,6 +40,7 @@ const scatter = initialiseEditor({
       id: "notes",
       name: "Notes",
       visible: true,
+      locked: false,
       items: [
         { id: "a", bounds: { left: -300, top: -100, right: -270, bottom: -70 } },
         { id: "b", bounds: { left: 90, top: 190, right: 100, bottom: 200 } },
@@ -49,9 +50,22 @@ const scatter = initialiseEditor({
       id: "hidden",
       name: "Hidden",
       visible: false,
+      locked: false,
       items: [{ id: "outlier", bounds: { left: 5000, top: 5000, right: 5001, bottom: 5001 } }],
     },
   ],
+});
+
+test("locking a visible layer preserves the view and selection and keeps its bounds in Fit", () => {
+  const state = reduceEditor(scatter, measured);
+  const action: EditorAction = { type: "layer/lock", id: "notes", locked: true };
+  const locked = reduceEditor(state, action);
+  expect(locked.view).toBe(state.view);
+  expect(locked.selectedLayerId).toBe("hidden");
+  expect(locked.page.layers[0]?.locked).toBe(true);
+  expect(reduceEditor(locked, action)).toBe(locked);
+  expect(reduceEditor(locked, { ...action, id: "missing" })).toBe(locked);
+  expect(reduceEditor(locked, { type: "view/fit" }).view.centre).toEqual({ x: -100, y: 50 });
 });
 
 test("navigation affects only the view, including when the selected layer is hidden", () => {

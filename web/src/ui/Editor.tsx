@@ -1,6 +1,6 @@
 import { useReducer } from "react";
 import { initialiseEditor, reduceEditor } from "../editor/reducer";
-import { editTarget, layerRows, navigationReadout, projectedItems } from "../editor/selectors";
+import { layerRows, navigationReadout, projectedItems } from "../editor/selectors";
 import type { Page } from "../model/page";
 import { Icon } from "./Icon";
 import { LayersPanel } from "./layers/LayersPanel";
@@ -41,10 +41,8 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
       </PageViewport>
       <LayersPanel
         rows={layerRows(state)}
-        activeName={editTarget(state)?.name}
         onAdd={() => dispatch({ type: "layer/add", id: newId() })}
-        onSelect={(id) => dispatch({ type: "layer/select", id })}
-        onToggle={(id) => dispatch({ type: "layer/toggle", id })}
+        onAction={dispatch}
       />
       <NavigationBar
         readout={navigationReadout(state.view)}

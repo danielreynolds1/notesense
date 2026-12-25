@@ -1,0 +1,101 @@
+import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import type { LayerRowData } from "../../editor/selectors";
+import { ActionButton } from "../ActionButton";
+import { Icon } from "../Icon";
+
+type LayerActionsMenuProps = {
+  layer: LayerRowData;
+  open: boolean;
+  onOpen: () => void;
+  onDismiss: () => void;
+  onClose: () => void;
+  onLock: () => void;
+};
+
+function navigateMenu(event: KeyboardEvent<HTMLDivElement>) {
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:enabled'),
+  );
+  const index = items.findIndex((item) => item === event.target);
+  const last = items.length - 1;
+  const next: Record<string, number> = {
+    ArrowUp: index > 0 ? index - 1 : last,
+    ArrowDown: index < last ? index + 1 : 0,
+    Home: 0,
+    End: last,
+  };
+  const target = next[event.key];
+  if (target === undefined) return;
+  event.preventDefault();
+  items[target]?.focus();
+}
+
+export function LayerActionsMenu({
+  layer,
+  open,
+  onOpen,
+  onDismiss,
+  onClose,
+  onLock,
+}: LayerActionsMenuProps) {
+  const menu = useRef<HTMLDivElement>(null);
+  const label = `Actions for ${layer.name}`;
+
+  useLayoutEffect(() => {
+    if (open) menu.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
+  }, [open]);
+
+  return (
+    <div
+      className={open ? "[anchor-name:--layer-actions]" : undefined}
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget)) onDismiss();
+      }}
+    >
+      <ActionButton
+        variant="icon"
+        label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={open ? onClose : onOpen}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            onOpen();
+          }
+        }}
+      >
+        <Icon name="more" />
+      </ActionButton>
+      {open && (
+        <div
+          ref={menu}
+          role="menu"
+          tabIndex={-1}
+          aria-label={label}
+          className="fixed top-3 right-3 z-10 my-1 max-h-[45dvh] w-44 overflow-y-auto rounded-xl border border-line bg-white p-1 text-ink shadow-lg [position-anchor:--layer-actions] [position-try-fallbacks:flip-block] supports-[position-anchor:--layer-actions]:top-[anchor(bottom)] supports-[position-anchor:--layer-actions]:right-[anchor(right)]"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              onClose();
+            } else navigateMenu(event);
+          }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium focus-visible:bg-selection focus-visible:text-selection-ink focus-visible:outline-hidden enabled:hover:bg-row-hover disabled:cursor-default disabled:text-disabled"
+            onClick={() => {
+              onLock();
+              onClose();
+            }}
+          >
+            <Icon name={layer.locked ? "unlock" : "lock"} className="size-4" />
+            {layer.locked ? "Unlock" : "Lock"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

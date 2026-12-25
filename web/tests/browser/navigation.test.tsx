@@ -273,6 +273,7 @@ test("fit finds off-screen marks on both sides of the origin and ignores hidden 
         id: "outlier",
         name: "Far away",
         visible: false,
+        locked: false,
         items: [{ id: "outlier", bounds: { left: -10000, top: 0, right: -9990, bottom: 10 } }],
       },
     ],

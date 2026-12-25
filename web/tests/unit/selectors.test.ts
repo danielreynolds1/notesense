@@ -14,11 +14,26 @@ const state = initialiseEditor(page);
 
 test("the panel is front to back and leaves paint order intact", () => {
   expect(layerRows(state)).toEqual([
-    { id: "upper", name: "Layer 2", selected: true, visible: true },
-    { id: "lower", name: "Layer 1", selected: false, visible: true },
+    { id: "upper", name: "Layer 2", selected: true, visible: true, locked: false },
+    { id: "lower", name: "Layer 1", selected: false, visible: true, locked: false },
   ]);
   expect(page.layers.map((layer) => layer.id)).toEqual(["lower", "upper"]);
   expect(editTarget(state)).toBe(page.layers[1]);
+});
+
+test("a lock blocks edits without changing selection or redirecting edits", () => {
+  const locked = reduceEditor(state, { type: "layer/lock", id: "upper", locked: true });
+  const hidden = reduceEditor(locked, { type: "layer/toggle", id: "upper" });
+  const unlocked = reduceEditor(hidden, { type: "layer/lock", id: "upper", locked: false });
+  for (const step of [locked, hidden, unlocked]) {
+    expect(editTarget(step)).toBeUndefined();
+    expect(step.selectedLayerId).toBe("upper");
+    expect(step.view).toBe(state.view);
+  }
+  expect(layerRows(hidden)[0]).toMatchObject({ selected: true, visible: false, locked: true });
+  expect(editTarget(reduceEditor(unlocked, { type: "layer/toggle", id: "upper" }))?.id).toBe(
+    "upper",
+  );
 });
 
 test("a hidden selection has no fallback target", () => {
@@ -50,6 +65,8 @@ test("projection retains partial marks, clips off-screen marks and skips hidden 
   const view = { ...scene.view, size: { width: 100, height: 60 }, zoom: 2 };
   const visible = { ...scene, view };
   const items = projectedItems(visible);
+  const locked = reduceEditor(visible, { type: "layer/lock", id: "upper", locked: true });
+  expect(projectedItems(locked).map(({ layerId }) => layerId)).toEqual(["lower", "upper"]);
   expect(items.map(({ layerId }) => layerId)).toEqual(["lower", "upper"]);
   expect(items[0]).toMatchObject({
     position: { x: -2, y: 34 },

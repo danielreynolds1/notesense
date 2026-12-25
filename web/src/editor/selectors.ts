@@ -7,20 +7,24 @@ export type LayerRowData = Readonly<{
   id: string;
   name: string;
   visible: boolean;
+  locked: boolean;
   selected: boolean;
 }>;
 
 export function layerRows({ page, selectedLayerId }: EditorState): readonly LayerRowData[] {
-  return page.layers.toReversed().map(({ id, name, visible }) => ({
+  return page.layers.toReversed().map(({ id, name, visible, locked }) => ({
     id,
     name,
     visible,
+    locked,
     selected: id === selectedLayerId,
   }));
 }
 
 export function editTarget({ page, selectedLayerId }: EditorState): NoteLayer | undefined {
-  return page.layers.find((layer) => layer.id === selectedLayerId && layer.visible);
+  return page.layers.find(
+    (layer) => layer.id === selectedLayerId && layer.visible && !layer.locked,
+  );
 }
 
 export function navigationReadout(view: Viewport) {

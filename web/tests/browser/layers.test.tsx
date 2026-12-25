@@ -1,14 +1,14 @@
 import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { createPage } from "../../src/model/page";
+import { appendLayer, createPage, setLayerLocked } from "../../src/model/page";
 import { Editor } from "../../src/ui/Editor";
 import { newId } from "../../src/ui/newId";
 
 import { renderMarks } from "./fixtures/marks";
 
-async function openLayers() {
-  const editor = await render(<Editor initialPage={createPage(newId(), newId())} />);
+async function openLayers(initialPage = createPage(newId(), newId())) {
+  const editor = await render(<Editor initialPage={initialPage} />);
   const panel = editor.getByRole("complementary", { name: "Layers" });
   const button = (name: string) => panel.getByRole("button", { name, exact: true });
   return { panel, button };
@@ -29,7 +29,7 @@ test("adding above a hidden layer preserves its position and visibility", async 
   await button("Add layer").click();
   await button("Hide Layer 2").click();
   await expect.element(button("Layer 2")).toHaveAttribute("aria-pressed", "true");
-  await expect.element(panel.getByRole("status")).toHaveTextContent("Selected layer is hidden");
+  await expect.element(panel.getByRole("status")).toHaveTextContent("Layer 2 selected. Hidden");
   await button("Add layer").click();
   await expect.element(button("Layer 3")).toHaveAttribute("aria-pressed", "true");
   await expect.element(button("Show Layer 2")).toBeVisible();
@@ -47,6 +47,23 @@ test("adding above a hidden layer preserves its position and visibility", async 
   expect(order()[0]).toBe("Layer 3");
 });
 
+test("the selected layer reports its name, visibility and lock independently", async () => {
+  const initial = appendLayer(createPage("page", "lower"), "upper");
+  const { panel, button } = await openLayers(setLayerLocked(initial, "lower", true));
+  const status = panel.getByRole("status");
+  const locked = button("Layer 1");
+  await expect.element(locked).toHaveAccessibleDescription("Locked");
+  await expect.element(status).toHaveTextContent("Layer 2 selected");
+  await locked.click();
+  await expect.element(status).toHaveTextContent("Layer 1 selected. Locked");
+  await button("Hide Layer 1").click();
+  await expect.element(locked).toHaveAttribute("aria-pressed", "true");
+  await expect.element(locked).toHaveAccessibleDescription("Hidden, Locked");
+  await expect.element(status).toHaveTextContent("Layer 1 selected. Hidden, Locked");
+  await button("Show Layer 1").click();
+  await expect.element(locked).toHaveAccessibleDescription("Locked");
+});
+
 test("keyboard focus separates choosing a layer from showing and hiding it", async () => {
   const { panel, button } = await openLayers();
   await button("Add layer").click();
@@ -58,8 +75,12 @@ test("keyboard focus separates choosing a layer from showing and hiding it", asy
   await expect.element(button("Show Layer 2")).toHaveFocus();
   await expect.element(button("Layer 2")).toHaveAttribute("aria-pressed", "true");
   await userEvent.tab();
+  await expect.element(button("Actions for Layer 2")).toHaveFocus();
+  await userEvent.tab();
   await userEvent.keyboard("{Enter}");
   await expect.element(button("Layer 1")).toHaveAttribute("aria-pressed", "true");
+  await userEvent.tab({ shift: true });
+  await expect.element(button("Actions for Layer 2")).toHaveFocus();
   await userEvent.tab({ shift: true });
   await userEvent.keyboard("{Enter}");
   await expect.element(button("Hide Layer 2")).toBeVisible();
