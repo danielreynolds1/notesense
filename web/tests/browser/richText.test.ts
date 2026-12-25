@@ -65,6 +65,24 @@ test("paste preserves editable supported blocks and runs while stripping markup,
   expect(reopened.finish()).toBe(box);
 });
 
+test("pasted div paragraphs retain alignment and concrete colours without flattening a wrapper", () => {
+  const editor = edit();
+  editor.view.pasteHTML(
+    '<div><div style="text-align:right"><span style="color:red">Red</span></div>' +
+      '<div align="center"><span style="color:rebeccapurple">Purple</span></div>' +
+      '<p style="color:currentColor">Default</p><ul><li>List</li></ul></div>',
+  );
+  const { dom } = editor.view;
+  const paragraphs = Array.from(dom.querySelectorAll<HTMLParagraphElement>(":scope > p"));
+  expect(paragraphs.map((p) => p.textContent)).toEqual(["Red", "Purple", "Default"]);
+  expect(paragraphs.map((p) => p.style.textAlign)).toEqual(["right", "center", "left"]);
+  expect(dom.querySelector("ul > li")?.textContent).toBe("List");
+  const saved = JSON.stringify(editor.finish()?.doc);
+  expect(saved).toContain("#ff0000");
+  expect(saved).toContain("#663399");
+  expect(saved.match(/"type":"colour"/g)).toHaveLength(2);
+});
+
 test("plain paste keeps consecutive and trailing breaks in the destination's style", () => {
   const editor = edit();
   editor.run(bold);

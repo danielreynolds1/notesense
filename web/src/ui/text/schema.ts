@@ -45,7 +45,14 @@ export const textSchema = new Schema({
       content: "inline*",
       group: "block",
       attrs: { align },
-      parseDOM: [{ tag: "p", getAttrs: blockAttrs }],
+      parseDOM: [
+        { tag: "p", getAttrs: blockAttrs },
+        {
+          tag: "div",
+          getAttrs: (element) =>
+            element.querySelector("p,div,h1,h2,h3,h4,h5,h6,ul,ol") ? false : blockAttrs(element),
+        },
+      ],
       toDOM: ({ attrs }) => ["p", { style: "text-align: " + attrs.align }, 0],
     },
     heading: {

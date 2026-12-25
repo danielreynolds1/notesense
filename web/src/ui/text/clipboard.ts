@@ -43,11 +43,21 @@ export function cleanClipboard(html: string) {
     RETURN_DOM_FRAGMENT: true,
   });
   if (!content) return "";
+  let colours: CanvasRenderingContext2D | null = null;
   for (const element of content.querySelectorAll<HTMLElement>("[style]")) {
     const values = allowedStyles.map((key) => [key, element.style.getPropertyValue(key)] as const);
     element.removeAttribute("style");
     for (const [key, value] of values) {
-      if (value && !/url\(|var\(/i.test(value)) element.style.setProperty(key, value);
+      if (!value || /url\(|var\(/i.test(value)) continue;
+      if (key === "color" && /^[a-z]+$/i.test(value)) {
+        // Resolve CSS names to opaque sRGB without mounting clipboard nodes.
+        if (value.toLowerCase() === "currentcolor") continue;
+        colours ??= document.createElement("canvas").getContext("2d");
+        if (!colours) continue;
+        colours.fillStyle = "transparent";
+        colours.fillStyle = value;
+        if (colours.fillStyle.startsWith("#")) element.style.color = colours.fillStyle;
+      } else element.style.setProperty(key, value);
     }
   }
   const container = document.createElement("div");
