@@ -16,6 +16,15 @@ npm run dev
 
 Open the local URL printed by Vite. Stop the server with Ctrl+C.
 
+## Styling
+
+Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](src/styles.css) loads Tailwind, defines the NoteSense colour palette and checkerboard, and names the responsive variants. Both the app and the Chromium test project load this entry through the same Vite configuration.
+
+- Use the default spacing, type, weight and radius scales. Use theme colours such as `bg-accent`, `text-muted` and `border-line` for shared roles.
+- Use `compact-nav` at 740px, `stacked` at 680px, `icon-nav` at 520px and `compact-header` at 375px. Each variant includes its boundary and all narrower widths.
+- Keep class names complete so Tailwind can detect them at build time. Share repeated treatments in React. Oxfmt sorts classes against the shared stylesheet with `npm run format`. Use `npm run format:check` to check the order without rewriting files.
+- Only [LayerStack](src/ui/viewport/LayerStack.tsx) uses inline styles in the app. React sets `left`, `top`, `width` and `height` directly from the projection so notes retain fractional CSS pixels at any zoom. Tailwind handles absolute positioning and all other presentation.
+
 ## Controls
 
 | Action                                           | Result                                                                                        |

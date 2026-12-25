@@ -17,18 +17,15 @@ const paths = {
 
 type IconProps = {
   name: keyof typeof paths;
-  size?: number;
+  className?: string;
 };
 
-export function Icon({ name, size = 18 }: IconProps) {
+export function Icon({ name, className = "size-5" }: IconProps) {
   return (
     <svg
       aria-hidden="true"
-      width={size}
-      height={size}
+      className={`shrink-0 fill-none stroke-current ${className}`}
       viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"

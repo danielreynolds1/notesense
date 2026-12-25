@@ -13,7 +13,8 @@ export function LayerStack({ items, renderItem }: LayerStackProps) {
   return items.map(({ layerId, item, position, size }) => (
     <div
       key={`${layerId}:${item.id}`}
-      style={{ position: "absolute", left: position.x, top: position.y, ...size }}
+      className="absolute"
+      style={{ left: position.x, top: position.y, width: size.width, height: size.height }}
     >
       {renderItem?.(item)}
     </div>

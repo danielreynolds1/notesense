@@ -18,7 +18,7 @@ export function PageViewport({ view, onInput, children }: PageViewportProps) {
       aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
       aria-label="Page canvas"
       aria-describedby="pan-help"
-      className="page-viewport"
+      className="relative min-h-0 min-w-0 cursor-grab touch-none overflow-clip bg-white select-none [grid-area:canvas] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:cursor-grabbing"
     >
       {children}
     </div>
