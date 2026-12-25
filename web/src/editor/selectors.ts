@@ -74,18 +74,32 @@ export function projectItem(view: Viewport, item: NoteItem): ProjectedItem {
   };
 }
 
+// Project replacements in the original item sequence, before culling. An item
+// that began outside the viewport can come into view during a group drag.
+export function projectLayer(
+  view: Viewport,
+  layer: NoteLayer,
+  pinned?: string,
+  replacements?: ReadonlyMap<string, NoteItem>,
+): ProjectedLayer {
+  const frame = visibleRectangle(view);
+  const items: ProjectedItem[] = [];
+  for (const original of layer.items) {
+    const item = replacements?.get(original.id) ?? original;
+    if (item.id === pinned || intersects(frame, item.bounds)) items.push(projectItem(view, item));
+  }
+  return { id: layer.id, items };
+}
+
 export function projectedLayers({
   page,
   view,
-}: Pick<EditorState, "page" | "view">): readonly ProjectedLayer[] {
+  text,
+}: Pick<EditorState, "page" | "view"> &
+  Partial<Pick<EditorState, "text">>): readonly ProjectedLayer[] {
   if (!hasArea(view.size)) return [];
-  const frame = visibleRectangle(view);
   // Keep empty layers in paint order so even the first preview has a place in the stack.
-  return visibleLayers(page).map((layer) => {
-    const items: ProjectedItem[] = [];
-    for (const item of layer.items) {
-      if (intersects(frame, item.bounds)) items.push(projectItem(view, item));
-    }
-    return { id: layer.id, items };
-  });
+  return visibleLayers(page).map((layer) =>
+    projectLayer(view, layer, text?.layerId === layer.id ? text.itemId : undefined),
+  );
 }

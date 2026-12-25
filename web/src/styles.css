@@ -1,4 +1,5 @@
 @import "tailwindcss" source("./");
+@import "./ui/text/text.css";
 
 @theme {
   --color-ink: #232333;
@@ -27,6 +28,55 @@
 @custom-variant stacked (@media (max-width: 680px));
 @custom-variant icon-nav (@media (max-width: 520px));
 @custom-variant compact-header (@media (max-width: 375px));
+
+.page-tools {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "modes options touch history";
+}
+
+/* Keep the active tool or format distinct from focus, even in forced colours. */
+.page-tools button[aria-pressed="true"] {
+  position: relative;
+}
+.page-tools button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 20px;
+  border-bottom: 2px solid;
+  border-radius: 100px;
+}
+
+@media (max-width: 1099px) {
+  .page-tools {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto minmax(40px, auto);
+    grid-template-areas: "modes modes touch" "options history history";
+  }
+}
+
+@media (max-width: 740px) {
+  .page-tools [aria-pressed][title] {
+    min-width: 40px;
+  }
+  .page-tools > div:first-child button {
+    flex-direction: column;
+    gap: 2px;
+    padding-inline: 4px;
+  }
+}
+
+@media (min-width: 521px) and (max-width: 740px) {
+  .page-tools > div:first-child button {
+    height: 48px;
+  }
+}
+
+@media (max-width: 520px) {
+  .page-tools select {
+    min-width: 0;
+  }
+}
 
 @utility cursor-eraser {
   cursor:

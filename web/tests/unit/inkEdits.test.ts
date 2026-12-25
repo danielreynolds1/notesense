@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { initialiseEditor, reduceEditor, type EditorAction } from "../../src/editor/reducer";
 import { currentBrush } from "../../src/editor/tools";
 import { appendLayer, createPage } from "../../src/model/page";
+import { highlight, label, line } from "../fixtures/mixed";
 
 const page = appendLayer(createPage("p", "notes"), "review");
 const initial = initialiseEditor(page);
@@ -31,9 +32,40 @@ test("only the original eligible layer, input tool and gesture can commit", () =
   expect(reduceEditor(next, release)).toBe(next);
   const changed = reduceEditor(next, { type: "tool/width", width: 4 });
   const done = reduceEditor(changed, { ...release, id: "b" });
-  expect(done.page.layers[1]?.items[0]?.brush).toBe(pen.tools.pen);
+  const stroke = done.page.layers[1]?.items[0];
+  expect(stroke?.kind === "stroke" && stroke.brush).toBe(pen.tools.pen);
   expect(done.activeEdit).toBeNull();
   expect(done.tools.pen.width).toBe(4);
+});
+
+test("drawing once and sweeping several strokes commit twice and preserve interleaved text", () => {
+  let state = initialiseEditor({
+    ...page,
+    layers: page.layers.map((layer) =>
+      layer.id === "review" ? { ...layer, items: [line, label, highlight] } : layer,
+    ),
+  });
+  const actions: EditorAction[] = [
+    { type: "tool/select", tool: "pen" },
+    press,
+    release,
+    release,
+    { type: "tool/select", tool: "eraser" },
+    { ...press, tool: "eraser", id: "sweep" },
+    { type: "ink/erase", id: "sweep", ids: new Set(["line", "label", "highlight", "line"]) },
+  ];
+  const changes = [];
+  for (const action of actions) {
+    const next = reduceEditor(state, action);
+    if (next.page !== state.page) changes.push(next.page.layers[1]?.items);
+    state = next;
+  }
+  expect(changes.map((items) => items?.map((item) => item.id))).toEqual([
+    ["line", "label", "highlight", "a"],
+    ["label", "a"],
+  ]);
+  expect(changes[1]?.[0]).toBe(label);
+  expect(changes[1]?.[1]).toBe(changes[0]?.[3]);
 });
 
 test("two strokes and one sweep give three replayable page updates with intact prior arrays", () => {

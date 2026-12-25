@@ -1,0 +1,70 @@
+/* Lay out at page scale for both ProseMirror and static content. */
+.note-text {
+  display: flow-root;
+  min-width: min-content;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--color-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+.note-text :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+}
+
+.note-text h1 {
+  font-size: 1.75em;
+}
+.note-text h2 {
+  font-size: 1.5em;
+}
+.note-text h3 {
+  font-size: 1.25em;
+}
+.note-text :is(h4, h5, h6) {
+  font-size: 1.125em;
+}
+.note-text :is(p, h1, h2, h3, h4, h5, h6, ol, ul) {
+  margin: 0;
+}
+.note-text :is(ol, ul) {
+  padding-inline-start: 1.5em;
+}
+.note-text ol {
+  list-style: decimal;
+}
+.note-text ul {
+  list-style: disc;
+}
+.note-text strong {
+  font-weight: 700;
+}
+.note-text em {
+  font-style: italic;
+}
+.note-text u {
+  text-decoration: underline;
+}
+
+.note-text.ProseMirror {
+  position: relative;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  caret-color: var(--color-accent);
+}
+
+.note-text .ProseMirror-separator {
+  display: inline !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Marks above the editing box still paint over it without taking its caret. */
+[role="application"]:has([data-text-editor]) > :has(> [data-text-id]),
+[role="application"]:has([data-text-editor]) [data-stroke-id] {
+  pointer-events: none;
+}

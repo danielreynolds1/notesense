@@ -24,7 +24,21 @@ import {
   type Viewport,
   type ZoomDirection,
 } from "../model/viewport";
+import {
+  recordEdit,
+  replayHistory,
+  selectionAfterRemoval,
+  type HistoryAction,
+  type PageHistory,
+} from "./history";
 import { editTarget } from "./selectors";
+import {
+  selectionTransition,
+  type Selection,
+  type SelectionAction,
+  type SelectionGesture,
+} from "./selection";
+import { textTransition, type TextSession, type TextAction } from "./text";
 import {
   changeTools,
   currentBrush,
@@ -34,12 +48,15 @@ import {
   type Tools,
 } from "./tools";
 
-type ActiveEdit = Readonly<{
-  id: string;
-  layerId: string;
-  touch: boolean;
-  brush: Brush | null; // The eraser has no brush.
-}>;
+type ActiveEdit =
+  | SelectionGesture
+  | Readonly<{
+      kind: "ink";
+      id: string;
+      layerId: string;
+      touch: boolean;
+      brush: Brush | null; // The eraser has no brush.
+    }>;
 
 export type EditorState = Readonly<{
   page: Page;
@@ -47,7 +64,10 @@ export type EditorState = Readonly<{
   view: Viewport;
   fitPending: boolean;
   tools: Tools;
+  history: PageHistory;
   activeEdit: ActiveEdit | null;
+  text: TextSession | null;
+  selection: Selection | null;
 }>;
 
 export type LayerAction =
@@ -66,6 +86,9 @@ export type InkAction =
 
 export type EditorAction =
   | LayerAction
+  | HistoryAction
+  | TextAction
+  | SelectionAction
   | ToolAction
   | InkAction
   | { type: "layer/add"; id: string }
@@ -84,7 +107,10 @@ export function initialiseEditor(page: Page): EditorState {
     view: createViewport(),
     fitPending: false,
     tools: initialTools,
+    history: { undo: [], redo: [] },
     activeEdit: null,
+    text: null,
+    selection: null,
   };
 }
 
@@ -108,20 +134,39 @@ function fitVisible(state: EditorState, view: Viewport): EditorState {
 }
 
 export function reduceEditor(state: EditorState, action: EditorAction): EditorState {
-  const next = transition(state, action);
+  let next = recordEdit(state, transition(state, action), action);
+  const targetId = editTarget(next)?.id;
   // Check after every action, even if a second action restores the target before release.
-  if (
-    next.activeEdit &&
-    (next.view !== state.view || editTarget(next)?.id !== next.activeEdit.layerId)
-  ) {
-    return { ...next, activeEdit: null };
+  if (next.activeEdit && (next.view !== state.view || targetId !== next.activeEdit.layerId)) {
+    next = { ...next, activeEdit: null };
   }
+  if (next.text && (targetId !== next.text.layerId || next.tools.selected !== state.tools.selected))
+    next = { ...next, text: null };
+  if (
+    next.selection &&
+    (next.selection.layerId !== targetId ||
+      (next.tools.selected !== state.tools.selected && next.tools.selected !== "select"))
+  )
+    next = { ...next, selection: null };
   return next;
 }
 
 function transition(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
+    case "selection/start":
+    case "selection/set":
+    case "selection/cancel":
+    case "selection/move":
+    case "selection/resize":
+    case "selection/delete":
+      return selectionTransition(state, action);
+    case "text/start":
+    case "text/finish":
+      return textTransition(state, action);
+    case "history/replay":
+      return replayHistory(state, action);
     case "tool/select":
+    case "tool/shape":
     case "tool/touch":
     case "tool/colour":
     case "tool/width": {
@@ -129,6 +174,7 @@ function transition(state: EditorState, action: EditorAction): EditorState {
       if (tools === state.tools) return state;
       const cancel =
         tools.selected !== state.tools.selected ||
+        tools.shape !== state.tools.shape ||
         (state.activeEdit?.touch && !tools.drawWithTouch);
       return { ...state, tools, activeEdit: cancel ? null : state.activeEdit };
     }
@@ -136,19 +182,23 @@ function transition(state: EditorState, action: EditorAction): EditorState {
       const { id, layerId, tool, touch } = action;
       if (
         state.activeEdit ||
-        tool === "pan" ||
+        state.text ||
+        (tool !== "pen" && tool !== "highlighter" && tool !== "eraser") ||
         tool !== state.tools.selected ||
         (touch && !state.tools.drawWithTouch) ||
         editTarget(state)?.id !== layerId
       )
         return state;
-      return { ...state, activeEdit: { id, layerId, touch, brush: currentBrush(state.tools) } };
+      return {
+        ...state,
+        activeEdit: { kind: "ink", id, layerId, touch, brush: currentBrush(state.tools) },
+      };
     }
     case "ink/draw":
     case "ink/erase":
     case "ink/cancel": {
       const active = state.activeEdit;
-      if (!active || active.id !== action.id) return state;
+      if (active?.kind !== "ink" || active.id !== action.id) return state;
       let page = state.page;
       if (editTarget(state)?.id === active.layerId) {
         if (action.type === "ink/draw" && active.brush) {
@@ -174,15 +224,12 @@ function transition(state: EditorState, action: EditorAction): EditorState {
       return withPage(state, renameLayer(state.page, action.id, action.name));
     case "layer/move":
       return withPage(state, moveLayer(state.page, action.id, action.placement));
-    case "layer/deleteConfirmed": {
-      const page = removeLayer(state.page, action.id);
-      if (page === state.page || action.id !== state.selectedLayerId) return withPage(state, page);
-      // In paint order the row just below the selection is its predecessor.
-      const { layers } = state.page;
-      const index = layers.findIndex((layer) => layer.id === action.id);
-      const next = layers[index - 1] ?? layers[index + 1];
-      return next ? withPage(state, page, next.id) : state;
-    }
+    case "layer/deleteConfirmed":
+      return withPage(
+        state,
+        removeLayer(state.page, action.id),
+        selectionAfterRemoval(state, action.id),
+      );
     case "view/pan":
       return withView(state, pan(state.view, action.displacement, action.start));
     case "view/zoom":

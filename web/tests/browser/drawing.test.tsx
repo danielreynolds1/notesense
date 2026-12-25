@@ -40,7 +40,7 @@ test("a fast stylus stroke keeps coalesced samples, corners and the release at t
     <Editor
       initialPage={createPage("p", "layer")}
       renderItem={(item) => {
-        strokes.set(item.id, item);
+        if (item.kind === "stroke") strokes.set(item.id, item);
         return null;
       }}
     />,
@@ -152,7 +152,7 @@ test("one preview per frame retains every sample and the brush chosen at press",
     <Editor
       initialPage={createPage("p", "layer")}
       renderItem={(item) => {
-        renders.push(item);
+        if (item.kind === "stroke") renders.push(item);
         return null;
       }}
     />,

@@ -8,26 +8,37 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import type { EditorAction, EditorState, InkAction } from "../../editor/reducer";
+import { selectedItems, type SelectionAction } from "../../editor/selection";
 import { eraserPath } from "../../model/eraser";
 import type { Point, Size } from "../../model/geometry";
 import { strokePath } from "../../model/ink";
 import type { NoteLayer } from "../../model/page";
+import { itemAt, selectionPath, type Enclosure } from "../../model/selection";
 import { unproject, type Viewport } from "../../model/viewport";
 import { newId } from "../newId";
+import { transformPath, type TransformEdit } from "./transformPath";
 
 type SurfacePointer = ReactPointerEvent<HTMLDivElement>;
 
-type InkDrag = { id: string; frame?: number } & (
+type ContentDrag = { id: string; frame?: number } & (
+  | { kind: "move" | "resize"; path: ReturnType<typeof transformPath> }
+  | { kind: "select"; path: ReturnType<typeof selectionPath> }
   | { kind: "draw"; path: ReturnType<typeof strokePath> }
   | { kind: "erase"; path: ReturnType<typeof eraserPath>; cursor: Point | null }
 );
-type Edit = Extract<InkAction, { type: "ink/draw" | "ink/erase" }>;
+type Edit =
+  | TransformEdit
+  | Extract<InkAction, { type: "ink/draw" | "ink/erase" }>
+  | (Extract<SelectionAction, { type: "selection/set" }> & { outline: Enclosure | null });
 type Preview = { edit: Edit; cursor: Point | null };
 
-function snapshot(active: InkDrag): Edit {
-  return active.kind === "draw"
-    ? { type: "ink/draw", id: active.id, points: active.path.points() }
-    : { type: "ink/erase", id: active.id, ids: active.path.ids() };
+function snapshot(active: ContentDrag): Edit {
+  if (active.kind === "select")
+    return { type: "selection/set", id: active.id, ...active.path.snapshot() };
+  if (active.kind === "draw")
+    return { type: "ink/draw", id: active.id, points: active.path.points() };
+  if (active.kind === "erase") return { type: "ink/erase", id: active.id, ids: active.path.ids() };
+  return active.path.snapshot(active.id);
 }
 
 type Drag = {
@@ -35,7 +46,7 @@ type Drag = {
   pointerId: number;
   origin: Point;
   start: Viewport;
-} & ({ kind: "pan" } | InkDrag);
+} & ({ kind: "pan" } | ContentDrag);
 
 function relativePoint(event: PointerEvent, origin: Point) {
   return { x: event.clientX - origin.x, y: event.clientY - origin.y };
@@ -56,13 +67,24 @@ const arrowDisplacements = new Map<string, Point>([
 ]);
 
 export type ViewportInput = Pick<EditorState, "view" | "tools" | "activeEdit"> & {
+  selection?: EditorState["selection"];
   target: NoteLayer | undefined;
   onInput: (
-    action: InkAction | Extract<EditorAction, { type: "view/resize" | "view/pan" | "view/zoom" }>,
+    action:
+      | InkAction
+      | SelectionAction
+      | Extract<EditorAction, { type: "text/start" | "view/resize" | "view/pan" | "view/zoom" }>,
   ) => void;
 };
 
-export function useViewportInput({ view, tools, target, activeEdit, onInput }: ViewportInput) {
+export function useViewportInput({
+  view,
+  tools,
+  target,
+  activeEdit,
+  selection = null,
+  onInput,
+}: ViewportInput) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -94,7 +116,17 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
       release(active);
       if (active.kind === "pan") return;
       setPreview(null);
-      onInput(commit ? snapshot(active) : { type: "ink/cancel", id: active.id });
+      onInput(
+        commit
+          ? snapshot(active)
+          : {
+              type:
+                active.kind === "draw" || active.kind === "erase"
+                  ? "ink/cancel"
+                  : "selection/cancel",
+              id: active.id,
+            },
+      );
     },
     [onInput],
   );
@@ -152,7 +184,7 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
     return () => surface.removeEventListener("wheel", wheel);
   }, [onInput]);
 
-  function schedulePreview(active: InkDrag) {
+  function schedulePreview(active: ContentDrag) {
     if (active.frame !== undefined) return;
     active.frame = requestAnimationFrame(() => {
       delete active.frame;
@@ -166,6 +198,7 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
   }
 
   function startDrag(event: SurfacePointer) {
+    if (event.target instanceof Element && event.target.closest("[data-text-editor]")) return;
     const { currentTarget: surface, pointerId, pointerType } = event;
     // A pen and a finger can both be primary. An ignored finger must not steal focus.
     const touch = pointerType === "touch";
@@ -174,10 +207,57 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
     const middle = pointerType === "mouse" && event.button === 1;
     if (!middle && event.button !== 0) return;
     const temporaryPan = middle || (pointerType === "mouse" && spaceHeld.current);
+    const handle =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>("[data-transform]")?.dataset.transform
+        : undefined;
     if (temporaryPan) event.preventDefault();
     const base = { surface, pointerId, start: view };
     if (temporaryPan || tools.selected === "pan") {
       drag.current = { ...base, kind: "pan", origin: { x: event.clientX, y: event.clientY } };
+    } else if (tools.selected === "select" || handle) {
+      if (!target) return;
+      event.preventDefault();
+      const origin = surface.getBoundingClientRect();
+      const local = relativePoint(event.nativeEvent, origin);
+      const point = unproject(view, local);
+      const id = newId();
+      const hit = handle ? undefined : itemAt(target, point);
+      if (handle === "resize") {
+        const [box] = selectedItems(target, selection);
+        if (box?.kind !== "text" || selection?.ids.size !== 1) return;
+        drag.current = {
+          ...base,
+          kind: "resize",
+          origin,
+          id,
+          path: transformPath(local, view.zoom, box),
+        };
+      } else if (handle === "move" || (hit && selection?.ids.has(hit.id))) {
+        drag.current = {
+          ...base,
+          kind: "move",
+          origin,
+          id,
+          path: transformPath(local, view.zoom, null, hit?.id),
+        };
+      } else {
+        drag.current = {
+          ...base,
+          kind: "select",
+          origin,
+          id,
+          path: selectionPath(target, point, tools.shape, hit),
+        };
+      }
+      onInput({ type: "selection/start", operation: drag.current.kind, id, layerId: target.id });
+      schedulePreview(drag.current);
+    } else if (tools.selected === "text") {
+      if (!target) return;
+      event.preventDefault();
+      const at = unproject(view, relativePoint(event.nativeEvent, surface.getBoundingClientRect()));
+      onInput({ type: "text/start", id: newId(), layerId: target.id, at });
+      return;
     } else {
       if (!target || (touch && !tools.drawWithTouch)) return;
       if (!touch && pointerType !== "mouse" && pointerType !== "pen") return;
@@ -192,7 +272,11 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
               kind: "erase",
               origin,
               id,
-              path: eraserPath(target.items, point, view.zoom),
+              path: eraserPath(
+                target.items.filter((item) => item.kind === "stroke"),
+                point,
+                view.zoom,
+              ),
               cursor: pointerType === "mouse" ? null : local,
             }
           : { ...base, kind: "draw", origin, id, path: strokePath(point, view.zoom) };
@@ -215,7 +299,9 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
     const samples = event.type === "pointermove" && event.nativeEvent.getCoalescedEvents?.();
     for (const sample of samples && samples.length ? samples : [event.nativeEvent]) {
       const local = relativePoint(sample, origin);
-      active.path.add(unproject(start, local));
+      active.path.add(
+        active.kind === "move" || active.kind === "resize" ? local : unproject(start, local),
+      );
       if (active.kind === "erase" && active.cursor) active.cursor = local;
     }
     if (event.type === "pointermove") schedulePreview(active);
@@ -234,6 +320,19 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
       return;
     if (drag.current) {
       if (event.key === " " || arrowDisplacements.has(event.key)) event.preventDefault();
+      return;
+    }
+    if (event.key === "Delete" && selection && target) {
+      event.preventDefault();
+      onInput({ type: "selection/delete" });
+      return;
+    }
+    if (event.key === "Enter" && target && selection?.ids.size === 1) {
+      const [item] = selectedItems(target, selection);
+      if (item?.kind === "text") {
+        event.preventDefault();
+        onInput({ type: "text/start", id: newId(), layerId: target.id, itemId: item.id });
+      }
       return;
     }
     if (event.key === " ") {

@@ -28,11 +28,17 @@ test("the keyboard selects tools independently of focus, with separate brush set
   await userEvent.tab();
   await expect.element(button("Eraser")).toHaveFocus();
   await userEvent.tab();
+  await expect.element(button("Text")).toHaveFocus();
+  await userEvent.tab();
+  await expect.element(button("Select")).toHaveFocus();
+  await userEvent.tab();
   await expect.element(setting("Pen colour")).toHaveFocus();
   await userEvent.keyboard("blu");
   await userEvent.tab();
   await expect.element(setting("Pen width")).toHaveFocus();
   await userEvent.keyboard("4");
+  await userEvent.tab({ shift: true });
+  await userEvent.tab({ shift: true });
   await userEvent.tab({ shift: true });
   await userEvent.tab({ shift: true });
   await userEvent.tab({ shift: true });
@@ -56,10 +62,12 @@ test("the keyboard selects tools independently of focus, with separate brush set
   await userEvent.tab();
   await userEvent.tab();
   await userEvent.tab();
+  await userEvent.tab();
+  await userEvent.tab();
   await userEvent.keyboard(" ");
   await expect.element(touch).toBeChecked();
   await expect.element(canvas).toHaveAccessibleDescription(/Highlighter.*touch is on/);
-  for (let i = 0; i < 5; i++) await userEvent.tab({ shift: true });
+  for (let i = 0; i < 7; i++) await userEvent.tab({ shift: true });
   await userEvent.keyboard("{Enter}");
   await expect.element(setting("Pen colour")).toHaveDisplayValue("Blue");
   await expect.element(setting("Pen width")).toHaveDisplayValue("4 units");
@@ -113,6 +121,33 @@ test("blocked tools explain both restrictions until the selected layer is editab
   await expect.poll(() => canvas.element().querySelector("circle")).not.toBeNull();
   await button("Hide Review").click();
   await expect.element(canvas).toBeEmptyDOMElement();
+});
+
+test("Select and the touch switch stay separate at toolbar and panel breakpoints", async () => {
+  const original = [window.innerWidth, window.innerHeight] as const;
+  try {
+    const editor = await render(<Editor initialPage={createPage("p", "layer")} />);
+    const button = (name: string) => editor.getByRole("button", { name, exact: true });
+    const touch = editor.getByRole("switch", { name: "Draw with touch" });
+    const canvas = editor.getByRole("application").element();
+    for (const width of [320, 520, 521, 680, 681, 740, 741, 1099, 1100]) {
+      await page.viewport(width, 700);
+      await expect.poll(() => window.innerWidth).toBe(width);
+      const box = (name: string) => button(name).element().getBoundingClientRect();
+      expect(box("Select").right).toBeLessThan(touch.element().getBoundingClientRect().left);
+      const height = canvas.clientHeight;
+      expect(height).toBeGreaterThan(200);
+      await button("Select").click();
+      await expect.element(button("Rectangle")).toHaveAttribute("aria-pressed", "true");
+      expect(canvas.clientHeight).toBe(height);
+      expect(box("Lasso").right).toBeLessThan(box("Undo").left);
+      expect(document.documentElement.scrollWidth).toBe(width);
+      await button("Pan").click();
+    }
+    await expect.element(touch).not.toBeChecked();
+  } finally {
+    await page.viewport(...original);
+  }
 });
 
 test("phone controls remain reachable with brush settings and a restricted layer", async () => {

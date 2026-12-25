@@ -1,0 +1,93 @@
+# page-history Specification
+
+## Purpose
+
+Let users correct mistakes in the order they made them across all layers of a page, without undoing navigation or losing current protections.
+
+## Requirements
+
+### Requirement: Follow one chronological page history
+Undo SHALL reverse the most recent committed page edit and Redo SHALL reapply the next undone edit across all layers in that page's session. A fresh committed edit after Undo SHALL clear the remaining Redo path. Navigation, tool settings, selection, visibility, locks, previews, cancelled or ineffective actions and replay itself SHALL neither create edits nor discard that path.
+
+#### Scenario: Walk back work on two layers
+- **WHEN** the user draws a diagram on Notes, creates an explanation on Answers, then draws an arrow on Notes and invokes Undo twice
+- **THEN** the first Undo removes the arrow and the second removes the explanation, leaving the diagram intact
+- **AND** two Redos restore the explanation then the arrow
+
+#### Scenario: Keep Redo until a real edit
+- **GIVEN** a move has been undone
+- **WHEN** the user pans, zooms, uses Fit and Reset, switches tools and layers, toggles visibility and lock, cancels a gesture and finishes an unchanged text session
+- **THEN** the same move remains available for Redo
+- **AND** committing a different edit on any layer discards that Redo path
+
+#### Scenario: Start clean
+- **WHEN** a fresh page session opens
+- **THEN** neither Undo nor Redo can replay an earlier session's work
+
+### Requirement: Record complete content actions
+Each completed stroke, nonempty eraser gesture, changed text session, selection move, box resize or selection deletion SHALL be one page history step, regardless of the number of items, input events or formatting changes involved. Replay SHALL restore the affected items' identities, layout, appearance, coordinates and order without moving unrelated items.
+
+#### Scenario: Draw, type, move and erase
+- **WHEN** the user draws a stroke, creates a formatted label, drags the label through several positions and erases the stroke
+- **THEN** successive Undos restore the stroke, return the label to its starting position, remove the label and remove the stroke
+- **AND** four Redos reproduce the exact final label and its moved position with the stroke gone
+
+#### Scenario: Recover a sweep around a label
+- **GIVEN** a label between two strokes in paint order
+- **WHEN** an eraser sweep removes both strokes and the user invokes Undo once
+- **THEN** both original strokes return in their original order around the unchanged label
+- **AND** a single Redo removes both strokes together
+
+#### Scenario: Separate a resize from a group move
+- **WHEN** the user narrows a box, then moves it with two strokes and invokes Undo once
+- **THEN** all three items return to their original positions and the box stays narrow
+- **AND** the next Undo restores its original width, height and wrapping
+
+### Requirement: Separate text corrections from page history
+While editing a box, Undo and Redo SHALL operate within that text session only, including when local history is exhausted. Finishing SHALL collapse the net change to a single page step. Reopening the box SHALL begin a separate session. A rename field or input method composing text SHALL retain its own editing shortcuts.
+
+#### Scenario: Correct a word without removing a sketch
+- **GIVEN** a stroke was drawn before opening a new box
+- **WHEN** the user types, formats text, undoes all local changes and invokes Undo again before finishing
+- **THEN** the stroke remains and page history is unchanged
+- **AND** redoing the local edits and pressing Escape leaves one new step that removes the complete box on page Undo
+
+#### Scenario: Restore an earlier version
+- **WHEN** the user reopens a formatted box, pastes a list, edits several words, changes alignment and finishes, then invokes page Undo
+- **THEN** the entire previous version returns in a single step without reopening the editor
+- **AND** Redo restores the complete edited version
+
+### Requirement: Respect the current content target during replay
+For content Undo and Redo, the editor SHALL automatically select a visible, unlocked target layer and apply the edit together. If the target is hidden or locked, it SHALL name the action, layer and each restriction and keep the step pending. It SHALL preserve the page, selection and history position on failure. Replay SHALL never change visibility, lift a lock, skip an entry or redirect work to another layer.
+
+#### Scenario: Follow an editable target
+- **GIVEN** the latest edit moved a box on Answers and Notes is selected
+- **WHEN** the user invokes Undo, selects Notes again and invokes Redo
+- **THEN** each command selects Answers and moves only its box in the requested direction
+- **AND** both commands preserve the view centre, zoom and layer order
+
+#### Scenario: Retry a blocked step
+- **GIVEN** the next content Undo or Redo targets Answers, now hidden and locked, with Notes selected
+- **WHEN** the user invokes the command
+- **THEN** the editor identifies both restrictions on Answers, keeps Notes selected and changes no content
+- **AND** showing Answers leaves the lock blocking the same step
+- **AND** after unlocking, an explicit retry selects Answers and applies the step exactly once
+
+### Requirement: Replay layer structure independently of protections
+Adding, confirming deletion of, renaming or reordering a layer SHALL each create one step. Undo and Redo SHALL preserve the identity, visibility and locks of surviving layers. Structural replay SHALL respect the same operation-specific permissions and selection rules as the Layers panel. A restored layer SHALL recover its identity, name, position, state and complete ordered contents from removal.
+
+#### Scenario: Undo an organisation change after locking
+- **WHEN** the user renames Draft to Answers, moves it up two places in one drag, hides and locks it, then invokes Undo twice
+- **THEN** the first step restores its stack position and the second restores Draft
+- **AND** it stays hidden and locked through both Undos and both Redos
+
+#### Scenario: Recover a deleted layer before its contents
+- **GIVEN** the user edits an explanation amongst strokes on Answers, hides Answers and confirms its deletion
+- **WHEN** the user invokes Undo
+- **THEN** Answers returns hidden at its previous position with all of its items, including distant notes
+- **AND** the next Undo waits until Answers is shown and the command retried, then reverses only the explanation edit
+
+#### Scenario: Preserve protection across layer creation replay
+- **WHEN** the user adds a layer, hides it, confirms Undo of the addition and invokes Redo
+- **THEN** the same layer returns selected with its last visibility and no extra layer or duplicate history step
+- **AND** other layers retain their contents and current settings

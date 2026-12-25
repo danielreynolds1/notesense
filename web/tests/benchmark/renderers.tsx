@@ -17,6 +17,7 @@ export function LayerStack(props: StackProps) {
 }
 
 function paint(context: CanvasRenderingContext2D, { item, position, size }: ProjectedItem) {
+  if (item.kind !== "stroke") throw new Error("This reference renderer only benchmarks ink");
   const { bounds, brush, points } = item;
   const zoom = size.width / (bounds.right - bounds.left);
   const x = position.x - bounds.left * zoom;

@@ -135,7 +135,7 @@ test.each(["pointercancel", "lostpointercapture"])("%s ends the active drag", as
 test("arrow keys move the centre in all directions only with canvas focus", async () => {
   const editor = await openEditor();
   const surface = editor.getByRole("application");
-  for (const name of ["Pan", "Pen", "Highlighter", "Eraser"]) {
+  for (const name of ["Pan", "Pen", "Highlighter", "Eraser", "Text", "Select"]) {
     await userEvent.tab();
     await expect.element(editor.getByRole("button", { name, exact: true })).toHaveFocus();
   }

@@ -13,6 +13,18 @@ export default defineConfig({
       },
       {
         extends: "./vite.config.ts",
+        optimizeDeps: {
+          include: [
+            "dompurify",
+            "prosemirror-commands",
+            "prosemirror-history",
+            "prosemirror-keymap",
+            "prosemirror-model",
+            "prosemirror-schema-list",
+            "prosemirror-state",
+            "prosemirror-view",
+          ],
+        },
         test: {
           name: "browser",
           setupFiles: ["./tests/browser/setup.ts"],

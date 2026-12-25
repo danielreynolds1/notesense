@@ -102,7 +102,7 @@ async function curve({ pointer }: Awaited<ReturnType<typeof mount>>) {
   let count = 0;
   probe.committed = ({ draft }) => {
     const stroke = draft?.stroke?.item;
-    if (!stroke) return;
+    if (stroke?.kind !== "stroke") return;
     count = stroke.points.length;
     const started = sent[(count - 1) / 10 - 1];
     if (started === undefined) throw new Error("Unexpected preview length " + count);
@@ -123,7 +123,12 @@ async function curve({ pointer }: Awaited<ReturnType<typeof mount>>) {
     () => pointer("pointerup", 301, 0),
     ({ draft, layers }) => {
       const stroke = layers.at(-1)?.items.at(-1)?.item;
-      return !draft && stroke?.points.length === 602 && stroke.points.at(-1)?.x === 301;
+      return (
+        !draft &&
+        stroke?.kind === "stroke" &&
+        stroke.points.length === 602 &&
+        stroke.points.at(-1)?.x === 301
+      );
     },
   );
   return { press, commits, intervals, release, points: count };

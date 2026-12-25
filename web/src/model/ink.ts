@@ -1,4 +1,9 @@
-import type { Bounds, Point } from "./geometry";
+import {
+  pointSegmentDistanceSquared,
+  segmentDistanceSquared,
+  type Bounds,
+  type Point,
+} from "./geometry";
 
 export type Brush = Readonly<{
   tool: "pen" | "highlighter";
@@ -16,6 +21,31 @@ export type Stroke = Readonly<{
   points: StrokePoints;
   bounds: Bounds;
 }>;
+
+// A round stroke is the set of points within half its width of the path.
+// Picking and erasing include tangents. Enclosure excludes only true cuts.
+export function pathWithin(
+  stroke: Stroke,
+  a: Point,
+  b: Point,
+  limitSquared: number,
+  inclusive = true,
+) {
+  const { points } = stroke;
+  if (points.length === 1) {
+    const distance = pointSegmentDistanceSquared(points[0], a, b);
+    return inclusive ? distance <= limitSquared : distance < limitSquared;
+  }
+  let previous = points[0];
+  for (let index = 1; index < points.length; index++) {
+    const point = points[index];
+    if (!point) continue;
+    const distance = segmentDistanceSquared(previous, point, a, b);
+    if (inclusive ? distance <= limitSquared : distance < limitSquared) return true;
+    previous = point;
+  }
+  return false;
+}
 
 export function createStroke(id: string, brush: Brush, points: StrokePoints): Stroke {
   const radius = brush.width / 2;

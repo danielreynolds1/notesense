@@ -1,12 +1,19 @@
 import { useMemo, useReducer } from "react";
 import { initialiseEditor, reduceEditor } from "../editor/reducer";
+import { selectedItems } from "../editor/selection";
 import { editTarget, layerRows, navigationReadout, projectedLayers } from "../editor/selectors";
 import type { Page } from "../model/page";
+import { HistoryControls } from "./HistoryControls";
 import { Icon } from "./Icon";
+import { DeleteLayerDialog } from "./layers/DeleteLayerDialog";
 import { LayersPanel } from "./layers/LayersPanel";
 import { NavigationBar } from "./NavigationBar";
 import { newId } from "./newId";
+import { SelectionControls } from "./SelectionControls";
+import { TextToolbar } from "./text/TextToolbar";
+import { useTextSession } from "./text/useTextSession";
 import { ToolBar } from "./ToolBar";
+import { usePageHistory } from "./usePageHistory";
 import type { RenderItem } from "./viewport/LayerStack";
 import { PageViewport } from "./viewport/PageViewport";
 
@@ -16,12 +23,16 @@ type EditorProps = {
 };
 
 export function Editor({ initialPage, renderItem }: EditorProps) {
-  const [state, dispatch] = useReducer(reduceEditor, initialPage, initialiseEditor);
-  const { page, view } = state;
+  const [state, send] = useReducer(reduceEditor, initialPage, initialiseEditor);
+  const { page, view, text } = state;
+  const editing = useTextSession(text, view, send);
+  const { dispatch } = editing;
+  const history = usePageHistory(state, dispatch, editing.local);
+  const layers = useMemo(() => projectedLayers({ page, view, text }), [page, view, text]);
   const target = editTarget(state);
-  const layers = useMemo(() => projectedLayers({ page, view }), [page, view]);
   return (
     <main
+      ref={history.root}
       className="grid h-dvh grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)_auto] bg-white text-sm text-ink antialiased [grid-template-areas:'header_header'_'tools_tools'_'canvas_layers'_'nav_nav'] stacked:grid-cols-1 stacked:grid-rows-[auto_auto_minmax(0,1fr)_auto_min(224px,36dvh)] stacked:[grid-template-areas:'header'_'tools'_'canvas'_'nav'_'layers']"
       aria-label="NoteSense editor"
     >
@@ -40,9 +51,26 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
           <Icon name="session" className="size-4 compact-header:hidden" /> Session only
         </span>
       </header>
-      <ToolBar tools={state.tools} onAction={dispatch} />
+      <ToolBar
+        tools={state.tools}
+        onAction={dispatch}
+        history={<HistoryControls {...history.controls} />}
+      >
+        {editing.controls ? (
+          <TextToolbar key={text?.id} {...editing.controls} />
+        ) : state.tools.selected === "select" || state.selection ? (
+          <SelectionControls
+            layerId={state.selectedLayerId}
+            tools={state.tools}
+            items={selectedItems(target, state.selection)}
+            onAction={dispatch}
+          />
+        ) : null}
+      </ToolBar>
       <PageViewport
         view={view}
+        editing={editing.surface}
+        selection={state.selection}
         layers={layers}
         renderItem={renderItem}
         tools={state.tools}
@@ -52,6 +80,7 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
       />
       <LayersPanel
         rows={layerRows(state)}
+        onDelete={history.requestDelete}
         editingBlocked={state.tools.selected !== "pan" && !target}
         onAdd={() => dispatch({ type: "layer/add", id: newId() })}
         onAction={dispatch}
@@ -63,6 +92,14 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
         onFit={() => dispatch({ type: "view/fit" })}
         onReset={() => dispatch({ type: "view/reset" })}
       />
+      {history.removal && (
+        <DeleteLayerDialog
+          name={history.removal.name}
+          recovery={history.removal.history?.direction === "undo" ? "Redo" : "Undo"}
+          onCancel={() => history.resolve(false)}
+          onConfirm={() => history.resolve(true)}
+        />
+      )}
     </main>
   );
 }

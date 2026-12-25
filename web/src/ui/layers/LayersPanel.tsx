@@ -4,7 +4,6 @@ import type { LayerRowData } from "../../editor/selectors";
 import { validateLayerName } from "../../model/layerNames";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
-import { DeleteLayerDialog } from "./DeleteLayerDialog";
 import { LayerActionsMenu, type LayerCommand } from "./LayerActionsMenu";
 import { LayerNameEditor } from "./LayerNameEditor";
 import { LayerRow, layerStatus } from "./LayerRow";
@@ -12,8 +11,7 @@ import { useLayerDrag, type DragPreview } from "./useLayerDrag";
 
 type Interaction =
   | DragPreview
-  | { kind: "idle"; focus?: "selection" | { actionsFor: string } }
-  | { kind: "confirmDelete"; id: string }
+  | { kind: "idle"; focus?: { actionsFor: string } }
   | { kind: "menu"; id: string }
   | { kind: "rename"; id: string; draft: string };
 
@@ -22,6 +20,7 @@ type LayersPanelProps = {
   editingBlocked: boolean;
   onAdd: () => void;
   onAction: (action: LayerAction) => void;
+  onDelete: (id: string, name: string) => void;
 };
 
 function SelectedLayerStatus({ layer, blocked }: { layer: LayerRowData; blocked: boolean }) {
@@ -55,14 +54,10 @@ function SelectedLayerStatus({ layer, blocked }: { layer: LayerRowData; blocked:
   );
 }
 
-export function LayersPanel({ rows, editingBlocked, onAdd, onAction }: LayersPanelProps) {
+export function LayersPanel({ rows, editingBlocked, onAdd, onAction, onDelete }: LayersPanelProps) {
   const list = useRef<HTMLOListElement>(null);
   const [interaction, setInteraction] = useState<Interaction>({ kind: "idle" });
   const selected = rows.find((row) => row.selected);
-  const deleting =
-    interaction.kind === "confirmDelete"
-      ? rows.find((row) => row.id === interaction.id && row.canDelete)
-      : undefined;
   const drag = useLayerDrag(list, previewDrag, (id, placement) => {
     if (placement) onAction({ type: "layer/move", id, placement });
     close();
@@ -85,10 +80,7 @@ export function LayersPanel({ rows, editingBlocked, onAdd, onAction }: LayersPan
 
   useLayoutEffect(() => {
     if (interaction.kind !== "idle" || !interaction.focus) return;
-    const selector =
-      interaction.focus === "selection"
-        ? '[aria-pressed="true"]'
-        : `[data-layer-id="${CSS.escape(interaction.focus.actionsFor)}"] [aria-haspopup="menu"]`;
+    const selector = `[data-layer-id="${CSS.escape(interaction.focus.actionsFor)}"] [aria-haspopup="menu"]`;
     list.current?.querySelector<HTMLButtonElement>(selector)?.focus();
   }, [interaction]);
 
@@ -114,7 +106,8 @@ export function LayersPanel({ rows, editingBlocked, onAdd, onAction }: LayersPan
   function choose(layer: LayerRowData, command: LayerCommand) {
     switch (command) {
       case "delete":
-        if (layer.canDelete) setInteraction({ kind: "confirmDelete", id: layer.id });
+        close();
+        if (layer.canDelete) onDelete(layer.id, layer.name);
         return;
       case "rename":
         setInteraction({ kind: "rename", id: layer.id, draft: layer.name });
@@ -207,16 +200,6 @@ export function LayersPanel({ rows, editingBlocked, onAdd, onAction }: LayersPan
           <Icon name="lock" className="ml-auto size-4 text-muted" />
         </li>
       </ol>
-      {deleting && (
-        <DeleteLayerDialog
-          name={deleting.name}
-          onCancel={() => close(deleting.id)}
-          onConfirm={() => {
-            onAction({ type: "layer/deleteConfirmed", id: deleting.id });
-            setInteraction({ kind: "idle", focus: "selection" });
-          }}
-        />
-      )}
     </aside>
   );
 }

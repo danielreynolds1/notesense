@@ -2,7 +2,7 @@
 
 The editor opens one blank, unbounded page. **The session lives in memory. Reloading or closing the tab clears it.** No account or note service is required.
 
-Draw a diagram on one layer and highlight it on another. You can erase whole strokes, hide a layer or change the order of the layers. The editor starts in **Pan** with no sample content. Text entry and saving are future work.
+Draw a diagram on one layer and highlight it on another. You can erase whole strokes, hide a layer or change the order of the layers. The editor starts in **Pan** with no sample content. Add rich text labels with **Text**. Undo and Redo follow your edits across layers. Saving is future work.
 
 ## Development
 
@@ -26,7 +26,7 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 - Use the default spacing, type, weight and radius scales. Use theme colours such as `bg-accent`, `text-muted` and `border-line` for shared roles.
 - Use `compact-tools` at 800px, `compact-nav` at 740px, `stacked` at 680px, `icon-nav` at 520px and `compact-header` at 375px. Each variant includes its boundary and all narrower widths.
 - Keep class names complete so Tailwind can detect them at build time. Share repeated treatments in React. Oxfmt sorts classes against the shared stylesheet with `pnpm run format`. Use `pnpm run format:check` to check the order without rewriting files.
-- [LayerStack](src/ui/viewport/LayerStack.tsx) uses one SVG view box for the visible page. The optional fixture renderer sets `left`, `top`, `width` and `height` directly from the projection to test fractional CSS pixels. Tailwind handles positioning and all other presentation.
+- [LayerStack](src/ui/viewport/LayerStack.tsx) sets position and dimensions from the projection so notes retain fractional CSS pixels. Rich text uses validated mark styles, shared typography and a single scale transform. Keep these data-dependent values separate from the shared Tailwind treatments.
 
 ## Controls
 
@@ -71,7 +71,35 @@ If a layer is hidden or locked, the Layers panel explains how to make it editabl
 
 ## Erasing
 
-The eraser circle stays the same size on screen as you zoom. A tap removes one whole stroke, including a dot. Move more than three screen pixels from the press to sweep across several strokes. The proposed removals disappear as you move. Press **Escape before releasing** to bring them all back, or release to confirm. **There is no undo after release.**
+The eraser circle stays the same size on screen as you zoom. A tap removes one whole stroke, including a dot. Move more than three screen pixels from the press to sweep across several strokes. The proposed removals disappear as you move. Press **Escape before releasing** to bring them all back, or release to confirm. After release, one **Undo** restores every erased stroke in order. Text stays intact throughout a sweep.
+
+## Writing and editing labels
+
+Choose **Text** and tap where the top left of the label should go. A finger works even with Draw with touch off. Tapping a box reopens the foremost label on the selected layer, including under ink. A hidden or locked layer must be shown and unlocked first.
+
+1. Type **Old wording**, press Enter and type **Second line**. Choose **Done**.
+2. Reopen the box. Replace the first line with **New wording** and select those words. Choose **Aa Format** or press Tab in the box to reach Bold. Turn on Bold, Italic or Underline. Change the size, colour, alignment, paragraph style or list type in the same panel.
+3. Press Escape to close the panel and return to the text. Press Escape again to finish, keep the changes and focus the canvas. Choose page **Undo** once to restore both the wording and formatting. The second line stays put.
+
+Enter starts a paragraph or list item. Shift + Enter breaks a line within the current block. Paste retains supported structure and styling and discards media, active markup and link destinations. For the destination style, use **Paste as plain text** in Format or press Control or Command + Shift + V.
+
+While the caret or formatting controls are active, the history buttons say **Text** and only correct that session. Finishing, clicking away, changing tools or switching layers keeps confirmed input as one page step. Reopening starts another session. An unchanged or blank new label adds no step. Clearing an existing label removes it and page Undo restores it.
+
+## Selecting notes
+
+Choose **Select** on the layer you want to edit. Tap an item to select it. Where notes overlap, Select picks the last painted item on that layer. A gap between the painted parts of a stroke lets you reach the item behind it. A text box includes its whole rectangle. With one label selected, choose **Edit** or press Enter on the canvas to change the words.
+
+To select a diagram, draw two sketches with labels and a connecting arrow on the same layer. Choose **Rectangle** and drag from empty space around the first sketch and label, cutting across the arrow. Try **Lasso** with a freehand outline around the same items. The lasso closes when you lift. Both tools include only fully enclosed items, including the width of each stroke. Touching an edge is fine. Crossing it leaves the arrow out.
+
+Each selected item is highlighted inside one shared outline. The count shows how many will be affected. Tap empty space to clear the set. A selection is temporary. Reordering its layer keeps the selection. Switching, hiding, locking or deleting that layer clears it.
+
+### Moving, resizing and deleting
+
+1. Select just the label beside a sketch. Drag the width grip on the right to make it narrower. Words reflow from the same top left. The box stays wide enough for the largest character. Zooming keeps the grip the same size on screen.
+2. Enclose the label and sketch. Drag either selected item or the shared move handle. The items keep their spacing. Releasing completes one move. Press Escape during a drag to cancel it.
+3. Choose **Undo** to put both items back. A second Undo restores the original width and wrapping. **Redo** applies those edits in order.
+
+For fine adjustments, tab to the move handle and use the arrow keys. The width grip accepts Left and Right. Hold Shift for ten page units at a time. To delete the set, choose **Delete selection** or press Delete with the canvas focused. One Undo restores all the items in their original paint order. While editing words, Delete acts on the text.
 
 ## Managing layers
 
@@ -85,9 +113,15 @@ Open the **…** menu on a note layer to act on that row without changing the se
 
 **Drag the dotted handle** to move several places at once, or use the menu commands for keyboard control. Release at the purple line to move the layer. Hold near the top or bottom of the list to scroll during a drag. Escape or releasing outside the list cancels. On touch screens, swipe elsewhere in the list to scroll and select Pan to drag the white canvas.
 
-**Delete** asks for confirmation by name every time, even for hidden or empty layers. Cancel has initial focus. Choose Delete layer to remove the layer and all its notes. **There is no undo.** Locked layers and the last note layer cannot be deleted.
+**Delete** asks for confirmation by name every time, even for hidden or empty layers. Cancel has initial focus. Choose Delete layer to remove the layer and all its notes. Use **Undo** to restore them during this session. Locked layers and the last note layer cannot be deleted.
 
 Deleting the selection selects the row directly below it, or the row above when deleting the lowest note layer. This preserves the neighbour's lock and visibility. Deleting another row keeps the current selection.
+
+### Undo and Redo
+
+Use **Undo** (Control or Command + Z) and **Redo** (add Shift, or press Control + Y) to step through content edits, layer additions, deletions, renames and moves across this page. After Undo, making another edit on any layer replaces the Redo path. Changing the view, selection, tools, visibility or locks keeps it. The page and its history last only until you reload.
+
+Content history selects the affected layer. If the next edit is on a hidden or locked layer, show or unlock that layer and retry. To see how recovery works, add a layer, delete it, then choose Undo. Lock the restored layer and try Redo. The editor explains the lock and keeps the step. Unlock the layer, choose Redo again and confirm the named deletion. Undo of Add also asks first. Use Redo to bring that layer back.
 
 ## Verification
 
@@ -105,6 +139,8 @@ Use `pnpm run format` to rewrite formatting and `pnpm run lint:fix` to apply aut
 
 Run `pnpm run bench:ink` to compare the SVG renderer and a Canvas 2D reference in headless Chromium. The [benchmark](tests/benchmark/run.mjs) builds a test editor in memory and drives the same inputs on both renderers. It checks colours, taps and the final curve endpoint. Times are in milliseconds and vary with the machine and browser load. No timing thresholds gate `pnpm run check`.
 
+Run `pnpm run bench:selection` for the [mixed page benchmark](tests/benchmark/runSelection.mjs). It interleaves 30 boxes with 3,000 pen strokes below 25 highlights. It checks the final preview and release of two lassos against the expected item IDs, then measures the JavaScript heap after erasing strokes, undoing the sweeps, removing and recovering the layer and replacing Redo. The fixture stays in the in-memory benchmark build.
+
 ## Updating dependencies
 
 Use `pnpm install --frozen-lockfile` to reproduce the committed versions. For an upgrade, run `pnpm outdated` and check the latest stable releases against the supported Node.js versions and peer requirements.
@@ -117,11 +153,17 @@ Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfi
 
 - [The model](src/model/) owns immutable page data and viewport maths. Background content stays separate from the ordered note layers. Page coordinates survive changes to the view.
 - [The editor reducer](src/editor/reducer.ts) applies typed actions to the page and view session. IDs enter with actions so updates are deterministic. [Selectors](src/editor/selectors.ts) derive the panel, edit target, navigation readout and visible items.
-- Each edit starts with a unique gesture ID, the selected editable layer and the current tool settings. A preview leaves the page untouched. A matching release appends a stroke or removes the hit strokes in one page update. A miss, cancellation or late release leaves the page unchanged. Prior item arrays remain intact, but the editor keeps no undo history and saves nothing on reload.
+- Each ink edit starts with a unique gesture ID, the selected editable layer and the current tool settings. A matching release appends a stroke or removes the hit strokes in one page update. A miss, cancellation or late release leaves the page unchanged. [Page history](src/editor/history.ts) retains affected items and their slots, with a layer snapshot on removal.
 - A change of tool, target or view cancels the edit, even if the original selection becomes editable again before release. Renaming or moving the same layer preserves the edit. Colour and width changes apply to the next stroke.
 - [Editor](src/ui/Editor.tsx) binds the reducer once. The panel, viewport and navigation bar receive their own inputs and actions. Keep related changes together in the reducer and compute derived values directly.
-- [LayersPanel](src/ui/layers/LayersPanel.tsx) owns one interaction at a time. A menu, rename draft, drag preview or deletion prompt targets a layer by ID. The menu and [drag handle](src/ui/layers/useLayerDrag.ts) share the same move action. Previewing a drop leaves the page unchanged.
+- [LayersPanel](src/ui/layers/LayersPanel.tsx) owns one menu, rename draft or drag preview at a time. The menu and [drag handle](src/ui/layers/useLayerDrag.ts) share the same move action. Previewing a drop leaves the page unchanged. The editor shares one deletion prompt between the panel and history commands.
 - [Viewport input](src/ui/viewport/useViewportInput.ts) captures one pointer, measures the surface and collects page points at the starting zoom. It updates the local preview at most once per frame and processes the release synchronously. Cancellation and unmount release capture and discard any pending frame.
 - [Ink](src/model/ink.ts) keeps each stroke's ID, brush (tool, colour, width and opacity), smoothed page points and bounds in memory. A dot is a single point. The bounds include the round ends and half the width on each side. Screen positions and temporary previews stay outside the page.
 - [The eraser](src/model/eraser.ts) checks every segment of the sweep against the original strokes on the selected layer. It converts the eight-pixel radius to page units and includes the painted edges. The preview omits matching IDs only on that layer.
-- [LayerStack](src/ui/viewport/LayerStack.tsx) renders each stroke once as an SVG path or circle in page coordinates. Panning and zooming change the shared view box. A draft draws above the earlier strokes on its own layer and below higher layers. The browser tests also supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx). Only on-screen items are rendered. Fit uses the bounds of every visible layer before clipping.
+- [LayerStack](src/ui/viewport/LayerStack.tsx) paints ink and text in a single item sequence per layer. Consecutive strokes share one SVG view box. A label ends that run so later ink remains above it, including while the label is being edited. Text wraps in page units before scaling. The browser tests can supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Fit uses the bounds of every visible layer before clipping.
+
+### Data for future local saving
+
+Phase 5 can use the complete committed page, including hidden layers and distant notes. Keep the page ID and background, the ordered layers with their IDs, names, locks and visibility, and the ordered items with their IDs and kinds. Preserve each stroke's final points and brush. A [text box](src/model/text.ts) includes its layout version, page bounds and structured document with styled runs, blocks, list numbering and line breaks. The [mixed page fixture](tests/fixtures/mixed.ts) exercises that boundary.
+
+The view, tool settings, selected layer and items, text draft, caret, gestures, dialogs and history belong to the editing session. Reloading still clears the session.
