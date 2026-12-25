@@ -45,7 +45,7 @@ Paths and commands are relative to `web/`. Use the pinned pnpm version and the [
 
 ## 6. Compare renderers and check input devices
 
-- [ ] 6.1 Build a test-only workload with 3,000 handwriting strokes, 25 highlights, rapid dots and a long sampled curve. Compare SVG and a Canvas 2D reference using the [same views and gestures](design.md#4-render-each-stroke-once-in-its-layer). Record frame timings, preview latency, release time and visual differences with the browser and device details.
+- [x] 6.1 Build a test-only workload with 3,000 handwriting strokes, 25 highlights, rapid dots and a long sampled curve. Compare SVG and a Canvas 2D reference using the [same views and gestures](design.md#4-render-each-stroke-once-in-its-layer). Record frame timings, preview latency, release time and visual differences with the browser and device details.
 - [ ] 6.2 Use the comparison to confirm the renderer choice and address measured redraw costs. Rerun the workload and ink browser tests, record the choice and observations in the design, and verify no benchmark UI or sample notes appear in the app.
 - [ ] 6.3 Check a physical mouse and, where available, a real stylus and touchscreen. Record results for small taps, fast curves, fixed width under pressure, a resting hand before and during writing, touch opt-in, interruption and recovery. Distinguish outstanding hardware checks from simulated browser coverage.
 

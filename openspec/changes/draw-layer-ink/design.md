@@ -73,6 +73,30 @@ Compare the SVG approach with Canvas 2D using the same test data before settling
 
 Record the browser, device, workload and frame timings. Prefer SVG when interaction remains responsive and the visual checks pass. If SVG stalls, profile preview updates and repeated projection first. Compare the measured cost of Canvas redraws before changing the production renderer. Keep comparison fixtures out of the shipped editor.
 
+#### Renderer measurements
+
+Run `pnpm run bench:ink` from `web/`. The [test build](../../../web/tests/benchmark/run.mjs) substitutes a measured layer stack in memory. Both renderers use the same production React editor, reducer, pointer samples, projected strokes and clipping. The Canvas reference clears and repaints the visible strokes once per update. Synthetic pointer events go directly to the surface, with capture stubbed. Browser tests cover real mouse capture separately.
+
+Measured on an Apple M2 with 16 GiB, macOS 27.3.1, headless Chromium 161.0.8219.4, 840 by 600 CSS pixel surface and device pixel ratio 1. Each column reports the median of three runs in milliseconds. Pairs give the per-run median and 95th percentile. A commit ends after React applies the DOM changes or the Canvas draw calls finish. A frame ends at the next animation callback after that commit, a proxy for presentation. It does not measure physical display latency.
+
+| Operation | Original SVG | Canvas 2D |
+| --- | ---: | ---: |
+| First populated frame, 3,000 pen strokes and 25 highlights | 49.1 | 46.8 |
+| Pan at 100%, 24 frames | 20.2 / 25.6 | 22.0 / 25.4 |
+| Wheel between 100% and 125%, 24 frames | 31.4 / 35.8 | 20.3 / 24.0 |
+| Pan at 200%, 24 frames | 16.7 / 18.2 | 16.7 / 18.2 |
+| Wheel between 200% and 250%, 24 frames | 16.7 / 18.1 | 16.7 / 17.8 |
+| Hide Review, then show it again (one frame each) | 12.0 then 12.1 | 24.9 then 24.5 |
+| First preview after press, frame | 33.5 | 45.4 |
+| Ten moves per frame for 60 frames, input to preview commit | 21.7 / 23.3 | 24.0 / 25.0 |
+| Curve frame intervals | 16.7 / 18.1 | 22.8 / 23.6 |
+| Release, commit then frame | 2.8 then 16.5 | 1.5 then 24.6 |
+| Burst of 24 taps on a sparse page, frame | 16.7 | 16.7 |
+
+Both produced all 60 previews and committed the 602nd point exactly at the release. Across the three runs, zero SVG curve intervals and one Canvas interval exceeded 25 ms. Both drew two-pixel dots. The sampled tint of one yellow pass, a retrace and a self-crossing matched within each renderer. SVG gave RGB (255, 243, 177) and Canvas (255, 244, 178). A second pass deepened the tint to (255, 235, 123) and (255, 237, 125) respectively. The underlying dark line stayed visible in both. The largest interior channel difference was two levels out of 255.
+
+The original SVG updated a positioned wrapper for every visible mark. At 100% its median wheel commit alone took 29.3 ms, against 1.4 ms to issue the Canvas draw calls. The Canvas frame time includes the additional cost of rasterising those calls.
+
 ### 5. Test the swept eraser against painted edges
 
 Use an eight CSS pixel radius as a starting value. For a tap, scan the target's strokes from front to back and preview just the first hit at press. When the pointer travels more than three CSS pixels from the press, treat it as a sweep for the rest of the gesture. Include the buffered movement from the press. Collect distinct IDs from every crossed stroke on that layer. Test the original strokes throughout, so a stationary pointer cannot erase through a stack as the preview changes.
