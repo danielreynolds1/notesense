@@ -8,7 +8,6 @@ import { NavigationBar } from "./NavigationBar";
 import { newId } from "./newId";
 import { LayerStack, type RenderItem } from "./viewport/LayerStack";
 import { PageViewport } from "./viewport/PageViewport";
-import "./editor.css";
 
 type EditorProps = {
   initialPage: Page;
@@ -18,17 +17,23 @@ type EditorProps = {
 export function Editor({ initialPage, renderItem }: EditorProps) {
   const [state, dispatch] = useReducer(reduceEditor, initialPage, initialiseEditor);
   return (
-    <main className="editor" aria-label="NoteSense editor">
-      <header className="editor-header">
-        <div className="brand">
-          <img src="/notesense.svg" width="34" height="34" alt="" />
+    <main
+      className="grid h-dvh grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] bg-white text-sm text-ink antialiased [grid-template-areas:'header_header'_'canvas_layers'_'nav_nav'] stacked:grid-cols-1 stacked:grid-rows-[auto_minmax(0,1fr)_auto_min(224px,36dvh)] stacked:[grid-template-areas:'header'_'canvas'_'nav'_'layers']"
+      aria-label="NoteSense editor"
+    >
+      <header className="flex min-h-16 items-center gap-5 border-b border-line px-6 whitespace-nowrap [grid-area:header] stacked:min-h-14 stacked:gap-3 stacked:px-3 compact-header:gap-2 compact-header:px-2">
+        <div className="flex items-center gap-2 text-xl font-bold tracking-tight stacked:gap-1 stacked:text-lg compact-header:text-base">
+          <img src="/notesense.svg" className="size-8 stacked:size-7" alt="" />
           NoteSense
         </div>
-        <h1>
-          <Icon name="page" /> Untitled page
+        <h1 className="inline-flex items-center gap-2 border-l border-line pl-5 text-base font-medium stacked:pl-3 stacked:text-sm compact-header:pl-2 compact-header:text-xs">
+          <Icon name="page" className="size-5 text-muted stacked:hidden" /> Untitled page
         </h1>
-        <span className="session-note" title="Reloading clears this page">
-          <Icon name="session" size={17} /> Session only
+        <span
+          className="ml-auto inline-flex items-center gap-2 text-xs font-normal text-muted stacked:gap-1"
+          title="Reloading clears this page"
+        >
+          <Icon name="session" className="size-4 compact-header:hidden" /> Session only
         </span>
       </header>
       <PageViewport view={state.view} onInput={dispatch}>

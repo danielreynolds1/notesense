@@ -9,6 +9,63 @@ function openEditor() {
   return render(<Editor initialPage={createPage("page", "first")} />);
 }
 
+test("compact navigation keeps the canvas description and action names", async () => {
+  const editor = await openEditor();
+  const hint = "Drag or use the arrow keys to pan";
+  const position = editor.getByTitle("View centre");
+  const fit = editor.getByRole("button", { name: "Fit visible notes" });
+  const reset = editor.getByRole("button", { name: "Reset view" });
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  try {
+    await page.viewport(741, 700);
+    await expect.element(editor.getByText(hint)).toBeVisible();
+    const resetBounds = reset.element().getBoundingClientRect().toJSON();
+    await editor.getByRole("application").click();
+    await userEvent.keyboard("{ArrowLeft>32/}{ArrowUp>25/}");
+    await expectCentre(editor, -2048, -1600);
+    expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
+    expect(reset.element().getBoundingClientRect().toJSON()).toEqual(resetBounds);
+    await reset.click();
+
+    await page.viewport(740, 700);
+    await expect.element(editor.getByText(hint)).not.toBeVisible();
+    await expect.element(editor.getByRole("application")).toHaveAccessibleDescription(hint);
+
+    await page.viewport(521, 700);
+    await expect.element(position).toHaveStyle({ flexDirection: "row" });
+    await expect.element(fit.getByText("Fit")).toBeVisible();
+    await expect.element(reset.getByText("Reset")).toBeVisible();
+
+    await page.viewport(520, 700);
+    await expect.element(position).toHaveStyle({ flexDirection: "column" });
+    await expect.element(fit.getByText("Fit")).not.toBeVisible();
+    await expect.element(reset.getByText("Reset")).not.toBeVisible();
+    await expect.element(fit).toBeVisible();
+    await expect.element(reset).toBeVisible();
+    await expectCentre(editor, 0, 0);
+  } finally {
+    await page.viewport(original.width, original.height);
+  }
+});
+
+test("zoom controls lose hover feedback when disabled", async () => {
+  const editor = await openEditor();
+  const plus = editor.getByRole("button", { name: "Zoom in" });
+  const minus = editor.getByRole("button", { name: "Zoom out" });
+  await plus.hover();
+  const resting = getComputedStyle(minus.element()).backgroundColor;
+  const hovered = getComputedStyle(plus.element()).backgroundColor;
+  expect(hovered).not.toBe(resting);
+
+  for (let step = 0; step < 9; step++) await plus.click();
+  await expect.element(editor.getByText("800%")).toBeVisible();
+  await expect.element(plus).toBeDisabled();
+  await expect.element(plus).toHaveStyle({ backgroundColor: resting, cursor: "default" });
+  await expect.element(minus).toBeEnabled();
+  await minus.hover();
+  await expect.element(minus).toHaveStyle({ backgroundColor: hovered });
+});
+
 async function expectCentre(editor: RenderResult, x: number, y: number) {
   const nav = editor.getByRole("navigation");
   await expect.element(nav.getByText(`X ${x}`)).toBeVisible();
@@ -26,6 +83,11 @@ async function drag(target: Locator, dx: number, dy: number) {
 test("dragging moves the page and release ends the gesture", async () => {
   const editor = await openEditor();
   const surface = editor.getByRole("application");
+  await expect.element(surface).toHaveStyle({
+    touchAction: "none",
+    userSelect: "none",
+    cursor: "grab",
+  });
   await drag(surface, 160, 80);
   await expectCentre(editor, -160, -80);
   await userEvent.pointer({ target: surface, coords: { x: 40, y: 40 } });
@@ -52,6 +114,7 @@ test.each(["pointercancel", "lostpointercapture"])("%s ends the active drag", as
   ]);
   try {
     expect(canvas.hasPointerCapture(pointerId)).toBe(true);
+    await expect.element(surface).toHaveStyle({ cursor: "grabbing" });
     await expectCentre(editor, -20, -20);
     if (reason === "pointercancel") {
       canvas.dispatchEvent(new PointerEvent("pointercancel", { pointerId, bubbles: true }));
@@ -69,8 +132,15 @@ test.each(["pointercancel", "lostpointercapture"])("%s ends the active drag", as
 
 test("arrow keys move the centre in all directions only with canvas focus", async () => {
   const editor = await openEditor();
+  const surface = editor.getByRole("application");
   await userEvent.tab();
-  await expect.element(editor.getByRole("application")).toHaveFocus();
+  await expect.element(surface).toHaveFocus();
+  await expect.element(surface).toHaveStyle({
+    outlineStyle: "solid",
+    outlineWidth: "2px",
+    outlineOffset: "-2px",
+    outlineColor: "rgb(100, 70, 214)",
+  });
   await userEvent.keyboard("{ArrowLeft>32/}{ArrowUp>25/}");
   await expectCentre(editor, -2048, -1600);
   await userEvent.keyboard("{ArrowRight}{ArrowDown}");
@@ -136,6 +206,29 @@ function centreOffset(item: Locator, surface: Locator) {
     y: mark.top + mark.height / 2 - (frame.top + frame.height / 2),
   };
 }
+
+test("125% zoom preserves fractional mark bounds and the size of editor controls", async () => {
+  const bounds = { left: 1, top: -2, right: 14, bottom: 5 };
+  const editor = await renderMarks(marksPage(bounds, bounds));
+  const button = (name: string) => editor.getByRole("button", { name });
+  const controls = [button("Zoom in"), button("Zoom out"), button("Hide Layer 1")];
+  const controlSizes = () =>
+    controls.map((control) => {
+      const { width, height } = control.element().getBoundingClientRect();
+      return { width, height };
+    });
+  const original = controlSizes();
+
+  await button("Zoom in").click();
+  await expect.element(editor.getByText("125%")).toBeVisible();
+  const frame = editor.getByRole("application").element().getBoundingClientRect();
+  const mark = editor.getByTestId("upper").element().getBoundingClientRect();
+  expect(mark.left - (frame.left + frame.width / 2)).toBe(1.25);
+  expect(mark.top - (frame.top + frame.height / 2)).toBe(-2.5);
+  expect(mark.width).toBe(16.25);
+  expect(mark.height).toBe(8.75);
+  expect(controlSizes()).toEqual(original);
+});
 
 test("hidden marks rejoin visible marks after pan, zoom and resize", async () => {
   const editor = await renderMarks();

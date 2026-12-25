@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createPage } from "../../src/model/page";
 import { Editor } from "../../src/ui/Editor";
@@ -64,6 +64,54 @@ test("keyboard focus separates choosing a layer from showing and hiding it", asy
   await userEvent.keyboard("{Enter}");
   await expect.element(button("Hide Layer 2")).toBeVisible();
   await expect.element(panel.getByRole("status")).toHaveTextContent("Layer 1 selected");
+});
+
+test("a hidden selection keeps its highlight as focus and hover move", async () => {
+  const { panel, button } = await openLayers();
+  const row = panel.getByRole("listitem").first();
+  const selection = { backgroundColor: "rgb(238, 234, 255)" };
+  const outline = { outlineStyle: "solid", outlineWidth: "2px", outlineColor: "rgb(100, 70, 214)" };
+  await expect.element(row).toHaveStyle(selection);
+  await button("Hide Layer 1").click();
+  const name = button("Layer 1");
+  const show = button("Show Layer 1");
+
+  await userEvent.tab({ shift: true });
+  await expect.element(name).toHaveFocus();
+  await expect.element(name).toHaveStyle(outline);
+  await userEvent.tab();
+  await expect.element(show).toHaveFocus();
+  await expect.element(show).toHaveStyle(outline);
+  await name.hover();
+  await expect.element(row).toHaveStyle({ ...selection, color: "rgb(104, 105, 120)" });
+  await expect.element(panel.getByText("Hidden")).toBeVisible();
+  await expect.element(name).toHaveAccessibleDescription("Hidden");
+});
+
+test("adding a layer scrolls the compact list to the new row without moving the page", async () => {
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  try {
+    await page.viewport(680, 700);
+    const { panel, button } = await openLayers();
+    const list = panel.getByRole("list").element();
+    const add = button("Add layer");
+    for (let i = 0; i < 3; i++) await add.click();
+    list.scrollTop = list.scrollHeight;
+    expect(list.scrollTop).toBeGreaterThan(0);
+    const top = panel.element().getBoundingClientRect().top;
+
+    await add.click();
+    const newest = button("Layer 5");
+    await expect.element(newest).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => list.scrollTop).toBe(0);
+    expect(newest.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      list.getBoundingClientRect().bottom,
+    );
+    expect(panel.element().getBoundingClientRect().top).toBe(top);
+    expect(window.scrollY).toBe(0);
+  } finally {
+    await page.viewport(original.width, original.height);
+  }
 });
 
 test("overlapping marks keep their paint order when selection or visibility changes", async () => {

@@ -1,0 +1,28 @@
+@import "tailwindcss" source("./");
+
+@theme {
+  --color-ink: #232333;
+  --color-readout: #393946;
+  --color-muted: #686978;
+  --color-disabled: #a4a4b2;
+  --color-line: #e6e6ed;
+  --color-panel: #f9f9fc;
+
+  --color-accent: #6446d6;
+  --color-accent-hover: #5335c0;
+  --color-accent-active: #4426ad;
+  --color-control-hover: #4c3b8720;
+  --color-row-hover: #efeff5;
+  --color-selection: #eeeaff;
+  --color-selection-ink: #4a30ad;
+  --color-selection-line: #d6ccff;
+  --color-thumbnail-line: #dcdce5;
+  --color-thumbnail-selected: #9f8cef;
+  --background-image-checkerboard: repeating-conic-gradient(#ebebf1 0% 25%, white 0% 50%);
+}
+
+/* These layouts include the boundary width. Apply narrower overrides last. */
+@custom-variant compact-nav (@media (max-width: 740px));
+@custom-variant stacked (@media (max-width: 680px));
+@custom-variant icon-nav (@media (max-width: 520px));
+@custom-variant compact-header (@media (max-width: 375px));

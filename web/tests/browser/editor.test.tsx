@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { assert, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createPage } from "../../src/model/page";
@@ -16,6 +16,59 @@ test("a blank session opens at the origin without a storage service", async () =
   await expect.element(nav.getByText("X 0")).toBeVisible();
   await expect.element(nav.getByText("Y 0")).toBeVisible();
   await expect.element(nav.getByText("100%")).toBeVisible();
+});
+
+test("action icons inherit their button colour and leave the accessible name intact", async () => {
+  const editor = await render(<Editor initialPage={createPage("page", "first")} />);
+  for (const name of [
+    "Add layer",
+    "Hide Layer 1",
+    "Zoom out",
+    "Zoom in",
+    "Fit visible notes",
+    "Reset view",
+  ]) {
+    const button = editor.getByRole("button", { name, exact: true }).element();
+    const icon = button.querySelector("svg");
+    assert.isNotNull(icon);
+    expect(icon.getAttribute("aria-hidden")).toBe("true");
+    expect(getComputedStyle(icon).stroke).toBe(getComputedStyle(button).color);
+  }
+});
+
+test("navigation and layers share action labels and square icon targets", async () => {
+  const editor = await render(<Editor initialPage={createPage("page", "first")} />);
+  const button = (name: string) => editor.getByRole("button", { name, exact: true });
+  await editor.getByRole("application").hover();
+  await expect.element(button("Add layer")).toHaveStyle({ backgroundColor: "rgb(100, 70, 214)" });
+
+  for (const name of ["Add layer", "Fit visible notes", "Reset view"]) {
+    await expect.element(button(name)).toHaveStyle({
+      fontSize: "14px",
+      fontWeight: "500",
+      columnGap: "6px",
+    });
+  }
+  for (const name of ["Zoom in", "Zoom out", "Hide Layer 1"]) {
+    await expect.element(button(name)).toHaveStyle({
+      width: "36px",
+      height: "36px",
+      borderRadius: "8px",
+    });
+  }
+});
+
+test("secondary text is consistent and smaller than the layer name", async () => {
+  const editor = await render(<Editor initialPage={createPage("page", "first")} />);
+  await editor.getByRole("button", { name: "Hide Layer 1" }).click();
+  const name = editor.getByRole("button", { name: "Layer 1", exact: true }).element();
+  const nameSize = parseFloat(getComputedStyle(name).fontSize);
+  for (const label of ["Session only", "Hidden", "Read-only"]) {
+    const text = editor.getByText(label, { exact: true });
+    await expect.element(text).toBeVisible();
+    await expect.element(text).toHaveStyle({ fontSize: "12px", fontWeight: "400" });
+    expect(parseFloat(getComputedStyle(text.element()).fontSize)).toBeLessThan(nameSize);
+  }
 });
 
 test("the viewport measures only the page and disconnects on unmount", async () => {
@@ -59,9 +112,29 @@ test("the viewport measures only the page and disconnects on unmount", async () 
   }
 });
 
+test("the header hides only the session icon at 375px", async () => {
+  const editor = await render(<Editor initialPage={createPage("page", "first")} />);
+  const session = editor.getByText("Session only");
+  const iconWidth = () => session.element().querySelector("svg")?.getBoundingClientRect().width;
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  try {
+    await page.viewport(376, 700);
+    await expect.poll(iconWidth).toBeGreaterThan(0);
+    expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
+    await page.viewport(375, 700);
+    await expect.poll(iconWidth).toBe(0);
+    expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
+    await expect.element(session).toBeVisible();
+    await expect.element(editor.getByRole("heading", { name: "Untitled page" })).toBeVisible();
+  } finally {
+    await page.viewport(original.width, original.height);
+  }
+});
+
 test("the layer panel sits beside wide pages and below narrow ones", async () => {
   const editor = await render(<Editor initialPage={createPage("page", "first")} />);
   const canvas = editor.getByRole("application").element();
+  const navigation = editor.getByRole("navigation").element();
   const panel = editor.getByRole("complementary").element();
   const desktopWidth = window.innerWidth;
   const desktopHeight = window.innerHeight;
@@ -69,6 +142,16 @@ test("the layer panel sits beside wide pages and below narrow ones", async () =>
     panel.getBoundingClientRect().left,
   );
   try {
+    await page.viewport(681, 700);
+    await expect.poll(() => panel.getBoundingClientRect().right).toBe(681);
+    expect(canvas.getBoundingClientRect().right).toBe(panel.getBoundingClientRect().left);
+    expect(canvas.getBoundingClientRect().top).toBe(panel.getBoundingClientRect().top);
+
+    await page.viewport(680, 700);
+    await expect.poll(() => panel.getBoundingClientRect().width).toBe(680);
+    expect(canvas.getBoundingClientRect().bottom).toBe(navigation.getBoundingClientRect().top);
+    expect(navigation.getBoundingClientRect().bottom).toBe(panel.getBoundingClientRect().top);
+
     await page.viewport(320, 700);
     await expect.poll(() => canvas.getBoundingClientRect().width).toBe(320);
     expect(canvas.getBoundingClientRect().height).toBeGreaterThan(200);

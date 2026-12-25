@@ -1,4 +1,3 @@
-import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
@@ -13,9 +12,10 @@ export default defineConfig({
         },
       },
       {
-        plugins: [react()],
+        extends: "./vite.config.ts",
         test: {
           name: "browser",
+          setupFiles: ["./tests/browser/setup.ts"],
           include: ["tests/browser/**/*.test.{ts,tsx}"],
           browser: {
             enabled: true,
