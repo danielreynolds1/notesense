@@ -32,6 +32,12 @@ import {
   type PageHistory,
 } from "./history";
 import { editTarget } from "./selectors";
+import {
+  selectionTransition,
+  type Selection,
+  type SelectionAction,
+  type SelectionGesture,
+} from "./selection";
 import { textTransition, type TextSession, type TextAction } from "./text";
 import {
   changeTools,
@@ -42,12 +48,15 @@ import {
   type Tools,
 } from "./tools";
 
-type ActiveEdit = Readonly<{
-  id: string;
-  layerId: string;
-  touch: boolean;
-  brush: Brush | null; // The eraser has no brush.
-}>;
+type ActiveEdit =
+  | SelectionGesture
+  | Readonly<{
+      kind: "ink";
+      id: string;
+      layerId: string;
+      touch: boolean;
+      brush: Brush | null; // The eraser has no brush.
+    }>;
 
 export type EditorState = Readonly<{
   page: Page;
@@ -58,7 +67,7 @@ export type EditorState = Readonly<{
   history: PageHistory;
   activeEdit: ActiveEdit | null;
   text: TextSession | null;
-  selection: Readonly<{ layerId: string; ids: ReadonlySet<string> }> | null;
+  selection: Selection | null;
 }>;
 
 export type LayerAction =
@@ -79,6 +88,7 @@ export type EditorAction =
   | LayerAction
   | HistoryAction
   | TextAction
+  | SelectionAction
   | ToolAction
   | InkAction
   | { type: "layer/add"; id: string }
@@ -135,7 +145,7 @@ export function reduceEditor(state: EditorState, action: EditorAction): EditorSt
   if (
     next.selection &&
     (next.selection.layerId !== targetId ||
-      (next.tools.selected !== state.tools.selected && next.tools.selected !== "text"))
+      (next.tools.selected !== state.tools.selected && next.tools.selected !== "select"))
   )
     next = { ...next, selection: null };
   return next;
@@ -143,12 +153,17 @@ export function reduceEditor(state: EditorState, action: EditorAction): EditorSt
 
 function transition(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
+    case "selection/start":
+    case "selection/set":
+    case "selection/cancel":
+      return selectionTransition(state, action);
     case "text/start":
     case "text/finish":
       return textTransition(state, action);
     case "history/replay":
       return replayHistory(state, action);
     case "tool/select":
+    case "tool/shape":
     case "tool/touch":
     case "tool/colour":
     case "tool/width": {
@@ -156,6 +171,7 @@ function transition(state: EditorState, action: EditorAction): EditorState {
       if (tools === state.tools) return state;
       const cancel =
         tools.selected !== state.tools.selected ||
+        tools.shape !== state.tools.shape ||
         (state.activeEdit?.touch && !tools.drawWithTouch);
       return { ...state, tools, activeEdit: cancel ? null : state.activeEdit };
     }
@@ -170,13 +186,16 @@ function transition(state: EditorState, action: EditorAction): EditorState {
         editTarget(state)?.id !== layerId
       )
         return state;
-      return { ...state, activeEdit: { id, layerId, touch, brush: currentBrush(state.tools) } };
+      return {
+        ...state,
+        activeEdit: { kind: "ink", id, layerId, touch, brush: currentBrush(state.tools) },
+      };
     }
     case "ink/draw":
     case "ink/erase":
     case "ink/cancel": {
       const active = state.activeEdit;
-      if (!active || active.id !== action.id) return state;
+      if (active?.kind !== "ink" || active.id !== action.id) return state;
       let page = state.page;
       if (editTarget(state)?.id === active.layerId) {
         if (action.type === "ink/draw" && active.brush) {
