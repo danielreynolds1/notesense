@@ -116,3 +116,26 @@ test("newer and damaged pages stay protected alongside healthy notes and indepen
   await library.open("healthy");
   expect(library.active!.title).toBe("Healthy");
 });
+
+test("an invalid catalogue row is isolated from healthy notes and can never trigger cleanup", async () => {
+  const { db, library, store, seed } = await savedPages();
+  await seed("good", ["Healthy"]);
+  const entry = await seed("broken", ["Old", "New"]);
+  const corrupt = { ...entry.entry, title: null, deletedAt: 1 };
+  await transact(db, ["catalogue", "preferences"], "readwrite", async (table) => {
+    table("catalogue").put(corrupt, "broken");
+    await request(table("preferences").put("broken", "last"));
+  });
+  await library.start();
+  expect(library.active?.title).toBe("Healthy");
+  expect(library.unreadable.get("broken")?.message).toContain("damaged");
+  expect(library.trash.rows()).toHaveLength(0);
+  expect(library.rows()).toHaveLength(2);
+  await expect(store.claim("broken")).rejects.toMatchObject({ reason: "damaged" });
+  expect(await request(db.transaction("catalogue").objectStore("catalogue").get("broken"))).toEqual(
+    corrupt,
+  );
+  expect(
+    await request(db.transaction("revisions").objectStore("revisions").count(pageRange("broken"))),
+  ).toBe(2);
+});

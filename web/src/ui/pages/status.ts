@@ -39,6 +39,7 @@ export function feedback(library: Library, active: Session) {
 }
 
 export function detail(row: Row, rows: Row[]) {
+  if (!Number.isFinite(row.editedAt)) return "Unknown edit time · #" + row.id.slice(-6);
   const peers = rows.filter((other) => other.title === row.title && other.id !== row.id);
   let length = 6;
   while (

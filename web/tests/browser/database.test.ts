@@ -13,7 +13,18 @@ test("opening a fresh library and reopening its catalogue requires no item store
     "writers",
   ]);
   expect(await listPages(db)).toEqual([]);
-  const row = { id: "page", title: "Algebra" };
+  const row = {
+    id: "page",
+    title: "Algebra",
+    editedAt: 1,
+    savedAt: 1,
+    current: 1,
+    previous: null,
+    previousTime: null,
+    generation: 1,
+    deletedAt: null,
+    writeId: "first",
+  };
   await transact(db, ["catalogue"], "readwrite", (table) =>
     request(table("catalogue").add(row, row.id)),
   );

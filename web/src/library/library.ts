@@ -1,6 +1,6 @@
 import type { EditorAction } from "../editor/reducer";
 import { createPage } from "../model/page";
-import { requireCurrent, sameVersion, type Entry } from "../storage/catalogue";
+import { requireCurrent, sameVersion, type CatalogueRow, type Entry } from "../storage/catalogue";
 import type { NamedPage } from "../storage/document";
 import type { PageStore } from "../storage/local";
 import type { Snapshot } from "../storage/pages";
@@ -22,13 +22,13 @@ export class Library {
   active: Session | null = null;
   readonly sessions = new Map<string, Session>();
   readonly catalogue = new Map<string, Entry>();
+  private invalid = new Map<string, Row>();
   readonly trash = new Trash(this);
   readonly unreadable = new Map<string, { message: string; recoverable: boolean }>();
   managing = false;
   unavailable: string | null = null;
   notice: string | null = null;
   activation = 0;
-  opening = true;
   private finishText: (() => void) | null = null;
   private listeners = new Set<() => void>();
   private version = 0;
@@ -106,9 +106,16 @@ export class Library {
     this.changed();
   }
 
-  private replaceRows(rows: Entry[]) {
+  private replaceRows(rows: CatalogueRow[]) {
+    for (const id of this.invalid.keys()) this.unreadable.delete(id);
+    this.invalid.clear();
     this.catalogue.clear();
-    for (const row of rows) this.catalogue.set(row.id, row);
+    for (const row of rows) {
+      if ("problem" in row) {
+        this.invalid.set(row.id, row);
+        this.unreadable.set(row.id, { message: row.problem, recoverable: false });
+      } else this.catalogue.set(row.id, row);
+    }
     this.trash.schedule();
     for (const [id, session] of this.sessions) {
       if (session === this.active || session.dirty || !session.base) continue;
@@ -137,7 +144,7 @@ export class Library {
   }
 
   rows(query = ""): Row[] {
-    const rows = new Map<string, Row>();
+    const rows = new Map(this.invalid);
     for (const entry of this.catalogue.values())
       if (entry.deletedAt === null) rows.set(entry.id, entry);
     for (const session of this.sessions.values()) {
@@ -185,6 +192,12 @@ export class Library {
 
   private async visit(id: string, intent: number) {
     const prior = this.sessions.get(id);
+    const invalid = this.invalid.get(id);
+    if (invalid && !prior?.dirty) {
+      this.notice = invalid.title + " — " + this.unreadable.get(id)?.message;
+      this.changed();
+      return false;
+    }
     const store = this.store;
     if (
       prior &&
@@ -247,7 +260,6 @@ export class Library {
     this.finishText = null;
     this.active = session;
     this.activation++;
-    this.opening = false;
     if (outgoing === session) session.resetInput();
     else if (outgoing) {
       outgoing.resetInput();
