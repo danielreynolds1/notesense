@@ -1,8 +1,28 @@
 # NoteSense web editor
 
-The editor opens one blank, unbounded page. **The session lives in memory. Reloading or closing the tab clears it.** No account or note service is required.
+NoteSense opens the last editable page in this browser. On first use you get a blank, unbounded **Untitled page**. No account or note service is required. A first stroke, finished text box, layer change or page rename saves this automatic blank. **New page** keeps a new page even when empty.
 
-Draw a diagram on one layer and highlight it on another. You can erase whole strokes, hide a layer or change the order of the layers. The editor starts in **Pan** with no sample content. Add rich text labels with **Text**. Undo and Redo follow your edits across layers. Saving is future work.
+Draw a diagram on one layer and highlight it on another. You can erase whole strokes, hide a layer or change the order of the layers. The editor opens in **Pan** with your selected layer, centre and zoom. Add rich text labels with **Text**. Choose **Done** or press Escape to finish a box. **Finish text to save** means the open draft is still in this tab.
+
+## Pages in this browser
+
+1. Open the page title, choose **Rename page**, enter **Algebra** and choose **Rename**. Close the panel. Add a layer, draw a stroke and wait for **Saved locally**.
+2. Open the title and choose **New page**. Rename it **Biology**. Zoom in once to 125%, pan right with the canvas focused using the Right Arrow key, and wait for **Saved locally**.
+3. Open the title, search for **GEB** and select Algebra. Check the stroke and its layer. Return to Biology and reload. Biology opens in Pan at the remembered centre and zoom. Algebra stays in the list.
+
+The title opens recent pages ordered by last edit. Search ignores case and duplicate names show identifying details. Press Enter in search to open the first result, or Escape to return to the title. Opening and navigating leave edit times unchanged. The save control opens details, including pending work on other pages. Wait until every page is saved before closing. A view warning means the notes can still be saved even if your place is lost.
+
+### If saving stops
+
+Choose the save indicator to see affected pages and the reason. If storage is full, free space and choose **Retry**. You can switch, keep editing and use Undo while the failed page stays in this tab. A successful retry saves the latest edits. If another tab has replaced the page, choose **Keep edits as a copy**. When storage cannot open, you can work on temporary pages and retry the connection without replacing existing notes.
+
+Keep this tab open while work is unsaved. The browser may warn before departure, but closing, reloading or losing the tab can discard unfinished and unsaved changes. Both local versions depend on this browser and site. Clearing site data, private browsing cleanup or storage eviction can remove both. There is no server backup.
+
+### Recover a page
+
+- On a saved editable page, open its title and check the previous save time. Choose **Restore previous version** and confirm **Restore version**. The displaced version becomes the one previous save. A later successful edit replaces that recovery slot.
+- If a page is damaged or from an unsupported version, its row explains the problem. **Recover as a copy** opens a separate page when the previous version is readable. Damage to shared data can affect both versions.
+- To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
 
 ## Development
 
@@ -119,7 +139,9 @@ Deleting the selection selects the row directly below it, or the row above when 
 
 ### Undo and Redo
 
-Use **Undo** (Control or Command + Z) and **Redo** (add Shift, or press Control + Y) to step through content edits, layer additions, deletions, renames and moves across this page. After Undo, making another edit on any layer replaces the Redo path. Changing the view, selection, tools, visibility or locks keeps it. The page and its history last only until you reload.
+Use **Undo** (Control or Command + Z) and **Redo** (add Shift, or press Control + Y) to step through content edits, layer additions, deletions, renames and moves across this page. After Undo, making another edit on any layer replaces the Redo path. Changing the view, selection, tools, visibility, locks or page title keeps it.
+
+Each page keeps separate Undo and Redo steps in this tab. Draw a stroke on A, move it and undo the move. Switch to B, draw a dot and undo the dot. Return to A and Redo still moves the stroke. Return to B and Redo brings back the dot. Saving and Retry leave both histories intact. Reloading clears all history. Replacing a page, moving it to Trash or restoring it starts fresh history for that page alone.
 
 Content history selects the affected layer. If the next edit is on a hidden or locked layer, show or unlock that layer and retry. To see how recovery works, add a layer, delete it, then choose Undo. Lock the restored layer and try Redo. The editor explains the lock and keeps the step. Unlock the layer, choose Redo again and confirm the named deletion. Undo of Add also asks first. Use Redo to bring that layer back.
 
@@ -134,12 +156,17 @@ Content history selects the affected layer. If the next edit is on a hidden or l
 | `pnpm run typecheck`    | Strict TypeScript for source, tests and configuration                                            |
 | `pnpm run test:unit`    | Geometry, page operations, reducer and selectors in Node                                         |
 | `pnpm run test:browser` | Controls, focus, layout and rendering in headless Chromium                                       |
+| `pnpm run test:tabs`    | Simultaneous page claims and release in two Chromium tabs sharing one origin                     |
 
 Use `pnpm run format` to rewrite formatting and `pnpm run lint:fix` to apply automatic lint fixes. Run `pnpm run build` to generate static assets in `dist/`, then `pnpm run preview` to serve them locally.
 
 Run `pnpm run bench:ink` to compare the SVG renderer and a Canvas 2D reference in headless Chromium. The [benchmark](tests/benchmark/run.mjs) builds a test editor in memory and drives the same inputs on both renderers. It checks colours, taps and the final curve endpoint. Times are in milliseconds and vary with the machine and browser load. No timing thresholds gate `pnpm run check`.
 
 Run `pnpm run bench:selection` for the [mixed page benchmark](tests/benchmark/runSelection.mjs). It interleaves 30 boxes with 3,000 pen strokes below 25 highlights. It checks the final preview and release of two lassos against the expected item IDs, then measures the JavaScript heap after erasing strokes, undoing the sweeps, removing and recovering the layer and replacing Redo. The fixture stays in the in-memory benchmark build.
+
+Run `pnpm run bench:storage` for the [IndexedDB comparison](tests/benchmark/storage.ts). It gives Chromium an isolated test origin and saves the same 3,025 strokes using two alternating full snapshots or incremental item records. After a warmup it repeats drawing, hiding or showing Review, erasing and reopening 20 times. The output counts payloads written and reports median and p95 milliseconds for synchronous submission, transaction completion or validated read, and delivery of a queued message. That last measure estimates event-loop availability during each operation. Every cycle checks the reopened document and the run checks retention of exactly two revisions.
+
+After `pnpm run build`, use `pnpm run test:release` to check the static app through a complete Chromium restart in a disposable profile. The [release test](tests/benchmark/release.mjs) covers mixed ink and text, two tabs, camera restoration and an injected quota failure. Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests/benchmark/runEditorStorage.mjs). It verifies item IDs and point counts after a burst of 120 taps, switching and reloading. Both commands serve the built files through Playwright request interception, leaving your normal profile untouched.
 
 ## Updating dependencies
 
@@ -155,15 +182,22 @@ Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfi
 - [The editor reducer](src/editor/reducer.ts) applies typed actions to the page and view session. IDs enter with actions so updates are deterministic. [Selectors](src/editor/selectors.ts) derive the panel, edit target, navigation readout and visible items.
 - Each ink edit starts with a unique gesture ID, the selected editable layer and the current tool settings. A matching release appends a stroke or removes the hit strokes in one page update. A miss, cancellation or late release leaves the page unchanged. [Page history](src/editor/history.ts) retains affected items and their slots, with a layer snapshot on removal.
 - A change of tool, target or view cancels the edit, even if the original selection becomes editable again before release. Renaming or moving the same layer preserves the edit. Colour and width changes apply to the next stroke.
-- [Editor](src/ui/Editor.tsx) binds the reducer once. The panel, viewport and navigation bar receive their own inputs and actions. Keep related changes together in the reducer and compute derived values directly.
+- [Library](src/library/library.ts) manages the active page and one [editing session](src/library/session.ts) per visited page. Each retains its immutable page and history together while the saved revision and lifecycle match. [Editor](src/ui/Editor.tsx) shares the same reducer-driven controls with isolated tests. Switching finishes accepted text on the outgoing page and discards pointer previews, selection and transient UI. Returning starts in Pan with the saved centre, zoom and selected layer, including protected layers.
+- Every committed content or title edit starts saving immediately. While a transaction is in flight, only the latest pending snapshot is needed. The editor acknowledges each page separately after its transaction completes. Camera preferences and the last editable page live outside the document and never use a recovery version.
 - [LayersPanel](src/ui/layers/LayersPanel.tsx) owns one menu, rename draft or drag preview at a time. The menu and [drag handle](src/ui/layers/useLayerDrag.ts) share the same move action. Previewing a drop leaves the page unchanged. The editor shares one deletion prompt between the panel and history commands.
 - [Viewport input](src/ui/viewport/useViewportInput.ts) captures one pointer, measures the surface and collects page points at the starting zoom. It updates the local preview at most once per frame and processes the release synchronously. Cancellation and unmount release capture and discard any pending frame.
 - [Ink](src/model/ink.ts) keeps each stroke's ID, brush (tool, colour, width and opacity), smoothed page points and bounds in memory. A dot is a single point. The bounds include the round ends and half the width on each side. Screen positions and temporary previews stay outside the page.
 - [The eraser](src/model/eraser.ts) checks every segment of the sweep against the original strokes on the selected layer. It converts the eight-pixel radius to page units and includes the painted edges. The preview omits matching IDs only on that layer.
 - [LayerStack](src/ui/viewport/LayerStack.tsx) paints ink and text in a single item sequence per layer. Consecutive strokes share one SVG view box. A label ends that run so later ink remains above it, including while the label is being edited. Text wraps in page units before scaling. The browser tests can supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Fit uses the bounds of every visible layer before clipping.
 
-### Data for future local saving
+### Editing from two tabs
 
-Phase 5 can use the complete committed page, including hidden layers and distant notes. Keep the page ID and background, the ordered layers with their IDs, names, locks and visibility, and the ordered items with their IDs and kinds. Preserve each stroke's final points and brush. A [text box](src/model/text.ts) includes its layout version, page bounds and structured document with styled runs, blocks, list numbering and line breaks. The [mixed page fixture](tests/fixtures/mixed.ts) exercises that boundary.
+One tab at a time can edit each page. In another tab you can pan and zoom independently, open another page or choose **Edit a copy**. A copy starts from the latest successful save, including hidden and locked layers, with its own page ID and history. To take over the original, wait for saving to finish, leave it in the editing tab and reopen it in the other tab. Inactive pages with outstanding edits keep their writing rights.
 
-The view, tool settings, selected layer and items, text draft, caret, gestures, dialogs and history belong to the editing session. Reloading still clears the session.
+[Page ownership](src/storage/writers.ts) uses a Web Lock when available and a shared IndexedDB record on every origin. On local HTTP without Web Locks, tabs use that record alone. An open editor renews a 30-second lease every 10 seconds. After an abrupt close on HTTP you may need to wait for expiry before reopening. A stale owner cannot overwrite a later save or its view. Use the same browser profile, scheme, host and port to reach the same local library.
+
+### Page document
+
+[Format 1](src/storage/document.ts) wraps a title and the complete page in a versioned document. The white background sits below the back-to-front layer array. Each layer keeps its ID, name, visibility, lock and ordered items, even when hidden or far outside the view. Strokes store final page points and the original brush. Reading recomputes the painted bounds without smoothing again. Each [text box](src/model/text.ts) keeps its own layout version, bounds and editable structured content, including numbered lists, styled runs and line breaks.
+
+The format version describes how to read the document. Save revisions, local view preferences, active tools, selections, unfinished input and history are separate. [Round-trip tests](tests/unit/document.test.ts) cover the format example, a [mixed page](tests/fixtures/mixed.ts) and rejection of unfamiliar or damaged data before editing.

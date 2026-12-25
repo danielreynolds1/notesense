@@ -7,10 +7,10 @@ Let users organise notes on independent layers so they can hide and reveal conte
 ## Requirements
 
 ### Requirement: Start with a protected white background
-Every new page SHALL have one visible, selected, empty note layer above a single read-only background. The background SHALL fill the entire view with white at every position and zoom and remain fixed at the bottom of the stack.
+Every new blank page SHALL have one visible, selected, empty note layer above a single read-only background. Reopened, restored and copied pages SHALL retain their saved layer stack above the same kind of background. The background SHALL fill the entire view with white at every position and zoom and remain fixed at the bottom of the stack.
 
 #### Scenario: Inspect the initial stack
-- **WHEN** the user opens a new page
+- **WHEN** the user opens a new blank page
 - **THEN** the Layers panel shows one selected note layer above a background identified as read-only
 - **AND** the background offers no action to select it for editing, change its content, hide it, move it or remove it
 
@@ -19,6 +19,12 @@ Every new page SHALL have one visible, selected, empty note layer above a single
 - **WHEN** the user pans away from the origin and changes zoom
 - **THEN** the whole page area stays blank white with no exposed edge
 - **AND** the background remains read-only
+
+#### Scenario: Open a copy with all layers protected
+- **GIVEN** a saved page has a hidden Answers layer above a locked Notes layer
+- **WHEN** the user chooses Edit a copy
+- **THEN** the copy keeps the same two layers in order above one read-only white background, with their contents and protections intact
+- **AND** no extra layer is inserted, no hidden layer is revealed and no locked layer is unlocked
 
 ### Requirement: Add note layers in a predictable order
 The editor SHALL let users add an empty, visible, unlocked note layer at the top of the stack and select it. The panel SHALL distinguish layers by name and list them from front to back.

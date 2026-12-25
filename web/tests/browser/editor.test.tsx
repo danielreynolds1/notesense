@@ -1,11 +1,13 @@
-import { assert, expect, test, vi } from "vitest";
-import { page } from "vitest/browser";
+import { assert, expect, onTestFinished, test, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { initialTools } from "../../src/editor/tools";
 import { createPage } from "../../src/model/page";
 import { createViewport } from "../../src/model/viewport";
 import { PageViewport } from "../../src/ui/viewport/PageViewport";
 import { Editor } from "../../src/ui/Editor";
+import { LibraryEditor } from "../../src/ui/LibraryEditor";
+import { memory, saved } from "../fixtures/library";
 
 test("a blank session opens at the origin without a storage service", async () => {
   const editor = await render(<Editor initialPage={createPage("page", "first")} />);
@@ -64,7 +66,7 @@ test("secondary text is consistent and smaller than the layer name", async () =>
   await editor.getByRole("button", { name: "Hide Layer 1" }).click();
   const name = editor.getByRole("button", { name: "Layer 1", exact: true }).element();
   const nameSize = parseFloat(getComputedStyle(name).fontSize);
-  for (const label of ["Session only", "Hidden", "Read-only"]) {
+  for (const label of ["Temporary page", "Hidden", "Read-only"]) {
     const text = editor.getByText(label, { exact: true });
     await expect.element(text).toBeVisible();
     await expect.element(text).toHaveStyle({ fontSize: "12px", fontWeight: "400" });
@@ -122,7 +124,7 @@ test("the viewport measures only the page and disconnects on unmount", async () 
 
 test("the header hides only the session icon at 375px", async () => {
   const editor = await render(<Editor initialPage={createPage("page", "first")} />);
-  const session = editor.getByText("Session only");
+  const session = editor.getByText("Temporary page");
   const iconWidth = () => session.element().querySelector("svg")?.getBoundingClientRect().width;
   const original = { width: window.innerWidth, height: window.innerHeight };
   try {
@@ -169,11 +171,86 @@ test("the layer panel sits beside wide pages and below narrow ones", async () =>
     const title = editor.getByRole("heading", { name: "Untitled page" }).element();
     expect(title.getBoundingClientRect().height).toBeLessThanOrEqual(24);
     expect(
-      editor.getByText("Session only").element().getBoundingClientRect().height,
+      editor.getByText("Temporary page").element().getBoundingClientRect().height,
     ).toBeLessThanOrEqual(24);
     expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
     await expect.element(editor.getByRole("button", { name: "Add layer" })).toBeVisible();
   } finally {
     await page.viewport(desktopWidth, desktopHeight);
+  }
+});
+
+test("keyboard page search owns shortcuts and returns focus to the title or chosen canvas", async () => {
+  const { library } = memory(
+    saved(createPage("a", "one"), "Algebra", 2),
+    saved(createPage("b", "two"), "Biology"),
+  );
+  onTestFinished(() => library.close());
+  const ui = await render(<LibraryEditor library={library} />);
+  const title = ui.getByRole("button", { name: "Pages, Algebra" });
+  await ui.getByRole("button", { name: "Add layer" }).click();
+  (title.element() as HTMLElement).focus();
+  await userEvent.keyboard("{Enter}");
+  const search = ui.getByRole("searchbox");
+  await expect.element(search).toHaveFocus();
+  await userEvent.keyboard("random{Control>}z{/Control}");
+  expect(library.active?.state.page.layers).toHaveLength(2);
+  await search.fill("query");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(title).toHaveFocus();
+  await expect.element(title).toHaveAttribute("aria-expanded", "false");
+  await userEvent.keyboard("{Enter}iOL{Enter}");
+  await expect.element(ui.getByRole("application")).toHaveFocus();
+  expect(library.active?.id).toBe("b");
+});
+
+test("the searchable title and live warning stay reachable by touch at each header and panel breakpoint", async () => {
+  const longTitle = "Biology " + "longtitle".repeat(24);
+  const { library, store } = memory(
+    saved(createPage("a", "one"), "Algebra", 2),
+    saved(createPage("b", "two"), longTitle),
+  );
+  onTestFinished(() => library.close());
+  const ui = await render(<LibraryEditor library={library} />);
+  store.save.mockRejectedValueOnce(new Error("Full"));
+  await ui.getByRole("button", { name: "Add layer" }).click();
+  await library.open("b");
+  const title = ui.getByRole("button", { name: "Pages, " + longTitle });
+  const status = ui.getByRole("button", { name: "Save details, Saved locally, 1 unsaved" });
+  await expect.element(status).toBeVisible();
+  const canvas = ui.getByRole("application").element();
+  const panel = ui.getByRole("complementary").element();
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  try {
+    for (const width of [681, 680, 376, 375, 320]) {
+      await page.viewport(width, 700);
+      await expect.poll(() => document.documentElement.scrollWidth).toBe(width);
+      expect(canvas.getBoundingClientRect().height).toBeGreaterThan(200);
+      expect(panel.getBoundingClientRect().width === width).toBe(width <= 680);
+      const icon = status.element().querySelector("svg")!;
+      expect(icon.getBoundingClientRect().width === 0).toBe(width <= 375);
+      expect(title.element().getAttribute("title")).toBe(longTitle);
+      expect(title.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+        status.element().getBoundingClientRect().left,
+      );
+      expect(status.element().getBoundingClientRect().right).toBeLessThanOrEqual(width);
+      expect(
+        status.element().querySelector("output")!.getBoundingClientRect().height,
+      ).toBeLessThanOrEqual(24);
+    }
+    status
+      .element()
+      .dispatchEvent(new PointerEvent("click", { pointerType: "touch", bubbles: true }));
+    const dialog = ui.getByRole("dialog");
+    await expect.element(dialog).toBeVisible();
+    expect(dialog.element().scrollWidth).toBe(dialog.element().clientWidth);
+    await ui.getByRole("button", { name: "Retry saving Algebra" }).click();
+    await expect.poll(() => library.unsafe).toBe(false);
+    await userEvent.keyboard("{Escape}");
+    await expect
+      .element(ui.getByRole("button", { name: "Save details, Saved locally" }))
+      .toHaveFocus();
+  } finally {
+    await page.viewport(original.width, original.height);
   }
 });

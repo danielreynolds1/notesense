@@ -7,7 +7,7 @@ Let users correct mistakes in the order they made them across all layers of a pa
 ## Requirements
 
 ### Requirement: Follow one chronological page history
-Undo SHALL reverse the most recent committed page edit and Redo SHALL reapply the next undone edit across all layers in that page's session. A fresh committed edit after Undo SHALL clear the remaining Redo path. Navigation, tool settings, selection, visibility, locks, previews, cancelled or ineffective actions and replay itself SHALL neither create edits nor discard that path.
+Undo SHALL reverse the most recent committed item or layer edit and Redo SHALL reapply the next undone edit across all layers in that page's session in this tab. A fresh committed edit after Undo SHALL clear the remaining Redo path. Page switches, title changes, save attempts, navigation, tool settings, selection, visibility, locks, previews, cancelled or ineffective actions and replay itself SHALL neither create edits nor discard that path.
 
 #### Scenario: Walk back work on two layers
 - **WHEN** the user draws a diagram on Notes, creates an explanation on Answers, then draws an arrow on Notes and invokes Undo twice
@@ -23,6 +23,16 @@ Undo SHALL reverse the most recent committed page edit and Redo SHALL reapply th
 #### Scenario: Start clean
 - **WHEN** a fresh page session opens
 - **THEN** neither Undo nor Redo can replay an earlier session's work
+
+#### Scenario: Return to separate Undo and Redo stacks
+- **GIVEN** a stroke on A can be undone and a move on A has been undone
+- **WHEN** the user switches to B, edits B, undoes that edit and returns to A
+- **THEN** A still offers Undo of the stroke and Redo of the move
+- **AND** redoing the move on A leaves B's Redo available when B reopens
+
+#### Scenario: Recover a removed layer after switching
+- **WHEN** the user deletes Answers on A, visits B while saving A fails, returns to A, retries the save and invokes Undo
+- **THEN** the deleted layer and all its items return on A as one step and B stays unchanged
 
 ### Requirement: Record complete content actions
 Each completed stroke, nonempty eraser gesture, changed text session, selection move, box resize or selection deletion SHALL be one page history step, regardless of the number of items, input events or formatting changes involved. Replay SHALL restore the affected items' identities, layout, appearance, coordinates and order without moving unrelated items.
@@ -91,3 +101,19 @@ Adding, confirming deletion of, renaming or reordering a layer SHALL each create
 - **WHEN** the user adds a layer, hides it, confirms Undo of the addition and invokes Redo
 - **THEN** the same layer returns selected with its last visibility and no extra layer or duplicate history step
 - **AND** other layers retain their contents and current settings
+
+### Requirement: End history when the underlying page is replaced
+A page's session SHALL survive ordinary switches in the same tab while the underlying document is unchanged by others. Reloading the tab SHALL clear all histories. Replacing a page from another tab or a recovery version, or moving it to Trash, SHALL clear history for that page only. A copy SHALL start with empty history.
+
+#### Scenario: Replace one page externally
+- **GIVEN** the tab has saved A and B with independent histories and left A
+- **WHEN** another tab edits and saves A and the first tab reopens the changed A
+- **THEN** A has the new contents and no old Undo or Redo steps, while B retains its own steps
+
+#### Scenario: Reopen a recovered page
+- **WHEN** the user restores a previous version or restores a page from Trash
+- **THEN** Undo and Redo cannot apply steps from before restoration
+
+#### Scenario: Reload the tab
+- **WHEN** a user reloads and opens either of two saved pages
+- **THEN** both pages have their saved contents and neither page has Undo or Redo entries

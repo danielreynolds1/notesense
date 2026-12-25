@@ -93,7 +93,12 @@ export function useTextSession(
       if (event.relatedTarget || !inEditor(event.target)) return;
       // A command can temporarily blur the field while restoring its range.
       queueMicrotask(() => {
-        if (active.current?.id === session.id && !inEditor(document.activeElement)) finish();
+        if (
+          !document.hidden &&
+          active.current?.id === session.id &&
+          !inEditor(document.activeElement)
+        )
+          finish();
       });
     };
     document.addEventListener("pointerdown", leave, true);
@@ -131,6 +136,7 @@ export function useTextSession(
   }
 
   return {
+    finish,
     dispatch,
     surface,
     local,

@@ -1,0 +1,489 @@
+import type { EditorAction } from "../editor/reducer";
+import { createPage } from "../model/page";
+import { requireCurrent, sameVersion, type CatalogueRow, type Entry } from "../storage/catalogue";
+import type { NamedPage } from "../storage/document";
+import type { PageStore } from "../storage/local";
+import type { Snapshot } from "../storage/pages";
+import { DocumentError } from "../storage/validation";
+import type { Ownership } from "../storage/writers";
+import { describe, Session } from "./session";
+import { Trash } from "./trash";
+
+type Connect = (disconnected: () => void) => Promise<PageStore>;
+export type Row = Pick<Entry, "id" | "title" | "editedAt">;
+export const untitled = "Untitled page";
+
+function recent(a: Row, b: Row) {
+  return b.editedAt - a.editedAt || a.id.localeCompare(b.id);
+}
+
+export class Library {
+  store: PageStore | null = null;
+  active: Session | null = null;
+  readonly sessions = new Map<string, Session>();
+  readonly catalogue = new Map<string, Entry>();
+  private invalid = new Map<string, Row>();
+  readonly trash = new Trash(this);
+  readonly unreadable = new Map<string, { message: string; recoverable: boolean }>();
+  managing = false;
+  unavailable: string | null = null;
+  notice: string | null = null;
+  activation = 0;
+  private finishText: (() => void) | null = null;
+  private listeners = new Set<() => void>();
+  private version = 0;
+  private intent = 0;
+  private boot: Promise<void> | undefined;
+  private connecting: Promise<void> | undefined;
+  private lastWrite = Promise.resolve();
+  private closed = false;
+
+  constructor(
+    private connect: Connect,
+    readonly nextId: () => string,
+    readonly now = Date.now,
+  ) {}
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+  snapshot = () => this.version;
+  registerFinish = (finish: () => void) => {
+    this.finishText = finish;
+    return () => {
+      if (this.finishText === finish) this.finishText = null;
+    };
+  };
+  changed = () => {
+    if (this.closed) return;
+    this.version++;
+    for (const listener of this.listeners) listener();
+  };
+
+  start() {
+    return (this.boot ??= this.startup());
+  }
+
+  private async startup() {
+    const intent = this.intent;
+    await this.ensureStore();
+    const last = await this.store?.preference().catch(() => null);
+    if (intent === this.intent && !this.closed)
+      await this.fallback(typeof last === "string" ? last : undefined);
+  }
+
+  private async ensureStore() {
+    if (this.store || this.closed) return;
+    this.connecting ??= this.openStore().finally(() => {
+      this.connecting = undefined;
+    });
+    return this.connecting;
+  }
+
+  private async openStore() {
+    let store: PageStore | undefined;
+    try {
+      store = await this.connect(() => {
+        if (this.store !== store || this.closed) return;
+        this.store = null;
+        this.trash.stop();
+        this.unavailable = "Local storage closed. Retry to reconnect.";
+        for (const session of this.sessions.values()) void session.release();
+        this.changed();
+      });
+      const rows = await store.list();
+      if (this.closed) return store.close();
+      this.store = store;
+      this.unavailable = null;
+      this.replaceRows(rows);
+    } catch (error) {
+      store?.close();
+      this.unavailable = describe(error);
+    }
+    this.changed();
+  }
+
+  private replaceRows(rows: CatalogueRow[]) {
+    for (const id of this.invalid.keys()) this.unreadable.delete(id);
+    this.invalid.clear();
+    this.catalogue.clear();
+    for (const row of rows) {
+      if ("problem" in row) {
+        this.invalid.set(row.id, row);
+        this.unreadable.set(row.id, { message: row.problem, recoverable: false });
+      } else this.catalogue.set(row.id, row);
+    }
+    this.trash.schedule();
+    for (const [id, session] of this.sessions) {
+      if (session === this.active || session.dirty || !session.base) continue;
+      if (!sameVersion(session.base.entry, this.catalogue.get(id))) {
+        this.sessions.delete(id);
+        void session.dispose();
+      }
+    }
+  }
+
+  dismissNotice() {
+    this.notice = null;
+    this.changed();
+  }
+
+  async refresh() {
+    const { store, intent, active } = this;
+    if (!store) return;
+    try {
+      const rows = await store.list();
+      if (store !== this.store || this.closed) return;
+      this.replaceRows(rows);
+      // A reader may have been suspended while the writer removed the page.
+      // Never discard a protected local edit or interrupt a newer navigation.
+      if (
+        active?.readOnly &&
+        !active.dirty &&
+        active === this.active &&
+        !this.managing &&
+        intent === this.intent &&
+        this.catalogue.get(active.id)?.deletedAt !== null
+      ) {
+        this.sessions.delete(active.id);
+        void active.dispose();
+        this.notice = active.title + " is no longer available in the active page list.";
+        await this.fallback();
+      }
+    } catch (error) {
+      this.notice = describe(error);
+    }
+    this.changed();
+  }
+
+  rows(query = ""): Row[] {
+    const rows = new Map(this.invalid);
+    for (const entry of this.catalogue.values())
+      if (entry.deletedAt === null) rows.set(entry.id, entry);
+    for (const session of this.sessions.values()) {
+      if (session.dirty || session === this.active) rows.set(session.id, session);
+    }
+    const search = query.trim().toLowerCase();
+    return [...rows.values()]
+      .filter((row) => row.title.toLowerCase().includes(search))
+      .sort(recent);
+  }
+
+  private async fallback(preferred?: string) {
+    const intent = ++this.intent;
+    const rows = this.rows();
+    const preferredRow = rows.find((row) => row.id === preferred);
+    if (preferredRow) rows.unshift(...rows.splice(rows.indexOf(preferredRow), 1));
+    for (const row of rows) {
+      if (await this.visit(row.id, intent)) return;
+      if (this.intent !== intent || this.closed) return;
+    }
+    if (!this.closed && this.intent === intent) this.blank(false);
+  }
+
+  create(title = untitled) {
+    if (this.managing) return;
+    this.blank(true, title.trim() || untitled);
+  }
+
+  private blank(explicit: boolean, title = untitled) {
+    this.newPage({ title, page: createPage(this.nextId(), this.nextId()) }, explicit);
+  }
+
+  private newPage(named: NamedPage, save = true) {
+    this.intent++;
+    const session = new Session(this, named);
+    this.sessions.set(session.id, session);
+    this.activate(session);
+    if (save) session.commit();
+  }
+
+  async open(id: string) {
+    if (this.managing) return false;
+    return this.visit(id, ++this.intent);
+  }
+
+  private async visit(id: string, intent: number) {
+    const prior = this.sessions.get(id);
+    const invalid = this.invalid.get(id);
+    if (invalid && !prior?.dirty) {
+      this.notice = invalid.title + " — " + this.unreadable.get(id)?.message;
+      this.changed();
+      return false;
+    }
+    const store = this.store;
+    if (
+      prior &&
+      (prior.dirty || !store || (!prior.readOnly && prior.rights?.current()) || !prior.base)
+    ) {
+      this.activate(prior);
+      return true;
+    }
+    if (!store) return false;
+    let owner: Ownership | null = null;
+    try {
+      await prior?.releasing;
+      const access = await store.claim(id);
+      owner = access.owner;
+      if (this.closed || intent !== this.intent) return false;
+      const { entry } = access;
+      requireCurrent(entry && entry.deletedAt === null);
+      const existing = prior && sameVersion(prior.base?.entry, entry);
+      const [loaded, place] = await Promise.all([
+        existing ? null : store.read(id),
+        store.preference(id).catch(() => null),
+      ]);
+      if (this.closed || this.store !== store || intent !== this.intent) return false;
+      const session = loaded ? new Session(this, loaded, loaded) : prior!;
+      if (prior && session !== prior) void prior.dispose();
+      if (session.viewFailed && owner && !session.readOnly) session.resetInput();
+      else session.resetInput(place ?? null);
+      session.setOwner(owner);
+      owner = null;
+      this.sessions.set(id, session);
+      this.catalogue.set(id, session.base!.entry);
+      this.unreadable.delete(id);
+      this.activate(session);
+      return true;
+    } catch (error) {
+      if (this.intent === intent && !this.closed) {
+        const message = describe(error);
+        if (error instanceof DocumentError) {
+          const previous = this.catalogue.get(id)?.previous;
+          const recoverable =
+            !!previous &&
+            (await store.read(id, "previous").then(
+              () => true,
+              () => false,
+            ));
+          if (this.intent !== intent || this.closed) return false;
+          this.unreadable.set(id, { message, recoverable });
+        }
+        this.notice = (this.catalogue.get(id)?.title ?? "Page") + " — " + message;
+        this.changed();
+      }
+      return false;
+    } finally {
+      await owner?.release().catch(() => {});
+    }
+  }
+
+  private activate(session: Session) {
+    const outgoing = this.active;
+    this.finishText?.();
+    this.finishText = null;
+    this.active = session;
+    this.activation++;
+    if (outgoing === session) session.resetInput();
+    else if (outgoing) {
+      outgoing.resetInput();
+      outgoing.flushView();
+      outgoing.releaseIfIdle();
+      if (!outgoing.base && !outgoing.dirty) {
+        this.sessions.delete(outgoing.id);
+        void outgoing.dispose();
+      }
+    }
+    this.rememberActive(session);
+    this.changed();
+  }
+
+  dispatch(visit: number, action: EditorAction) {
+    if (visit === this.activation && (!this.managing || action.type === "view/resize"))
+      this.active?.dispatch(action);
+  }
+
+  rename(visit: number, title: string) {
+    if (visit === this.activation && !this.managing) this.active?.rename(title);
+  }
+
+  saved(session: Session, first: boolean) {
+    if (this.sessions.get(session.id) !== session || !session.base) return;
+    this.catalogue.set(session.id, session.base.entry);
+    if (first && this.active === session) this.rememberActive(session);
+  }
+
+  lost(session: Session) {
+    if (session === this.active) {
+      this.finishText?.();
+      this.finishText = null;
+      session.resetInput();
+      this.activation++;
+    }
+    this.changed();
+  }
+
+  private rememberActive(session: Session) {
+    const { store, activation } = this;
+    const { rights, base } = session;
+    if (!store || !rights || !base) return;
+    this.lastWrite = this.lastWrite.then(async () => {
+      if (this.closed || this.activation !== activation || session.rights !== rights) return;
+      try {
+        await store.remember(session.id, rights.token, base.entry.generation, "last");
+        session.lastFailed = false;
+      } catch {
+        if (this.activation === activation) session.lastFailed = true;
+      }
+      this.changed();
+    });
+  }
+
+  async retry(id: string) {
+    await this.ensureStore();
+    const session = this.sessions.get(id);
+    if (!session || !this.store) return;
+    if (session.dirty) session.submit(true);
+    else if (session === this.active) {
+      if (!session.rights && session.base) await this.open(id);
+      else {
+        if (session.lastFailed) this.rememberActive(session);
+        if (session.viewFailed) session.retryView();
+      }
+    }
+    this.changed();
+  }
+
+  canManage(visit: number, base: Snapshot) {
+    const session = this.active;
+    return (
+      !this.closed &&
+      !!this.store &&
+      this.activation === visit &&
+      session?.base === base &&
+      !session.readOnly &&
+      session.rights?.current() === true &&
+      !session.state.text &&
+      !session.dirty &&
+      !session.saving
+    );
+  }
+
+  async remove(visit: number, base: Snapshot) {
+    const { active, store } = this;
+    if (!active || !store || this.managing || !this.canManage(visit, base)) return;
+    this.managing = true;
+    this.intent++;
+    this.changed();
+    try {
+      const trashed = await store.trash(base.entry, active.rights!.token, "remove");
+      if (this.closed) return;
+      this.catalogue.set(active.id, trashed);
+      this.sessions.delete(active.id);
+      this.trash.schedule();
+      await active.dispose();
+      if (!this.closed) await this.fallback();
+    } catch (error) {
+      this.notice = "Could not move the page to Trash. " + describe(error);
+    } finally {
+      this.managing = false;
+      this.changed();
+    }
+  }
+
+  async restoreTrash(row: Entry, visit: number) {
+    if (this.managing || this.closed || !this.store || visit !== this.activation) return;
+    this.managing = true;
+    const intent = ++this.intent;
+    this.changed();
+    try {
+      await this.trash.restore(row);
+      if (this.intent === intent && !this.closed) await this.visit(row.id, intent);
+    } catch (error) {
+      this.notice = describe(error);
+    } finally {
+      this.managing = false;
+      this.changed();
+    }
+  }
+
+  async restorePrevious(visit: number, base: Snapshot) {
+    const session = this.active;
+    const store = this.store;
+    if (!session || !store || this.managing || !base.entry.previous || !this.canManage(visit, base))
+      return;
+    this.managing = true;
+    this.intent++;
+    this.changed();
+    try {
+      const prior = await store.read(session.id, "previous");
+      requireCurrent(this.canManage(visit, base) && sameVersion(base.entry, prior.entry));
+      const restored = await store.save({
+        page: prior.page,
+        title: prior.title,
+        base,
+        token: session.rights!.token,
+        editedAt: this.now(),
+        writeId: this.nextId(),
+      });
+      if (this.closed || this.active !== session) return;
+      this.catalogue.set(session.id, restored.entry);
+      session.replace(restored);
+      this.notice = null;
+      this.activate(session);
+    } catch (error) {
+      this.notice = "Could not restore the previous version. " + describe(error);
+    } finally {
+      this.managing = false;
+      this.changed();
+    }
+  }
+
+  async copy(id: string, visit: number, which: "current" | "previous" = "current") {
+    if (this.activation !== visit || this.managing) return;
+    const session = this.sessions.get(id);
+    const intent = ++this.intent;
+    const newId = this.nextId();
+    if (session?.readOnly && session.dirty) {
+      // Transfer the at-risk state into a fresh queue. The original remains in
+      // the catalogue with the writer's saved contents.
+      const page = { ...session.state.page, id: newId };
+      this.sessions.delete(id);
+      void session.dispose();
+      this.newPage({ page, title: session.title + " (copy)" });
+      return;
+    }
+    if (!this.store) return;
+    try {
+      const named = await this.store.copy(id, newId, which);
+      if (this.intent === intent && !this.closed) {
+        this.notice = null;
+        this.newPage(named);
+      }
+    } catch (error) {
+      this.notice = describe(error);
+      this.changed();
+    }
+  }
+
+  get unsafe() {
+    return (
+      this.managing ||
+      !!this.active?.state.text ||
+      [...this.sessions.values()].some((session) => session.dirty)
+    );
+  }
+
+  flush() {
+    for (const session of this.sessions.values()) {
+      session.submit();
+      session.flushView();
+    }
+  }
+
+  async resume() {
+    await Promise.all([...this.sessions.values()].map((session) => session.rights?.check()));
+    await this.refresh();
+  }
+
+  async close() {
+    this.closed = true;
+    this.trash.stop();
+    this.intent++;
+    await Promise.all([...this.sessions.values()].map((session) => session.dispose()));
+    this.store?.close();
+  }
+}
