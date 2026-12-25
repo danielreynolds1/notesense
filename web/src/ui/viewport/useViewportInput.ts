@@ -1,9 +1,10 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import type { EditorAction, EditorState, InkAction } from "../../editor/reducer";
@@ -73,14 +74,45 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
   const wheelDelta = useRef(0);
   const spaceHeld = useRef(false);
 
-  useLayoutEffect(() => {
-    const active = drag.current;
-    if (active?.kind === "draw" && active.id !== activeEdit?.id) {
+  const finish = useCallback(
+    (commit: boolean) => {
+      const active = drag.current;
+      if (!active) return;
+      // Releasing capture can itself fire lostpointercapture. Drop ownership first.
       drag.current = null;
       release(active);
+      if (active.kind === "pan") return;
       setPreview(null);
-    }
-  }, [activeEdit, preview]);
+      onInput(
+        commit
+          ? { type: "ink/draw", id: active.id, points: active.path.points() }
+          : { type: "ink/cancel", id: active.id },
+      );
+    },
+    [onInput],
+  );
+
+  useLayoutEffect(() => {
+    const active = drag.current;
+    if (active?.kind === "draw" && active.id !== activeEdit?.id) finish(false);
+  });
+
+  useLayoutEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") finish(false);
+    };
+    const blur = () => {
+      spaceHeld.current = false;
+      finish(false);
+    };
+    window.addEventListener("keydown", escape);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("blur", blur);
+      finish(false);
+    };
+  }, [finish]);
 
   useEffect(() => {
     const surface = ref.current;
@@ -122,18 +154,21 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
   }
 
   function startDrag(event: SurfacePointer) {
-    if (!event.isPrimary || drag.current) return;
     const { currentTarget: surface, pointerId, pointerType } = event;
+    // A pen and a finger can both be primary. An ignored finger must not steal focus.
+    const touch = pointerType === "touch";
+    if (touch) event.preventDefault();
+    if (!event.isPrimary || drag.current) return;
     const middle = pointerType === "mouse" && event.button === 1;
     if (!middle && event.button !== 0) return;
     const temporaryPan = middle || (pointerType === "mouse" && spaceHeld.current);
-    if (temporaryPan || pointerType === "touch") event.preventDefault();
+    if (temporaryPan) event.preventDefault();
     const base = { surface, pointerId, start: view };
     if (temporaryPan || tools.selected === "pan") {
       drag.current = { ...base, kind: "pan", origin: { x: event.clientX, y: event.clientY } };
     } else {
-      const touch = pointerType === "touch";
       if (!target || (touch && !tools.drawWithTouch) || tools.selected === "eraser") return;
+      if (!touch && pointerType !== "mouse" && pointerType !== "pen") return;
       const origin = surface.getBoundingClientRect();
       const point = unproject(view, relativePoint(event.nativeEvent, origin));
       const id = newId();
@@ -166,27 +201,16 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
     if (!active || active.pointerId !== event.pointerId) return;
     const commit = event.type === "pointerup";
     if (commit) moveDrag(event);
-    drag.current = null;
-    if (active.kind === "draw") {
-      setPreview(null);
-      onInput(
-        commit
-          ? { type: "ink/draw", id: active.id, points: active.path.points() }
-          : { type: "ink/cancel", id: active.id },
-      );
-    }
-    release(active);
+    finish(commit);
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (
-      drag.current ||
-      event.target !== event.currentTarget ||
-      event.metaKey ||
-      event.altKey ||
-      event.ctrlKey
-    )
+  function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget || event.metaKey || event.altKey || event.ctrlKey)
       return;
+    if (drag.current) {
+      if (event.key === " " || arrowDisplacements.has(event.key)) event.preventDefault();
+      return;
+    }
     if (event.key === " ") {
       event.preventDefault();
       spaceHeld.current = true;
@@ -207,7 +231,7 @@ export function useViewportInput({ view, tools, target, activeEdit, onInput }: V
     onPointerCancel: endDrag,
     onLostPointerCapture: endDrag,
     onKeyDown,
-    onKeyUp(event: KeyboardEvent<HTMLDivElement>) {
+    onKeyUp(event: ReactKeyboardEvent<HTMLDivElement>) {
       if (event.key === " ") spaceHeld.current = false;
     },
     onBlur() {

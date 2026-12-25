@@ -31,7 +31,9 @@ export function PageViewport({ layers, renderItem, ...props }: PageViewportProps
       tabIndex={0}
       aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space Escape"
       aria-label="Page canvas"
-      aria-describedby="canvas-help"
+      aria-describedby={
+        props.tools.selected !== "pan" && !props.target ? "layer-status canvas-help" : "canvas-help"
+      }
       className={`relative min-h-0 min-w-0 touch-none overflow-clip bg-white select-none [grid-area:canvas] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${cursor}`}
     >
       <LayerStack layers={layers} renderItem={renderItem} draft={draft} />

@@ -19,11 +19,43 @@ type Interaction =
 
 type LayersPanelProps = {
   rows: readonly LayerRowData[];
+  editingBlocked: boolean;
   onAdd: () => void;
   onAction: (action: LayerAction) => void;
 };
 
-export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
+function SelectedLayerStatus({ layer, blocked }: { layer: LayerRowData; blocked: boolean }) {
+  const reasons = [!layer.visible && "hidden", layer.locked && "locked"].filter(Boolean);
+  const remedy = layer.visible ? "Unlock" : layer.locked ? "Show and unlock" : "Show";
+  return (
+    <output
+      className={
+        blocked
+          ? "mx-3 mb-2 flex shrink-0 items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-xs text-readout"
+          : "sr-only"
+      }
+    >
+      {blocked ? (
+        <>
+          <Icon name={layer.locked ? "lock" : "eyeOff"} className="size-4 text-muted" />
+          <span id="layer-status" className="min-w-0">
+            <span className="flex gap-1 font-medium text-ink">
+              <span className="truncate" title={layer.name}>
+                {layer.name}
+              </span>{" "}
+              <span className="shrink-0">is {reasons.join(" and ")}.</span>
+            </span>{" "}
+            {remedy} it to edit.
+          </span>
+        </>
+      ) : (
+        [`${layer.name} selected`, layerStatus(layer)].filter(Boolean).join(". ")
+      )}
+    </output>
+  );
+}
+
+export function LayersPanel({ rows, editingBlocked, onAdd, onAction }: LayersPanelProps) {
   const list = useRef<HTMLOListElement>(null);
   const [interaction, setInteraction] = useState<Interaction>({ kind: "idle" });
   const selected = rows.find((row) => row.selected);
@@ -156,6 +188,7 @@ export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
           <Icon name="plus" className="size-4" /> Add layer
         </ActionButton>
       </div>
+      {selected && <SelectedLayerStatus layer={selected} blocked={editingBlocked} />}
       <ol
         className="min-h-0 space-y-1 overflow-y-auto px-3 pt-1 pb-3 [overflow-anchor:none]"
         ref={list}
@@ -174,10 +207,6 @@ export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
           <Icon name="lock" className="ml-auto size-4 text-muted" />
         </li>
       </ol>
-      <output className="sr-only">
-        {selected &&
-          [`${selected.name} selected`, layerStatus(selected)].filter(Boolean).join(". ")}
-      </output>
       {deleting && (
         <DeleteLayerDialog
           name={deleting.name}

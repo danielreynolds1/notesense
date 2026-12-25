@@ -18,6 +18,7 @@ type EditorProps = {
 export function Editor({ initialPage, renderItem }: EditorProps) {
   const [state, dispatch] = useReducer(reduceEditor, initialPage, initialiseEditor);
   const { page, view } = state;
+  const target = editTarget(state);
   const layers = useMemo(() => projectedLayers({ page, view }), [page, view]);
   return (
     <main
@@ -45,12 +46,13 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
         layers={layers}
         renderItem={renderItem}
         tools={state.tools}
-        target={editTarget(state)}
+        target={target}
         activeEdit={state.activeEdit}
         onInput={dispatch}
       />
       <LayersPanel
         rows={layerRows(state)}
+        editingBlocked={state.tools.selected !== "pan" && !target}
         onAdd={() => dispatch({ type: "layer/add", id: newId() })}
         onAction={dispatch}
       />
