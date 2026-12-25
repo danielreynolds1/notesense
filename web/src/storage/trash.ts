@@ -1,5 +1,5 @@
 import { findEntry, ownedEntry, requireCurrent, sameVersion, type Entry } from "./catalogue";
-import { pageRange, request, transact, type Tables } from "./database";
+import { documentStores, pageRange, request, transact, type Tables } from "./database";
 
 export const retention = 30 * 24 * 60 * 60 * 1000;
 export const expired = (row: Entry, now: number) =>
@@ -44,7 +44,7 @@ export function changeTrash(
 export function purgePage(db: IDBDatabase, expected: Entry, now = Date.now) {
   return transact(
     db,
-    ["catalogue", "revisions", "items", "preferences", "writers"],
+    ["catalogue", "revisions", "items", "preferences", "writers", ...documentStores],
     "readwrite",
     async (table) => {
       const { id } = expected;
@@ -53,6 +53,7 @@ export function purgePage(db: IDBDatabase, expected: Entry, now = Date.now) {
       const range = pageRange(id);
       table("items").delete(range);
       table("revisions").delete(range);
+      for (const store of documentStores) table(store).delete(range);
       table("preferences").delete(["view", id]);
       await forgetLast(table, id);
       table("writers").delete(id);

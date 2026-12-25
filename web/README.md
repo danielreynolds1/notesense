@@ -20,8 +20,9 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 
 ### Recover a page
 
-- On a saved editable page, open its title and check the previous save time. Choose **Restore previous version** and confirm **Restore version**. The displaced version becomes the one previous save. A later successful edit replaces that recovery slot.
-- If a page is damaged or from an unsupported version, its row explains the problem. **Recover as a copy** opens a separate page when the previous version is readable. Damage to shared data can affect both versions.
+- On a saved editable page, open its title and check the previous save time. Choose **Restore previous version** and confirm **Restore version**. This restores the title and note layers and clears the page’s Undo history. Every published background revision remains available, even if you just imported it. The displaced save becomes the previous version. A later successful edit replaces that recovery slot.
+- **Read-only recovery** means the notes passed their own checks but a background resource failed. An unavailable diagram leaves a gap of exactly the saved size. If a layout is unavailable, the editor shows the notes at their stored coordinates on white. Alignment with the worksheet is uncertain. You can pan, zoom, use Fit and open other pages. No edits or autosaves can replace the original.
+- Open the title to see the problem in the page list. **Recover as a copy** opens the readable previous save under a new ID with just its own editions. Shared damage can affect both saves. Unsupported layouts, invalid references and damaged notes stay protected even on hidden layers. If neither save is readable, keep the site data and open another page. A newer release may be needed.
 - To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
 
 ## Local document formats
@@ -244,6 +245,12 @@ One tab at a time can edit each page. In another tab you can pan and zoom indepe
 
 ### Page document
 
+Opening the editor upgrades IndexedDB from schema 1 to 2 by adding the background and image stores. Existing white pages, preferences, Trash and both saves keep their keys and values. If blocked, finish saving and close other NoteSense tabs, then retry. **Earlier builds that request schema 1 cannot reopen this database after upgrade.** Use the current build again. Clearing browser data to downgrade would erase the library.
+
 [Format 1](src/storage/document.ts) wraps a title and the complete page in a versioned document. The white background sits below the back-to-front layer array. Each layer keeps its ID, name, visibility, lock and ordered items, even when hidden or far outside the view. Strokes store final page points and the original brush. Reading recomputes the painted bounds without smoothing again. Each [text box](src/model/text.ts) keeps its own layout version, bounds and editable structured content, including numbered lists, styled runs and line breaks.
 
-The format version describes how to read the document. Save revisions, local view preferences, active tools, selections, unfinished input and history are separate. [Round-trip tests](tests/unit/document.test.ts) cover the format example, a [mixed page](tests/fixtures/mixed.ts) and rejection of unfamiliar or damaged data before editing.
+Format 2 keeps the same note stack plus optional attachments and an ordered list of background IDs. Each [page-owned revision](src/storage/editions.ts) stores the original file bytes, approved layout, anchor rectangles, warnings and static images locally. The original can contain sensitive or invisible data, including markup omitted from the preview. Reopening reads the saved layout without executing or fetching source content. The local app files must still be available to start NoteSense.
+
+Each accepted edition uses more storage. A note edit reuses existing image and layout records. A copy gets independent records. Trash retains both saves and all page-owned resources for 30 days, then expiry removes only that page’s data. The selected background revision, camera, tools, selections, unfinished input and history are separate from saved content.
+
+The [upgrade](tests/browser/database.test.ts), [resource loss](tests/browser/backgroundRecovery.test.tsx) and [rollback and expiry](tests/browser/editionLifetime.test.tsx) tests use disposable databases. [Round-trip tests](tests/unit/document.test.ts) cover the format example, a [mixed page](tests/fixtures/mixed.ts) and rejection of unfamiliar or damaged data before editing.

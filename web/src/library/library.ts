@@ -3,6 +3,7 @@ import type { Preview } from "../importer/client";
 import { createPage } from "../model/page";
 import { requireCurrent, sameVersion, type CatalogueRow, type Entry } from "../storage/catalogue";
 import type { NamedPage } from "../storage/document";
+import { editions } from "../storage/editions";
 import type { PageStore } from "../storage/local";
 import type { Snapshot } from "../storage/pages";
 import { DocumentError } from "../storage/validation";
@@ -473,8 +474,16 @@ export class Library {
     try {
       const prior = await store.read(session.id, "previous");
       requireCurrent(this.canManage(visit, base) && sameVersion(base.entry, prior.entry));
+      // Roll back notes and title, retaining the entire published sequence.
+      const { background } = base.page;
+      const current = editions(background);
+      requireCurrent(
+        !prior.recovery &&
+          prior.page.background.kind === background.kind &&
+          editions(prior.page.background).every((edition, i) => current[i]?.id === edition.id),
+      );
       const restored = await store.save({
-        page: prior.page,
+        page: { ...prior.page, background },
         title: prior.title,
         base,
         token: session.rights!.token,
