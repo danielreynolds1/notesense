@@ -5,6 +5,7 @@ import type { Page } from "../model/page";
 import { Icon } from "./Icon";
 import { LayersPanel } from "./layers/LayersPanel";
 import { NavigationBar } from "./NavigationBar";
+import { newId } from "./newId";
 import { LayerStack, type RenderItem } from "./viewport/LayerStack";
 import { PageViewport } from "./viewport/PageViewport";
 import "./editor.css";
@@ -36,7 +37,7 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
       <LayersPanel
         rows={layerRows(state)}
         activeName={editTarget(state)?.name}
-        onAdd={() => dispatch({ type: "layer/add", id: crypto.randomUUID() })}
+        onAdd={() => dispatch({ type: "layer/add", id: newId() })}
         onSelect={(id) => dispatch({ type: "layer/select", id })}
         onToggle={(id) => dispatch({ type: "layer/toggle", id })}
       />

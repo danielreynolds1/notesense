@@ -1,13 +1,14 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createPage } from "../../src/model/page";
 import { Editor } from "../../src/ui/Editor";
+import { newId } from "../../src/ui/newId";
 
 import { renderMarks } from "./fixtures/marks";
 
 async function openLayers() {
-  const editor = await render(<Editor initialPage={createPage("page", "first")} />);
+  const editor = await render(<Editor initialPage={createPage(newId(), newId())} />);
   const panel = editor.getByRole("complementary", { name: "Layers" });
   const button = (name: string) => panel.getByRole("button", { name, exact: true });
   return { panel, button };
@@ -83,4 +84,16 @@ test("overlapping marks keep their paint order when selection or visibility chan
   await editor.getByRole("button", { name: "Show Layer 2" }).click();
   await expect.element(upper).toBeVisible();
   expect(topMark()).toBe(upper.element());
+});
+
+test("the page and new layers work when the browser only exposes getRandomValues", async () => {
+  vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  try {
+    const { button } = await openLayers();
+    await button("Add layer").click();
+    await expect.element(button("Layer 2")).toHaveAttribute("aria-pressed", "true");
+    await expect.element(button("Layer 1")).toHaveAttribute("aria-pressed", "false");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
