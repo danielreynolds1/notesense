@@ -1,8 +1,9 @@
-const stores = ["catalogue", "revisions", "items", "preferences", "writers"] as const;
-type Store = (typeof stores)[number];
+const original = ["catalogue", "revisions", "items", "preferences", "writers"] as const;
+export const documentStores = ["backgrounds", "images"] as const;
+type Store = (typeof original)[number] | (typeof documentStores)[number];
 export type Tables = (name: Store) => IDBObjectStore;
 
-export function openDatabase(name = "notesense", disconnected?: () => void, version = 1) {
+export function openDatabase(name = "notesense", disconnected?: () => void, version = 2) {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const opening = indexedDB.open(name, version);
     let cancelled = false;
@@ -17,9 +18,10 @@ export function openDatabase(name = "notesense", disconnected?: () => void, vers
           : opening.error,
       );
     opening.onupgradeneeded = (event) => {
-      if (cancelled) opening.transaction?.abort();
-      else if (!event.oldVersion)
-        for (const store of stores) opening.result.createObjectStore(store);
+      if (cancelled) return opening.transaction?.abort();
+      if (!event.oldVersion) for (const store of original) opening.result.createObjectStore(store);
+      if (event.oldVersion < 2 && version >= 2)
+        for (const store of documentStores) opening.result.createObjectStore(store);
     };
     opening.onsuccess = () => {
       const db = opening.result;

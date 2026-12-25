@@ -44,7 +44,11 @@ export class Session {
   releasing: Promise<void> | undefined;
   private edit = 0;
   private savedEdit = 0;
-  private uncertain: { writeId: string; edit: number } | null = null;
+  private uncertain: {
+    writeId: string;
+    edit: number;
+    background: EditorState["page"]["background"];
+  } | null = null;
   private viewTimer: ReturnType<typeof setTimeout> | undefined;
   private viewPending = false;
   private writingView = false;
@@ -159,13 +163,26 @@ export class Session {
         ) {
           const snapshot = await store.read(this.id);
           requireCurrent(sameVersion(snapshot.entry, head));
-          this.acknowledge(snapshot, attempt.edit);
+          // The matching write ID proves which immutable editions were saved.
+          // Restore their original identities after the structured clone.
+          const stored = snapshot.page.background;
+          const sent = attempt.background;
+          requireCurrent(stored.kind === sent.kind);
+          if (stored.kind === "document" && sent.kind === "document")
+            requireCurrent(
+              stored.revisions.length === sent.revisions.length &&
+                stored.revisions.every((r, i) => r.id === sent.revisions[i]?.id),
+            );
+          this.acknowledge(
+            { ...snapshot, page: { ...snapshot.page, background: sent } },
+            attempt.edit,
+          );
         } else requireCurrent(sameVersion(head, this.base?.entry));
       }
       if (!this.dirty || this.disposed) return;
       const edit = this.edit;
       const writeId = this.host.nextId();
-      this.uncertain = { edit, writeId };
+      this.uncertain = { edit, writeId, background: this.state.page.background };
       const result = await store.save({
         base: this.base,
         token: owner.token,
