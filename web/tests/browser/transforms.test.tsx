@@ -132,6 +132,40 @@ test("width handles stay screen sized and resizing wraps from the same corner, w
   await expect.element(button("Undo")).toBeDisabled();
 });
 
+test("a wide character fits the edited, resized and restored selection at the minimum width", async () => {
+  const point = await openSketches();
+  await selectLabel(point);
+  const narrow = beginHandle(point, "Resize text box");
+  narrow("pointerup", -100);
+  await expect.poll(() => bounds("labelA").width).toBe(48);
+  await button("Edit").click();
+  await userEvent.keyboard("{Control>}a{/Control}W{Control>}a{/Control}");
+  await button("Format text").click();
+  await page.getByRole("combobox", { name: "Font size" }).selectOptions("96 px");
+  const editor = page.getByRole("textbox", { name: "Edit text" }).element();
+  const letter = editor.querySelector("span");
+  assert.isNotNull(letter);
+  const width = letter.getBoundingClientRect().width;
+  expect(width).toBeGreaterThan(48);
+  expect(editor.getBoundingClientRect().width).toBeCloseTo(width, 1);
+  await button("Done").click();
+  const checkWidth = () => {
+    const box = bounds("labelA");
+    const highlight = canvas().element().querySelector("[data-selected-id=labelA]");
+    expect(box.width).toBeCloseTo(width, 1);
+    expect(highlight?.getBoundingClientRect().width).toBeCloseTo(width, 1);
+  };
+  checkWidth();
+  const resize = beginHandle(point, "Resize text box");
+  resize("pointerup", -100);
+  await nextFrame();
+  checkWidth();
+  await button("Undo").click();
+  expect(bounds("labelA").width).toBe(48);
+  await button("Redo").click();
+  expect(bounds("labelA").width).toBeCloseTo(width, 1);
+});
+
 test("resize a label then move the sketch and undo position and reflow separately", async () => {
   const point = await openSketches();
   const before = layout();

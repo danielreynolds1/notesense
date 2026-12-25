@@ -44,7 +44,7 @@ function editingBox({ session, position, mount, zoom }: EditingSurface) {
       key={session.id}
       ref={mount}
       data-text-editor={session.itemId}
-      className="absolute origin-top-left cursor-text rounded-xs outline-2 outline-offset-4 outline-accent select-text"
+      className="absolute min-w-min origin-top-left cursor-text rounded-xs outline-2 outline-offset-4 outline-accent select-text"
       style={{
         left: position.x,
         top: position.y,

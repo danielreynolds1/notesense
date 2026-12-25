@@ -6,7 +6,7 @@ import { createTextBox, type TextBox } from "../../model/text";
 import { historyShortcut } from "../historyShortcut";
 import { clipboard } from "./clipboard";
 import { textKeymaps } from "./commands";
-import { measureTextHeight } from "./layout";
+import { measureTextSize } from "./layout";
 import { readDocument, textDocument, textSchema } from "./schema";
 
 type EditorOptions = {
@@ -98,8 +98,12 @@ export function createTextEditor(host: HTMLElement, options: EditorOptions) {
     const doc = textDocument(settled);
     if (!doc) return null;
     const { x: left, y: top } = position;
-    const height = measureTextHeight(settled, width);
-    return createTextBox(itemId, { left, top, right: left + width, bottom: top + height }, doc);
+    const size = measureTextSize(settled, width);
+    return createTextBox(
+      itemId,
+      { left, top, right: left + size.width, bottom: top + size.height },
+      doc,
+    );
   }
 
   return {

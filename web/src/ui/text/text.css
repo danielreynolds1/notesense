@@ -1,6 +1,7 @@
 /* Lay out at page scale for both ProseMirror and static content. */
 .note-text {
   display: flow-root;
+  min-width: min-content;
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.4;

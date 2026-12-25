@@ -95,7 +95,7 @@ Each selected item is highlighted inside one shared outline. The count shows how
 
 ### Moving, resizing and deleting
 
-1. Select just the label beside a sketch. Drag the width grip on the right to make it narrower. The words reflow from the same top left. Zooming keeps the grip the same size on screen.
+1. Select just the label beside a sketch. Drag the width grip on the right to make it narrower. Words reflow from the same top left. The box stays wide enough for the largest character. Zooming keeps the grip the same size on screen.
 2. Enclose the label and sketch. Drag either selected item or the shared move handle. The items keep their spacing. Releasing completes one move. Press Escape during a drag to cancel it.
 3. Choose **Undo** to put both items back. A second Undo restores the original width and wrapping. **Redo** applies those edits in order.
 

@@ -15,7 +15,7 @@ export function displayText(element: HTMLElement, doc: TextNode) {
   element.replaceChildren(content);
 }
 
-export function measureTextHeight(doc: TextNode, width: number) {
+export function measureTextSize(doc: TextNode, width: number) {
   const sample = document.createElement("div");
   sample.className = "note-text";
   sample.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none";
@@ -24,7 +24,9 @@ export function measureTextHeight(doc: TextNode, width: number) {
   displayText(sample, doc);
   document.body.append(sample);
   try {
-    return sample.getBoundingClientRect().height;
+    const size = sample.getBoundingClientRect();
+    // Keep fractional page coordinates unless an unbreakable glyph needs more room.
+    return { width: Math.max(width, size.width), height: size.height };
   } finally {
     sample.remove();
   }
@@ -35,6 +37,11 @@ export function resizeText(box: TextBox, requested: number, measured?: TextBox |
   const { left, top } = box.bounds;
   if (!Number.isFinite(width) || width === box.bounds.right - left) return box;
   if (measured && measured.bounds.right === left + width) return measured;
-  const height = measureTextHeight(readDocument(box.doc), width);
-  return createTextBox(box.id, { left, top, right: left + width, bottom: top + height }, box.doc);
+  const size = measureTextSize(readDocument(box.doc), width);
+  if (left + size.width === box.bounds.right) return box;
+  return createTextBox(
+    box.id,
+    { left, top, right: left + size.width, bottom: top + size.height },
+    box.doc,
+  );
 }

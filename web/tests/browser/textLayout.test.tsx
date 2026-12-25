@@ -2,7 +2,7 @@ import { assert, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Editor } from "../../src/ui/Editor";
-import { measureTextHeight } from "../../src/ui/text/layout";
+import { measureTextSize } from "../../src/ui/text/layout";
 import { readDocument } from "../../src/ui/text/schema";
 import { highlight, label, line, mixedPage } from "../fixtures/mixed";
 import { choose } from "./fixtures/layerControls";
@@ -55,7 +55,7 @@ test("text keeps its measured height and last line at different scales and Fit",
   assert.isNotNull(box);
   expect(box.querySelector("strong")).toHaveTextContent("First");
   expect(box.querySelector("h2")).toHaveStyle({ textAlign: "center" });
-  const height = measureTextHeight(readDocument(label.doc), 160);
+  const { height } = measureTextSize(readDocument(label.doc), 160);
   expect(box.getBoundingClientRect().height).toBeCloseTo(height, 1);
   const { innerWidth, innerHeight } = window;
   try {

@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import { updateLayer, type NoteItem } from "../../src/model/page";
 import { createTextBox, type TextDocument } from "../../src/model/text";
 import { Editor } from "../../src/ui/Editor";
-import { measureTextHeight } from "../../src/ui/text/layout";
+import { measureTextSize } from "../../src/ui/text/layout";
 import { readDocument } from "../../src/ui/text/schema";
 import "../../src/styles.css";
 import { densePage } from "./workload";
@@ -29,7 +29,7 @@ function mixedPage() {
       };
       const left = -360 + (n % 6) * 130;
       const top = -260 + Math.floor(n / 6) * 120;
-      const height = measureTextHeight(readDocument(doc), 108);
+      const { height } = measureTextSize(readDocument(doc), 108);
       items.push(
         createTextBox("caption-" + n, { left, top, right: left + 108, bottom: top + height }, doc),
       );
