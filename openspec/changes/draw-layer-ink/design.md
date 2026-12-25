@@ -149,7 +149,7 @@ The one-pixel smoothing limit, eight-pixel eraser radius and three-pixel drag th
 
 - [Accidental deletion before undo exists] → Preview removals, allow Escape and keep taps limited to one hit on the selected layer.
 - [A tiny mark can dominate Fit] → A four-unit dot alone in an 800 by 600 viewport currently yields 13,800% zoom. Preserve existing Fit semantics, test the next zoom-out and Reset, and leave a cap for a separate viewport decision.
-- [Devices report contact differently] → Exercise palm-first and stylus-first sequences on hardware, including a browser without coalesced samples. Record unavailable hardware checks separately from simulated events.
+- [Devices report contact differently] → Browser tests cover both contact orders and input with and without coalesced samples. Physical devices may classify palm contact differently.
 
 ## Input verification
 
@@ -162,7 +162,7 @@ Chromium 161.0.8219.4 ran the production build with Playwright mouse input and b
 | Pen and touch | Contact before the pen and contact during the stroke both left the view still. Lifting the resting contact did not end the pen gesture. Only the pen drew. |
 | Touch | At 320 by 700 and device pixel ratio 2, a finger left no mark until Draw with touch was enabled. A second finger did not alter the first finger's highlight. Touch cancellation restored the erased highlight, another tap removed it and Pan worked with the switch off. |
 
-Physical checks remain open. With a mouse, check the feel of small taps and fast curves, the temporary pan gestures, and recovery after cancelling an erasure. With a stylus and touchscreen where available, check natural pressure changes, palm contact before and during writing, finger opt-in and recovery after interruption. Actual palm classification and device latency depend on hardware.
+The user accepted these browser checks as sufficient for Phase 3. No separate results were reported for a physical mouse, stylus or touchscreen. Device latency and palm detection on real hardware remain unverified.
 
 ### Built editor walkthrough
 
