@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId } from "react";
 import { ActionButton } from "../ActionButton";
 
 type DeleteLayerDialogProps = {
@@ -7,21 +7,21 @@ type DeleteLayerDialogProps = {
   onConfirm: () => void;
 };
 
-export function DeleteLayerDialog({ name, onCancel, onConfirm }: DeleteLayerDialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const title = useId();
-  const description = useId();
+function showConfirmation(dialog: HTMLDialogElement | null) {
+  if (!dialog) return;
+  dialog.showModal();
+  // A scrollable heading can otherwise receive focus before the Cancel button.
+  dialog.querySelector("button")?.focus();
+  return () => dialog.close();
+}
 
-  useLayoutEffect(() => {
-    const modal = dialog.current;
-    if (!modal) return;
-    modal.showModal();
-    return () => modal.close();
-  }, []);
+export function DeleteLayerDialog({ name, onCancel, onConfirm }: DeleteLayerDialogProps) {
+  const title = useId();
+  const description = `${title}-description`;
 
   return (
     <dialog
-      ref={dialog}
+      ref={showConfirmation}
       aria-labelledby={title}
       aria-describedby={description}
       className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-white p-5 text-ink shadow-xl backdrop:bg-ink/35"

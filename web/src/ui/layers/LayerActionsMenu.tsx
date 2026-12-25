@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentProps, type KeyboardEvent } from "react";
+import type { ComponentProps, KeyboardEvent } from "react";
 import type { LayerRowData } from "../../editor/selectors";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
@@ -37,6 +37,10 @@ function MenuItem({ label, icon, onClick, disabled }: MenuItemProps) {
   );
 }
 
+function focusFirstAction(menu: HTMLDivElement | null) {
+  menu?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
+}
+
 function navigateMenu(event: KeyboardEvent<HTMLDivElement>) {
   const items = Array.from(
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:enabled'),
@@ -63,12 +67,7 @@ export function LayerActionsMenu({
   onClose,
   onChoose,
 }: LayerActionsMenuProps) {
-  const menu = useRef<HTMLDivElement>(null);
   const label = `Actions for ${layer.name}`;
-
-  useLayoutEffect(() => {
-    if (open) menu.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
-  }, [open]);
 
   return (
     <div
@@ -94,7 +93,7 @@ export function LayerActionsMenu({
       </ActionButton>
       {open && (
         <div
-          ref={menu}
+          ref={focusFirstAction}
           role="menu"
           tabIndex={-1}
           aria-label={label}

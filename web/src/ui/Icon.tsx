@@ -1,10 +1,10 @@
 const paths = {
   trash: "M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7",
-  grip: "M9 5v.5M15 5v.5M9 11.75v.5M15 11.75v.5M9 18.5v.5M15 18.5v.5",
+  grip: "M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01",
   up: "M12 20V4M5 11l7-7 7 7",
   down: "M12 4v16M5 13l7 7 7-7",
   rename: "m15 5 4 4m-16 12 5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16Z",
-  more: "M5 12h.01M12 12h.01M19 12h.01M5 11.5v1M12 11.5v1M19 11.5v1",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   unlock:
     "M7 10V7a5 5 0 0 1 10 0M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm6 5v1",
   layers: "M2 7 12 2l10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5",
@@ -34,7 +34,7 @@ export function Icon({ name, className = "size-5" }: IconProps) {
       aria-hidden="true"
       className={`shrink-0 fill-none stroke-current ${className}`}
       viewBox="0 0 24 24"
-      strokeWidth="1.8"
+      strokeWidth={name === "grip" || name === "more" ? 3 : 1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
     >

@@ -48,6 +48,20 @@ test("empty layers require confirmation and pressing Enter initially cancels", a
   expect(rowNames()).toEqual(["Layer 2", "Layer 1", "Background"]);
 });
 
+test("Cancel keeps initial focus even when a long layer name needs scrolling", async () => {
+  const name = "Reference".repeat(90);
+  await renderMarks();
+  await choose("Layer 1", "Rename");
+  await page.getByRole("textbox").fill(name);
+  await userEvent.keyboard("{Enter}");
+  await choose(name, "Delete");
+  const title = dialog(name).getByRole("heading").element();
+  expect(title.scrollHeight).toBeGreaterThan(title.clientHeight);
+  await expect.element(button("Cancel")).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(actionsFor(name)).toHaveFocus();
+});
+
 test("Escape and Cancel preserve a hidden layer and its marks and restore the invoking button", async () => {
   const editor = await renderMarks();
   await button("Hide Layer 1").click();

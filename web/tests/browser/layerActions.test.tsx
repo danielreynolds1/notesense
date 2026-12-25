@@ -165,6 +165,36 @@ test("Escape, Cancel and leaving the field discard the draft", async () => {
   }
 });
 
+test("phone menus fit at either end of the list and stay open until their button scrolls away", async () => {
+  const original = { width: window.innerWidth, height: window.innerHeight };
+  try {
+    await page.viewport(320, 700);
+    const editor = await renderMarks();
+    const list = editor.getByRole("list").element();
+    const menu = editor.getByRole("menu");
+    for (let i = 0; i < 6; i++) await editor.getByRole("button", { name: "Add layer" }).click();
+
+    for (const name of ["Layer 8", "Layer 1"]) {
+      await actionsFor(name).click();
+      await expect.element(menu).toHaveAccessibleName(`Actions for ${name}`);
+      const bounds = menu.element().getBoundingClientRect();
+      expect(bounds.left).toBeGreaterThanOrEqual(0);
+      expect(bounds.right).toBeLessThanOrEqual(320);
+      expect(bounds.top).toBeGreaterThanOrEqual(0);
+      expect(bounds.bottom).toBeLessThanOrEqual(700);
+      expect(menu.element().scrollHeight).toBe(menu.element().clientHeight);
+      list.scrollTop += name === "Layer 8" ? 8 : -8;
+      await userEvent.keyboard("{End}");
+      await expect.element(command("Delete")).toHaveFocus();
+      list.scrollTop = name === "Layer 8" ? list.scrollHeight : 0;
+      await expect.element(menu).not.toBeInTheDocument();
+    }
+    await expect.element(editor.getByRole("status")).toHaveTextContent("Layer 8 selected");
+  } finally {
+    await page.viewport(original.width, original.height);
+  }
+});
+
 test("long names fit the phone layout and a renamed layer frees its number", async () => {
   const original = { width: window.innerWidth, height: window.innerHeight };
   try {

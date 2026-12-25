@@ -39,5 +39,9 @@ Use the [layer scenarios](specs/page-layers/spec.md) and [design](design.md). Pa
 
 ## 6. Verify the complete editor
 
-- [ ] 6.1 Run `npm run check` and `npm run build`. Review the final component tree against the [state ownership decisions](design.md#4-keep-transient-interactions-in-the-layers-panel). Verify one editor reducer, narrow props, no consecutive hooks for related state, no effects that copy or repair state and no new model or editor dependencies on React or the DOM.
-- [ ] 6.2 Run `npm run preview` and exercise the built app on desktop and at 320 CSS pixels. Rename, move, lock, hide, show, unlock and delete across multiple rows. Verify the final menu is reachable at both ends of a long list, navigation and the background remain intact, reload starts a blank session and the console stays clean. Stop the preview server.
+- [x] 6.1 Run `npm run check` and `npm run build`. Review the final component tree against the [state ownership decisions](design.md#4-keep-transient-interactions-in-the-layers-panel). Verify one editor reducer, narrow props, no consecutive hooks for related state, no effects that copy or repair state and no new model or editor dependencies on React or the DOM.
+- [x] 6.2 Run `npm run preview` and exercise the built app on desktop and at 320 CSS pixels. Rename, move, lock, hide, show, unlock and delete across multiple rows. Verify the final menu is reachable at both ends of a long list, navigation and the background remain intact, reload starts a blank session and the console stays clean. Stop the preview server.
+
+## Implementation note
+
+The editor moved to Tailwind before implementation. The styles planned for `layers.css` in tasks 1.4 and 4.1 live alongside the controls in `src/ui/layers/` as Tailwind utilities.

@@ -69,6 +69,16 @@ export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
     setInteraction(id ? { kind: "idle", focus: { actionsFor: id } } : { kind: "idle" });
   }
 
+  function handleScroll() {
+    if (interaction.kind !== "menu") return drag.onScroll();
+    const panel = list.current;
+    if (!panel) return;
+    // Focusing a command can scroll its row into view. Only dismiss an offscreen menu.
+    const trigger = panel.querySelector('[aria-expanded="true"]')?.getBoundingClientRect();
+    const { top, bottom } = panel.getBoundingClientRect();
+    if (!trigger || trigger.bottom <= top || trigger.top >= bottom) close();
+  }
+
   function choose(layer: LayerRowData, command: LayerCommand) {
     switch (command) {
       case "delete":
@@ -135,7 +145,7 @@ export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
 
   return (
     <aside
-      className="flex min-h-0 w-[clamp(260px,22vw,310px)] flex-col border-l border-line bg-panel [grid-area:layers] stacked:w-full stacked:border-t stacked:border-l-0"
+      className="flex min-h-0 w-[clamp(280px,22vw,310px)] flex-col border-l border-line bg-panel [grid-area:layers] stacked:w-full stacked:border-t stacked:border-l-0"
       aria-label="Layers"
     >
       <div className="flex shrink-0 items-center justify-between px-4 pt-5 pb-4 stacked:px-3.5 stacked:pt-2.5 stacked:pb-1.5">
@@ -149,7 +159,7 @@ export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
       <ol
         className="min-h-0 space-y-1 overflow-y-auto px-3 pt-1 pb-3 [overflow-anchor:none]"
         ref={list}
-        onScroll={drag.onScroll}
+        onScroll={handleScroll}
       >
         {rows.map(renderRow)}
         <li className="flex min-h-16 items-center gap-2 rounded-xl border border-transparent pr-4 pl-8 stacked:min-h-14">
