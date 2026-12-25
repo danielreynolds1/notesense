@@ -5,11 +5,11 @@ Paths and commands are relative to `web/`. Use the [web setup instructions](../.
 ## 1. Represent and render ordered mixed content
 
 - [ ] 1.1 Check the Phase 3 integration points in the target checkout. Run the ink and layer tests and confirm one completed stroke and one sweep touching several strokes produce exactly two accepted edits with stable IDs and original ordering.
-- [ ] 1.2 Add the ProseMirror modules needed for model, state, view, commands, lists, keymaps and local history, plus DOMPurify, using the pinned pnpm. Verify the manifest and lockfile with `pnpm install --frozen-lockfile` and `pnpm peers check`.
+- [x] 1.2 Add the ProseMirror modules needed for model, state, view, commands, lists, keymaps and local history, plus DOMPurify, using the pinned pnpm. Verify the manifest and lockfile with `pnpm install --frozen-lockfile` and `pnpm peers check`.
 - [ ] 1.3 Extend `src/model/page.ts` and the item constructors with versioned [rich text](specs/page-text/spec.md) and page bounds. Restrict ink geometry and erasing to stroke items. Unit test mixed item ordering, normalised formatting, blank content, rejected invalid attributes and unchanged sibling references. Run `pnpm run typecheck`.
-- [ ] 1.4 Give `LayerStack` a static text renderer alongside the Phase 3 stroke renderer. Use the same typography for display and unit-scale measurement. In Chromium verify interleaved stroke, box and highlight order at 125% zoom, across layer moves and after hide/show.
-- [ ] 1.5 Extend projection and [Fit](specs/editor-viewport/spec.md) tests with clipped text, a locked off-screen box and a hidden outlier. Assert the specified (40, 45) centre, full last line and stable fractional dimensions across zoom and browser resize.
-- [ ] 1.6 Add a mixed-page data fixture with hidden and distant items. Round-trip its committed data through plain JSON in tests and verify identity, formatting, stroke geometry, order and layout survive without selection, UI objects or history. Describe the Phase 5 handoff in the README's state and rendering section.
+- [x] 1.4 Give `LayerStack` a static text renderer alongside the Phase 3 stroke renderer. Use the same typography for display and unit-scale measurement. In Chromium verify interleaved stroke, box and highlight order at 125% zoom, across layer moves and after hide/show.
+- [x] 1.5 Extend projection and [Fit](specs/editor-viewport/spec.md) tests with clipped text, a locked off-screen box and a hidden outlier. Assert the specified (40, 45) centre, full last line and stable fractional dimensions across zoom and browser resize.
+- [x] 1.6 Add a mixed-page data fixture with hidden and distant items. Round-trip its committed data through plain JSON in tests and verify identity, formatting, stroke geometry, order and layout survive without selection, UI objects or history. Describe the Phase 5 handoff in the README's state and rendering section.
 
 ## 2. Build page history and layer recovery
 

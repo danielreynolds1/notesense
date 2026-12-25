@@ -1,10 +1,12 @@
 import { memo, type ReactNode } from "react";
 import type { ProjectedItem } from "../../editor/selectors";
+import type { Stroke } from "../../model/ink";
 import type { NoteItem } from "../../model/page";
+import { TextContent } from "../text/TextContent";
 
 export type RenderItem = (item: NoteItem) => ReactNode;
 
-const Ink = memo(function Ink({ item }: { item: NoteItem }) {
+const Ink = memo(function Ink({ item }: { item: Stroke }) {
   const { brush, bounds, points } = item;
   const { left, top, right, bottom } = bounds;
   const radius = brush.width / 2;
@@ -44,7 +46,13 @@ export function LayerStack({ items, renderItem }: LayerStackProps) {
       className="absolute"
       style={{ left: position.x, top: position.y, width: size.width, height: size.height }}
     >
-      {renderItem ? renderItem(item) : <Ink item={item} />}
+      {renderItem ? (
+        renderItem(item)
+      ) : item.kind === "stroke" ? (
+        <Ink item={item} />
+      ) : (
+        <TextContent box={item} zoom={size.width / (item.bounds.right - item.bounds.left)} />
+      )}
     </div>
   ));
 }

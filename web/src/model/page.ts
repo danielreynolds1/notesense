@@ -1,8 +1,9 @@
 import { union, type Bounds } from "./geometry";
 import type { Stroke } from "./ink";
 import { nextLayerName, validateLayerName } from "./layerNames";
+import type { TextBox } from "./text";
 
-export type NoteItem = Stroke;
+export type NoteItem = Stroke | TextBox;
 
 export type NoteLayer = Readonly<{
   id: string;

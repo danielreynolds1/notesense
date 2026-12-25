@@ -89,4 +89,10 @@ Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfi
 - [LayersPanel](src/ui/layers/LayersPanel.tsx) owns one interaction at a time. A menu, rename draft, drag preview or deletion prompt targets a layer by ID. The menu and [drag handle](src/ui/layers/useLayerDrag.ts) share the same move action. Previewing a drop leaves the page unchanged.
 - [Viewport input](src/ui/viewport/useViewportInput.ts) keeps the drag start in a ref. Its effect observes the size of the page surface and disconnects on unmount.
 - [Ink](src/model/ink.ts) keeps each stroke's ID, brush (tool, colour, width and opacity), smoothed page points and bounds in memory. A dot is a single point. The bounds include the round ends and half the width on each side. Screen positions and temporary previews stay outside the page.
-- [LayerStack](src/ui/viewport/LayerStack.tsx) renders the projected strokes in paint order as SVG paths or circles. It scales each shape with the viewport while keeping page coordinates intact. The browser tests also supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Only on-screen items are rendered. Fit uses the bounds of every visible layer before clipping.
+- [LayerStack](src/ui/viewport/LayerStack.tsx) paints ink and text in a single item sequence per layer. Text wraps in page units before scaling. The browser tests can supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Fit uses the bounds of every visible layer before clipping.
+
+### Data for future local saving
+
+Phase 5 can use the complete committed page, including hidden layers and distant notes. Keep the page ID and background, the ordered layers with their IDs, names, locks and visibility, and the ordered items with their IDs and kinds. Preserve each stroke's final points and brush. A [text box](src/model/text.ts) includes its layout version, page bounds and structured document with styled runs, blocks, list numbering and line breaks. The [mixed page fixture](tests/fixtures/mixed.ts) exercises that boundary.
+
+The view, tool settings, selected layer and items, text draft, caret, gestures, dialogs and history belong to the editing session. Reloading still clears the session.
