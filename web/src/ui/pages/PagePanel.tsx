@@ -152,6 +152,11 @@ export function PagePanel({ library, active, details, close }: Props) {
           value={query}
           onChange={(e) => search(e.currentTarget.value)}
           onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              close();
+              return;
+            }
             if (event.key === "Enter" && !event.nativeEvent.isComposing && filtered[0])
               choose(filtered[0].id);
           }}

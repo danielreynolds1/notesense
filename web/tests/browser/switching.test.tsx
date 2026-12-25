@@ -87,3 +87,50 @@ test("a late paste cannot revive a blank draft or follow its user onto another p
     read.mockRestore();
   }
 });
+
+function departureWarning() {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+function background() {
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  try {
+    document.dispatchEvent(new Event("visibilitychange"));
+  } finally {
+    hidden.mockRestore();
+  }
+}
+
+test("an unfinished box stays live on hide and departure warnings follow unsaved pages across switches", async () => {
+  const { library, store, records } = await mount();
+  const status = page.getByRole("status", { name: "Save status" });
+  expect(departureWarning()).toBe(false);
+  const box = await type("Confirmed");
+  await expect.element(status).toHaveTextContent("Finish text to save");
+  expect(departureWarning()).toBe(true);
+  background();
+  await nextFrame();
+  expect(box).toHaveFocus();
+  expect(library.active?.state.text).toBeTruthy();
+  expect(records.get("a")?.page.layers[0]?.items).toHaveLength(0);
+  expect(store.save).not.toHaveBeenCalled();
+  const gate = deferred<never>();
+  store.save.mockReturnValueOnce(gate.promise);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect.element(status).toHaveTextContent("Saving");
+  background();
+  expect(store.save).toHaveBeenCalledOnce();
+  expect(departureWarning()).toBe(true);
+  gate.reject(new Error("Storage error"));
+  await expect.element(status).toHaveTextContent("Save failed");
+  await library.open("b");
+  await expect.element(status).toHaveTextContent("Saved locally, 1 unsaved");
+  expect(departureWarning()).toBe(true);
+  await library.retry("a");
+  await expect.element(status).toHaveTextContent("Saved locally");
+  expect(departureWarning()).toBe(false);
+  expect(store.save).toHaveBeenCalledTimes(2);
+  expect(records.get("a")?.page.layers[0]?.items).toHaveLength(1);
+});

@@ -1,8 +1,16 @@
 # NoteSense web editor
 
-The editor opens one blank, unbounded page. **The session lives in memory. Reloading or closing the tab clears it.** No account or note service is required.
+NoteSense opens the last editable page in this browser. On first use you get a blank, unbounded **Untitled page**. No account or note service is required. A first stroke, finished text box, layer change or page rename saves this automatic blank. **New page** keeps a new page even when empty.
 
-Draw a diagram on one layer and highlight it on another. You can erase whole strokes, hide a layer or change the order of the layers. The editor starts in **Pan** with no sample content. Add rich text labels with **Text**. Undo and Redo follow your edits across layers. Saving is future work.
+Draw a diagram on one layer and highlight it on another. You can erase whole strokes, hide a layer or change the order of the layers. The editor opens in **Pan** with your selected layer, centre and zoom. Add rich text labels with **Text**. Choose **Done** or press Escape to finish a box. **Finish text to save** means the open draft is still in this tab.
+
+## Pages in this browser
+
+1. Open the page title, choose **Rename page**, enter **Algebra** and choose **Rename**. Close the panel. Add a layer, draw a stroke and wait for **Saved locally**.
+2. Open the title and choose **New page**. Rename it **Biology**. Zoom in once to 125%, pan right with the canvas focused using the Right Arrow key, and wait for **Saved locally**.
+3. Open the title, search for **GEB** and select Algebra. Check the stroke and its layer. Return to Biology and reload. Biology opens in Pan at the remembered centre and zoom. Algebra stays in the list.
+
+The title opens recent pages ordered by last edit. Search ignores case and duplicate names show identifying details. Press Enter in search to open the first result, or Escape to return to the title. Opening and navigating leave edit times unchanged. The save control opens details, including pending work on other pages. Wait until every page is saved before closing. A view warning means the notes can still be saved even if your place is lost.
 
 ## Development
 

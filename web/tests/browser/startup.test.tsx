@@ -3,6 +3,8 @@ import { render } from "vitest-browser-react";
 import { Library } from "../../src/library/library";
 import { createPage } from "../../src/model/page";
 import { listPages } from "../../src/storage/catalogue";
+import { openDatabase } from "../../src/storage/database";
+import { preference } from "../../src/storage/preferences";
 import { localStore } from "../../src/storage/local";
 import { readPage, type Snapshot } from "../../src/storage/pages";
 import { LibraryEditor } from "../../src/ui/LibraryEditor";
@@ -17,6 +19,9 @@ test("an automatic blank leaves the catalogue empty and an explicit blank persis
   const ui = await render(<LibraryEditor library={library} />);
   await expect.element(ui.getByRole("application")).toBeVisible();
   const blank = library.active!.id;
+  await expect
+    .element(ui.getByRole("status", { name: "Save status" }))
+    .toHaveTextContent("Temporary page");
   expect(await listPages(db)).toEqual([]);
   library.create();
   await expect.poll(() => library.unsafe).toBe(false);
@@ -70,8 +75,68 @@ test("storage denial leaves an editable temporary page and keeps later edits on 
   const ui = await render(<LibraryEditor library={library} />);
   await ui.getByRole("button", { name: "Add layer" }).click();
   expect(library.unavailable).toBe("Permission denied");
+  await expect
+    .element(ui.getByRole("status", { name: "Save status" }))
+    .toHaveTextContent("Storage unavailable");
   const id = library.active!.id;
   await library.retry(id);
   await expect.poll(() => records.get(id)?.page.layers.length).toBe(2);
   expect(records.get("a")).toEqual(notes[0]);
+});
+
+test("the two-page walkthrough reopens the last active page and camera from a new connection", async () => {
+  const db = await testDatabase();
+  const library = new Library(async () => localStore(db, newId), newId);
+  const ui = await render(<LibraryEditor library={library} />);
+  const button = (name: string | RegExp) => ui.getByRole("button", { name, exact: true });
+  const savedLocally = () => expect.element(button("Save details, Saved locally")).toBeVisible();
+  async function namePage(title: string) {
+    await button(/^Pages, /).click();
+    await button("Rename page").click();
+    await ui.getByRole("textbox", { name: "Page title" }).fill(title);
+    await button("Rename").click();
+    await button("Close pages").click();
+    await savedLocally();
+  }
+  await namePage("Algebra");
+  await button("Add layer").click();
+  await button("Pen").click();
+  await ui.getByRole("application").click();
+  await savedLocally();
+  const algebra = library.active!.id;
+  await button("Pages, Algebra").click();
+  await button("New page").click();
+  await savedLocally();
+  await namePage("Biology");
+  const biology = library.active!.id;
+  await button("Zoom in").click();
+  const canvas = ui.getByRole("application").element() as HTMLElement;
+  canvas.focus();
+  canvas.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+  );
+  const view = library.active!.state.view;
+  expect(view.zoom).toBe(1.25);
+  expect(view.centre.x).not.toBe(0);
+  await button("Pages, Biology").click();
+  await ui.getByRole("searchbox").fill("GEB");
+  await button(/^Algebra /).click();
+  await savedLocally();
+  await expect.poll(() => library.active?.id).toBe(algebra);
+  expect(library.active?.state.page.layers[1]?.items).toHaveLength(1);
+  await button("Pages, Algebra").click();
+  await button(/^Biology /).click();
+  await expect.poll(() => preference(db)).toBe(biology);
+  await ui.unmount();
+  await library.close();
+  const reopened = new Library(async () => localStore(await openDatabase(db.name), newId), newId);
+  try {
+    await reopened.start();
+    expect(reopened.active?.id).toBe(biology);
+    expect(reopened.active?.state.view).toMatchObject({ centre: view.centre, zoom: 1.25 });
+    expect(reopened.active?.state.tools.selected).toBe("pan");
+    expect(reopened.rows()).toHaveLength(2);
+  } finally {
+    await reopened.close();
+  }
 });

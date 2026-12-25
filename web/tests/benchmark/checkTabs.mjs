@@ -36,7 +36,7 @@ try {
   );
   await context.close();
 
-  const editors = await browser.newContext();
+  const editors = await browser.newContext({ hasTouch: true });
   editors.setDefaultTimeout(5_000);
   const launch = await originHarness(editors, "../../src/main.tsx");
   const button = (tab, name) => tab.getByRole("button", { name, exact: true });
@@ -57,8 +57,8 @@ try {
   await saved(second);
   assert.equal(await button(writer, "Show Layer 2").count(), 1);
   await writer.close();
-  await button(second, "Pages, Untitled page (copy)").click();
-  await second.getByRole("dialog").getByText("Untitled page", { exact: true }).click();
+  await button(second, "Pages, Untitled page (copy)").tap();
+  await second.getByRole("dialog").getByText("Untitled page", { exact: true }).tap();
   await button(second, "Show Layer 2").waitFor();
   await button(second, "Add layer").click();
   await saved(second);

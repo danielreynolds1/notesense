@@ -20,7 +20,10 @@ export function PageHeader({ library, active }: Props) {
           aria-haspopup="dialog"
           aria-expanded={panel === "pages"}
           className="flex h-10 max-w-full cursor-pointer items-center gap-2 rounded-lg px-2 hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-accent stacked:gap-1 stacked:px-1"
-          onClick={() => setPanel("pages")}
+          onClick={(event) => {
+            event.currentTarget.focus();
+            setPanel("pages");
+          }}
         >
           <Icon name="page" className="size-5 text-muted stacked:hidden" />
           <span className="truncate">{active.title}</span>
@@ -32,7 +35,10 @@ export function PageHeader({ library, active }: Props) {
         aria-label={"Save details, " + primary + (warning ? ", " + warning : "")}
         aria-haspopup="dialog"
         aria-expanded={panel === "details"}
-        onClick={() => setPanel("details")}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setPanel("details");
+        }}
         className={`ml-auto inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-normal hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-accent stacked:px-1 ${alert ? "text-red-800" : "text-muted"}`}
       >
         <Icon
