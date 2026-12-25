@@ -17,14 +17,14 @@ Work in `web/`. Follow the [migration decisions](design.md#decisions) and preser
 
 ## 3. Review compatible releases
 
-- [ ] 3.1 Compare `pnpm outdated` and registry release tags with the installed runtime and development packages. Check the [related package groups](design.md#3-select-the-newest-compatible-stable-set) against peer ranges and Node.js support. Record any newer stable candidate and the constraint behind each holdback.
-- [ ] 3.2 Apply supported updates in related groups, keeping already-current versions intact. If Playwright changes, reinstall Chromium with the local CLI before testing. For each changed group, run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Verify the final `pnpm list --depth=0` matches the reviewed choices.
-- [ ] 3.3 Add a short dependency update procedure to `README.md`. Verify it distinguishes reviewing available releases from installing the committed lockfile and includes the peer, test and build commands used above.
+- [x] 3.1 Compare `pnpm outdated` and registry release tags with the installed runtime and development packages. Check the [related package groups](design.md#3-select-the-newest-compatible-stable-set) against peer ranges and Node.js support. Record any newer stable candidate and the constraint behind each holdback.
+- [x] 3.2 Apply supported updates in related groups, keeping already-current versions intact. If Playwright changes, reinstall Chromium with the local CLI before testing. For each changed group, run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Verify the final `pnpm list --depth=0` matches the reviewed choices.
+- [x] 3.3 Add a short dependency update procedure to `README.md`. Verify it distinguishes reviewing available releases from installing the committed lockfile and includes the peer, test and build commands used above.
 
 ## 4. Verify the complete migration
 
-- [ ] 4.1 From a fresh copy without `node_modules` or build output, follow the final README through frozen install, peer checks, Chromium setup, `pnpm run check` and `pnpm run build`. Confirm both test projects pass, the lockfile and tracked sources are unchanged and no npm lockfile appears.
-- [ ] 4.2 In a disposable copy, set `vitest` to `5.1.1` and `@vitest/browser-playwright` to `5.1.2` without updating the lockfile. Verify `pnpm install --frozen-lockfile` rejects the stale lockfile without rewriting it. Then verify `pnpm install --no-frozen-lockfile` fails on the provider's exact Vitest peer requirement. Discard the copy.
+- [x] 4.1 From a fresh copy without `node_modules` or build output, follow the final README through frozen install, peer checks, Chromium setup, `pnpm run check` and `pnpm run build`. Confirm both test projects pass, the lockfile and tracked sources are unchanged and no npm lockfile appears.
+- [x] 4.2 In a disposable copy, set `vitest` to `5.1.1` and `@vitest/browser-playwright` to `5.1.2` without updating the lockfile. Verify `pnpm install --frozen-lockfile` rejects the stale lockfile without rewriting it. Then verify `pnpm install --no-frozen-lockfile` fails on the provider's exact Vitest peer requirement. Discard the copy.
 
 ## Verification notes
 
@@ -42,3 +42,9 @@ The npm baseline at `63d7928` passed formatting, lint, type checking, 28 unit te
 | Oxfmt, Oxlint | 0.84.0, 1.99.0 |
 
 All 176 independently resolved packages kept their versions and integrity values. The other six npm entries are bundled in Tailwind's optional WebAssembly package. The pnpm lockfile records the package manager and its platform binaries separately. The frozen install and peer check passed.
+
+On 25 December 2026, `pnpm outdated` reported no updates. All 16 direct versions matched the registry's latest stable releases, supported the declared Node.js range and satisfied all 15 applicable peer constraints. No direct upgrade was held back. The registry tagged pnpm 12.31.0 as `next-12` and 12.30.1 as `latest`.
+
+Clean installs on Node.js 22.16.0, 24.19.0 and 26.15.1 each passed all 53 tests. Production files matched the npm baseline byte for byte. Development and preview showed the same layout at 1120 by 760 and 320 by 700 CSS pixels.
+
+The formatting probe stopped verification before linting. The Vitest mismatch produced `ERR_PNPM_OUTDATED_LOCKFILE` on frozen install and `ERR_PNPM_PEER_DEP_ISSUES` on fresh resolution. Both failures preserved the lockfile.

@@ -57,6 +57,14 @@ The navigation bar shows the page coordinates under the centre of the view. X in
 
 Use `pnpm run format` to rewrite formatting and `pnpm run lint:fix` to apply automatic lint fixes. Run `pnpm run build` to generate static assets in `dist/`, then `pnpm run preview` to serve them locally.
 
+## Updating dependencies
+
+Use `pnpm install --frozen-lockfile` to reproduce the committed versions. For an upgrade, run `pnpm outdated` and check the latest stable releases against the supported Node.js versions and peer requirements.
+
+Update related packages together. For example, `pnpm update react react-dom` stays within the declared ranges. Keep Tailwind and its Vite plugin aligned, and match Vitest to the exact version required by `@vitest/browser-playwright`. If Playwright changes, run `pnpm exec playwright install chromium` again.
+
+Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfile diff and commit it with any manifest changes. If a release has to wait, record the blocking dependency or failing check.
+
 ## State and rendering
 
 - [The model](src/model/) owns immutable page data and viewport maths. Background content stays separate from the ordered note layers. Page coordinates survive changes to the view.
