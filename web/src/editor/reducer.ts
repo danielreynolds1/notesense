@@ -41,7 +41,7 @@ export type EditorAction =
   | LayerAction
   | { type: "layer/add"; id: string }
   | { type: "view/pan"; displacement: Point; start?: Viewport }
-  | { type: "view/zoom"; direction: ZoomDirection }
+  | { type: "view/zoom"; direction: ZoomDirection; anchor?: Point }
   | { type: "view/reset" }
   | { type: "view/resize"; size: Size }
   | { type: "view/fit" };
@@ -99,7 +99,7 @@ export function reduceEditor(state: EditorState, action: EditorAction): EditorSt
     case "view/pan":
       return withView(state, pan(state.view, action.displacement, action.start));
     case "view/zoom":
-      return withView(state, zoom(state.view, action.direction));
+      return withView(state, zoom(state.view, action.direction, action.anchor));
     case "view/reset":
       return withView(state, reset(state.view));
     case "view/fit":

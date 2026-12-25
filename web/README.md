@@ -30,18 +30,23 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 
 ## Controls
 
-| Action                                           | Result                                                                                        |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Drag the page with a mouse, pen or finger        | Pan in any direction                                                                          |
-| Focus the canvas with Tab and use the arrow keys | Move the view by 64 screen pixels per key press                                               |
-| Use the minus and plus buttons                   | Zoom around the current centre                                                                |
-| Fit                                              | Show all visible notes, including those off screen. An empty page returns to the initial view |
-| Reset                                            | Return to (0, 0) at 100% without changing layers                                              |
-| Add layer                                        | Create and select a visible layer on top                                                      |
-| Select a layer by name                           | Change the selection without reordering or showing it                                         |
-| Toggle the eye button                            | Hide or show the layer without losing its contents                                            |
+| Action                                                               | Result                                                                                        |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Drag the page with a mouse, pen or finger                            | Pan in any direction                                                                          |
+| Drag with the middle mouse button                                    | Pan temporarily                                                                               |
+| Hold Space with the page focused and drag with the left mouse button | Pan temporarily until you release the mouse button                                            |
+| Turn the mouse wheel over the page                                   | Zoom towards or away from the point under the cursor                                          |
+| Focus the canvas with Tab and use the arrow keys                     | Move the view by 64 screen pixels per key press                                               |
+| Use the minus and plus buttons                                       | Zoom around the current centre                                                                |
+| Fit                                                                  | Show all visible notes, including those off screen. An empty page returns to the initial view |
+| Reset                                                                | Return to (0, 0) at 100% without changing layers                                              |
+| Add layer                                                            | Create and select a visible layer on top                                                      |
+| Select a layer by name                                               | Change the selection without reordering or showing it                                         |
+| Toggle the eye button                                                | Hide or show the layer without losing its contents                                            |
 
-The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. The Layers panel lists the frontmost layer first. The white background is permanent and read-only.
+The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. To zoom into a detail, point at it and turn the wheel. The detail stays under the cursor as the centre changes. The plus and minus buttons keep the centre fixed.
+
+The Layers panel lists the frontmost layer first. The white background is permanent and read-only.
 
 ## Managing layers
 

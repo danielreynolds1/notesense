@@ -12,10 +12,10 @@ Paths and commands are relative to `web/`. Use the pinned pnpm version and the [
 
 ## 2. Add mouse navigation to the existing viewport
 
-- [ ] 2.1 Extend `src/model/viewport.ts` and the typed zoom action with a surface-local anchor. In viewport and reducer tests, check the 800 by 600 example at (600, 200), centre (40, -20) at 125%, the reverse step, fractional coordinates, both limits and unchanged button zoom.
-- [ ] 2.2 Handle wheel input in `useViewportInput` with surface offsets and listener cleanup. Extend `tests/browser/navigation.test.tsx` to check coincident marks under the cursor, scrolling outside the canvas, modified wheel events and small deltas. Verify a remount handles each step once.
-- [ ] 2.3 Route middle-button and Space plus left-button drags through the existing pan calculation. Verify movement at 200%, releasing Space early, losing focus, normal arrow navigation, Space in a rename field and keyboard activation of a button in Chromium.
-- [ ] 2.4 Update the controls table in `README.md` with both zoom anchors and temporary pan gestures. Follow the example with a mouse and confirm the cursor stays over the same page point while wheel zooming.
+- [x] 2.1 Extend `src/model/viewport.ts` and the typed zoom action with a surface-local anchor. In viewport and reducer tests, check the 800 by 600 example at (600, 200), centre (40, -20) at 125%, the reverse step, fractional coordinates, both limits and unchanged button zoom.
+- [x] 2.2 Handle wheel input in `useViewportInput` with surface offsets and listener cleanup. Extend `tests/browser/navigation.test.tsx` to check coincident marks under the cursor, scrolling outside the canvas, modified wheel events and small deltas. Verify a remount handles each step once.
+- [x] 2.3 Route middle-button and Space plus left-button drags through the existing pan calculation. Verify movement at 200%, releasing Space early, losing focus, normal arrow navigation, Space in a rename field and keyboard activation of a button in Chromium.
+- [x] 2.4 Update the controls table in `README.md` with both zoom anchors and temporary pan gestures. Follow the example with a mouse and confirm the cursor stays over the same page point while wheel zooming.
 
 ## 3. Bind each edit to a layer and gesture
 
