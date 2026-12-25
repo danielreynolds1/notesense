@@ -27,10 +27,10 @@ Work in `web/` throughout. Paths below are relative to that package. Follow the 
 
 ## 4. Compose the React editor
 
-- [ ] 4.1 Initialise the page in `src/main.tsx` and bind one `useReducer` in `src/ui/Editor.tsx`. Render a white `src/ui/viewport/PageViewport.tsx` and a fixed readout in `src/ui/NavigationBar.tsx`. In `tests/browser/editor.test.tsx` verify the blank initial view, centre (0, 0) and 100% zoom. Append `test:browser` to `check` and confirm both suites run once.
-- [ ] 4.2 In `src/ui/viewport/useViewportInput.ts` observe the page surface with `ResizeObserver` and report size changes to the reducer. In the browser, verify the measured area excludes the toolbar, resizing preserves the centre and unmounting disconnects the observer. Confirm repeated measurements of the same size leave state unchanged.
-- [ ] 4.3 Build `src/ui/layers/LayersPanel.tsx` and `src/ui/layers/LayerRow.tsx` using typed row data and named callbacks. In `tests/browser/layers.test.tsx` verify the protected background, adding a third layer above a hidden one, selecting a lower or hidden row, and independent visibility by keyboard and pointer.
-- [ ] 4.4 Render projected items in `src/ui/viewport/LayerStack.tsx` through a typed `renderItem` slot. Supply overlapping marks from `tests/browser/fixtures/` only. Verify actual paint order, revealing the lower mark, restoring the upper one and unchanged stacking after selection.
+- [x] 4.1 Initialise the page in `src/main.tsx` and bind one `useReducer` in `src/ui/Editor.tsx`. Render a white `src/ui/viewport/PageViewport.tsx` and a fixed readout in `src/ui/NavigationBar.tsx`. In `tests/browser/editor.test.tsx` verify the blank initial view, centre (0, 0) and 100% zoom. Append `test:browser` to `check` and confirm both suites run once.
+- [x] 4.2 In `src/ui/viewport/useViewportInput.ts` observe the page surface with `ResizeObserver` and report size changes to the reducer. In the browser, verify the measured area excludes the toolbar, resizing preserves the centre and unmounting disconnects the observer. Confirm repeated measurements of the same size leave state unchanged.
+- [x] 4.3 Build `src/ui/layers/LayersPanel.tsx` and `src/ui/layers/LayerRow.tsx` using typed row data and named callbacks. In `tests/browser/layers.test.tsx` verify the protected background, adding a third layer above a hidden one, selecting a lower or hidden row, and independent visibility by keyboard and pointer.
+- [x] 4.4 Render projected items in `src/ui/viewport/LayerStack.tsx` through a typed `renderItem` slot. Supply overlapping marks from `tests/browser/fixtures/` only. Verify actual paint order, revealing the lower mark, restoring the upper one and unchanged stacking after selection.
 
 ## 5. Connect navigation and test the complete editor
 
