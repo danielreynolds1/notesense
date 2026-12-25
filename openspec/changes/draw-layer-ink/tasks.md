@@ -19,11 +19,11 @@ Paths and commands are relative to `web/`. Use the pinned pnpm version and the [
 
 ## 3. Bind each edit to a layer and gesture
 
-- [ ] 3.1 Extend the editor session with Pan as the initial tool, separate brush settings, touch off and a transient active edit. Test initial values, tool switches and changes to colour or thickness after a press. Verify settings leave the page and view unchanged.
-- [ ] 3.2 Add immutable page operations for appending one stroke and removing a set of stroke IDs on one eligible layer. In `tests/unit/page.test.ts`, check stable survivor order, unchanged sibling references, preserved input arrays and no changes for duplicates, misses, hidden, locked, missing or background targets.
-- [ ] 3.3 Guard start, commit and cancellation in `src/editor/reducer.ts` using the gesture ID and `editTarget`. Test two additions and one multi-stroke removal as exactly three page changes. Check replay, empty hits, stale releases and the original item order available from each prior page.
-- [ ] 3.4 Invalidate the active edit on each effective target loss or tool change. Test hide/show, lock/unlock, select away/back, adding a layer and deleting the original target before release. Verify no edit reaches the replacement selection and a rename or reorder preserves a still-valid target.
-- [ ] 3.5 Document the gesture lifetime in `README.md`. Check that the described boundary between preview and committed edits matches the reducer tests and makes no promise of undo or storage.
+- [x] 3.1 Extend the editor session with Pan as the initial tool, separate brush settings, touch off and a transient active edit. Test initial values, tool switches and changes to colour or thickness after a press. Verify settings leave the page and view unchanged.
+- [x] 3.2 Add immutable page operations for appending one stroke and removing a set of stroke IDs on one eligible layer. In `tests/unit/page.test.ts`, check stable survivor order, unchanged sibling references, preserved input arrays and no changes for duplicates, misses, hidden, locked, missing or background targets.
+- [x] 3.3 Guard start, commit and cancellation in `src/editor/reducer.ts` using the gesture ID and `editTarget`. Test two additions and one multi-stroke removal as exactly three page changes. Check replay, empty hits, stale releases and the original item order available from each prior page.
+- [x] 3.4 Invalidate the active edit on each effective target loss or tool change. Test hide/show, lock/unlock, select away/back, adding a layer and deleting the original target before release. Verify no edit reaches the replacement selection and a rename or reorder preserves a still-valid target.
+- [x] 3.5 Document the gesture lifetime in `README.md`. Check that the described boundary between preview and committed edits matches the reducer tests and makes no promise of undo or storage.
 
 ## 4. Draw and highlight with accessible tools
 
