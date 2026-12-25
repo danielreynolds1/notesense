@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["unicorn", "typescript", "oxc", "react", "jsx-a11y"],
+  "ignorePatterns": ["node_modules", "dist", "coverage", "test-results", "playwright-report"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "typescript/no-explicit-any": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/model/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(react(-dom)?(/|$))|(^|/)(editor|ui)(/|$)",
+                "message": "Keep model independent of React and higher layers."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/editor/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(react(-dom)?(/|$))|(^|/)(ui)(/|$)",
+                "message": "Keep editor independent of React and higher layers."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
