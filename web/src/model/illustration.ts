@@ -4,6 +4,27 @@ export const imagePixels = 16_000_000;
 export const totalPixels = 32_000_000;
 export const maxImageBytes = 65 * 1024 * 1024;
 
+// Check the stored PNG chunks before granting edit access. A damaged IDAT
+// can leave dimensions intact but fail only when scrolled into view.
+const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
+  for (let i = 0; i < 8; i++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
+  return value;
+});
+
+export function validPngChunks(bytes: Uint8Array) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let start = 8;
+  while (start + 12 <= bytes.length) {
+    const end = start + 8 + view.getUint32(start);
+    if (end + 4 > bytes.length) return false;
+    let crc = 0xffffffff;
+    for (let i = start + 4; i < end; i++) crc = crcTable[(crc ^ bytes[i]!) & 255]! ^ (crc >>> 8);
+    if (~crc >>> 0 !== view.getUint32(end)) return false;
+    start = end + 4;
+  }
+  return start === bytes.length;
+}
+
 // Read dimensions before allocating pixels. All supplied images are decoded
 // separately and only the resulting static PNG rendition is retained.
 export function pngSize(bytes: Uint8Array): Size | null {

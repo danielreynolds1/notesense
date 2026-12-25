@@ -282,34 +282,31 @@ export class Library {
       if (this.closed || intent !== this.intent) return false;
       const { entry } = access;
       requireCurrent(entry && entry.deletedAt === null);
-      const existing = prior && sameVersion(prior.base?.entry, entry);
+      const existing = prior && !prior.readOnly && sameVersion(prior.base?.entry, entry);
       const [loaded, place] = await Promise.all([
         existing ? null : store.read(id),
         store.preference(id).catch(() => null),
       ]);
+      const recovery = loaded?.recovery;
+      const recoverable = !!recovery && (await this.hasPrevious(store, id));
       if (this.closed || this.store !== store || intent !== this.intent) return false;
       const session = loaded ? new Session(this, loaded, loaded) : prior!;
       if (prior && session !== prior) void prior.dispose();
       if (session.viewFailed && owner && !session.readOnly) session.resetInput();
       else session.resetInput(place ?? null);
-      session.setOwner(owner);
-      owner = null;
+      session.setOwner(recovery ? null : owner);
+      if (!recovery) owner = null;
       this.sessions.set(id, session);
       this.catalogue.set(id, session.base!.entry);
-      this.unreadable.delete(id);
+      if (recovery) this.unreadable.set(id, { message: recovery, recoverable });
+      else this.unreadable.delete(id);
       this.activate(session);
       return true;
     } catch (error) {
       if (this.intent === intent && !this.closed) {
         const message = describe(error);
         if (error instanceof DocumentError) {
-          const previous = this.catalogue.get(id)?.previous;
-          const recoverable =
-            !!previous &&
-            (await store.read(id, "previous").then(
-              () => true,
-              () => false,
-            ));
+          const recoverable = await this.hasPrevious(store, id);
           if (this.intent !== intent || this.closed) return false;
           this.unreadable.set(id, { message, recoverable });
         }
@@ -320,6 +317,16 @@ export class Library {
     } finally {
       await owner?.release().catch(() => {});
     }
+  }
+
+  private async hasPrevious(store: PageStore, id: string) {
+    return (
+      !!this.catalogue.get(id)?.previous &&
+      store.read(id, "previous").then(
+        () => true,
+        () => false,
+      )
+    );
   }
 
   private activate(session: Session) {

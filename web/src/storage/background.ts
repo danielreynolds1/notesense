@@ -6,9 +6,16 @@ import type {
   Illustration,
 } from "../model/background";
 import type { Bounds } from "../model/geometry";
-import { maxImageBytes, pngSize, totalPixels, withinImageLimits } from "../model/illustration";
+import {
+  maxImageBytes,
+  pngSize,
+  totalPixels,
+  withinImageLimits,
+  validPngChunks,
+} from "../model/illustration";
 import {
   collection,
+  DocumentError,
   fields,
   finite,
   identifier,
@@ -55,7 +62,7 @@ function bounds(value: unknown, outer?: Bounds, allowEmpty = false): Bounds {
   return { left, right, top, bottom };
 }
 
-export function validateImage(value: unknown): asserts value is Illustration {
+function validateImage(value: unknown): asserts value is Illustration {
   const image = fields(value, ["id", "width", "height", "bytes"]);
   identifier(image.id);
   bytes(image.bytes, maxImageBytes);
@@ -63,6 +70,7 @@ export function validateImage(value: unknown): asserts value is Illustration {
   valid(
     size && withinImageLimits(size) && size.width === image.width && size.height === image.height,
   );
+  valid(validPngChunks(image.bytes));
 }
 
 function checkOutlines(value: unknown) {
@@ -144,7 +152,7 @@ function validateLayout(value: unknown, images: Set<string>): asserts value is L
   valid(used.size === images.size);
 }
 
-export function validateRevision(value: unknown): asserts value is DocumentRevision {
+function validateRevision(value: unknown): asserts value is DocumentRevision {
   const r = fields(value, ["id", "source", "warnings", "layout", "assets"]);
   identifier(r.id);
   const source = fields(r.source, ["name", "format", "bytes"]);
@@ -165,10 +173,54 @@ export function validateRevision(value: unknown): asserts value is DocumentRevis
   validateLayout(r.layout, ids);
 }
 
+function damaged(error: unknown) {
+  if (!(error instanceof DocumentError && error.reason === "damaged")) throw error;
+}
+
+// Validate the normal path once. Only for known damaged data, distinguish
+// loss of the layout from a gap in an otherwise intact drawing list.
+export function readRevision(
+  edition: Record<string, unknown>,
+  images: readonly string[],
+  assets: readonly unknown[],
+): DocumentRevision | undefined {
+  const complete = { ...edition, assets };
+  try {
+    validateRevision(complete);
+    return complete;
+  } catch (error) {
+    damaged(error);
+  }
+  const { layout } = edition;
+  try {
+    validateLayout(layout, new Set(images));
+  } catch (error) {
+    damaged(error);
+    return;
+  }
+  const available = assets.filter((asset): asset is Illustration => {
+    try {
+      validateImage(asset);
+      return true;
+    } catch (error) {
+      damaged(error);
+      return false;
+    }
+  });
+  const retained = new Set(available.map((asset) => asset.id));
+  const drawings = layout.drawings.map((d) =>
+    d.kind === "image" && d.asset && !retained.has(d.asset) ? { ...d, asset: null } : d,
+  );
+  const recovered = { ...edition, layout: { ...layout, drawings }, assets: available };
+  validateRevision(recovered);
+  return recovered;
+}
+
 export function decodeBackground(
   value: unknown,
   format: number,
   verified: readonly DocumentRevision[] = [],
+  missing?: ReadonlySet<string>,
 ): Background {
   const raw = record(value);
   if (format === 1) {
@@ -181,13 +233,13 @@ export function decodeBackground(
   const revisions: DocumentRevision[] = [];
   const ids = new Set<string>();
   for (const value of collection(raw.revisions)) {
-    // Only the immutable prefix from an acknowledged save can be reused.
+    // Reuse only validated payloads or the prefix from an acknowledged save.
     if (verified[revisions.length] !== value) validateRevision(value);
     const id = identifier(record(value).id);
     valid(!ids.has(id));
     ids.add(id);
     revisions.push(value as DocumentRevision);
   }
-  valid(revisions.length);
+  valid(revisions.length || missing?.size);
   return { kind: "document", revisions };
 }

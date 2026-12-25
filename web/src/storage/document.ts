@@ -150,6 +150,7 @@ export function decodePage(
   value: unknown,
   resolve: (value: unknown, layerId: string) => NoteItem = decodeItem,
   verified: readonly DocumentRevision[] = [],
+  missing?: ReadonlySet<string>,
 ): NamedPage {
   const format = finite(record(value).formatVersion);
   valid(Number.isSafeInteger(format) && format > 0);
@@ -158,7 +159,7 @@ export function decodePage(
   const title = identifier(envelope.title);
   const source = fields(envelope.page, ["id", "background", "layers"]);
   const id = identifier(source.id);
-  const background = decodeBackground(source.background, format, verified);
+  const background = decodeBackground(source.background, format, verified, missing);
   const editions = new Map(
     background.kind === "document" ? background.revisions.map((r) => [r.id, r]) : [],
   );
@@ -180,7 +181,11 @@ export function decodePage(
       if (item.binding) {
         supported(format === 2);
         const reference = editions.get(item.binding.reference);
-        valid(reference && regions(reference).has(item.binding.key));
+        valid(
+          reference
+            ? regions(reference).has(item.binding.key)
+            : missing?.has(item.binding.reference),
+        );
       }
       valid(!seen.has(item.id));
       seen.add(item.id);
@@ -189,5 +194,10 @@ export function decodePage(
     layers.push({ id: layerId, name, visible, locked, items });
   }
   valid(layers.length);
-  return { title, page: { id, background, layers } };
+  // A lost reference layout makes cross-edition placement unverifiable.
+  // The protected view uses the independently validated stored coordinates.
+  return {
+    title,
+    page: { id, background: missing?.size ? { kind: "white" } : background, layers },
+  };
 }

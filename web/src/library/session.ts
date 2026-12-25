@@ -166,7 +166,7 @@ export class Session {
           head.generation === (this.base?.entry.generation ?? 1)
         ) {
           const snapshot = await store.read(this.id);
-          requireCurrent(sameVersion(snapshot.entry, head));
+          requireCurrent(!snapshot.recovery && sameVersion(snapshot.entry, head));
           // The matching write ID proves which immutable editions were saved.
           // Restore their original identities after the structured clone.
           const stored = snapshot.page.background;
