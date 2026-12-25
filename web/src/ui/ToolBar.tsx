@@ -106,11 +106,11 @@ export function ToolBar({
             onClick={() => onAction({ type: "tool/select", tool })}
           >
             <Icon name={icon} />
-            <span className="icon-nav:text-xs">{name}</span>
+            <span className="compact-nav:text-xs icon-nav:hidden">{name}</span>
           </ActionButton>
         ))}
       </div>
-      <div className="flex min-w-0 items-center [grid-area:options]">
+      <div className="@container flex min-w-0 items-center [grid-area:options]">
         {children ??
           (brush ? (
             <BrushSettings brush={brush} onAction={onAction} />
@@ -126,9 +126,12 @@ export function ToolBar({
       </div>
       <label
         title="Draw with touch"
-        className="relative ml-auto flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-readout [grid-area:touch] compact-nav:min-h-10 icon-nav:gap-1.5 icon-nav:text-xs"
+        className="relative ml-auto flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-readout [grid-area:touch] compact-nav:min-h-10 compact-nav:flex-col compact-nav:justify-center compact-nav:gap-0.5 compact-nav:text-xs"
       >
         <span className="icon-nav:sr-only">Draw with touch</span>
+        <span aria-hidden="true" className="hidden icon-nav:inline">
+          Touch
+        </span>
         <input
           type="checkbox"
           role="switch"

@@ -123,6 +123,33 @@ test("blocked tools explain both restrictions until the selected layer is editab
   await expect.element(canvas).toBeEmptyDOMElement();
 });
 
+test("Select and the touch switch stay separate at toolbar and panel breakpoints", async () => {
+  const original = [window.innerWidth, window.innerHeight] as const;
+  try {
+    const editor = await render(<Editor initialPage={createPage("p", "layer")} />);
+    const button = (name: string) => editor.getByRole("button", { name, exact: true });
+    const touch = editor.getByRole("switch", { name: "Draw with touch" });
+    const canvas = editor.getByRole("application").element();
+    for (const width of [320, 520, 521, 680, 681, 740, 741, 1099, 1100]) {
+      await page.viewport(width, 700);
+      await expect.poll(() => window.innerWidth).toBe(width);
+      const box = (name: string) => button(name).element().getBoundingClientRect();
+      expect(box("Select").right).toBeLessThan(touch.element().getBoundingClientRect().left);
+      const height = canvas.clientHeight;
+      expect(height).toBeGreaterThan(200);
+      await button("Select").click();
+      await expect.element(button("Rectangle")).toHaveAttribute("aria-pressed", "true");
+      expect(canvas.clientHeight).toBe(height);
+      expect(box("Lasso").right).toBeLessThan(box("Undo").left);
+      expect(document.documentElement.scrollWidth).toBe(width);
+      await button("Pan").click();
+    }
+    await expect.element(touch).not.toBeChecked();
+  } finally {
+    await page.viewport(...original);
+  }
+});
+
 test("phone controls remain reachable with brush settings and a restricted layer", async () => {
   const original = { width: window.innerWidth, height: window.innerHeight };
   try {

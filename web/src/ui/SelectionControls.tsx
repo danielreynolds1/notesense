@@ -27,6 +27,9 @@ export function SelectionControls({ layerId, items, tools, onAction }: Props) {
             onClick={() => onAction({ type: "tool/shape", shape })}
           >
             <Icon name={shape} />
+            <span className="hidden @min-[370px]:inline">
+              {shape === "rectangle" ? "Rectangle" : "Lasso"}
+            </span>
           </ActionButton>
         ))}
       <span
@@ -34,7 +37,8 @@ export function SelectionControls({ layerId, items, tools, onAction }: Props) {
         aria-atomic="true"
         className="px-1 text-xs font-medium whitespace-nowrap text-muted"
       >
-        {items.length} <span className="icon-nav:sr-only">selected</span>
+        {items.length}{" "}
+        <span className={items.length ? "icon-nav:sr-only" : undefined}>selected</span>
       </span>
       {box && (
         <ActionButton

@@ -172,6 +172,8 @@ test("at phone width formatting is reachable by touch and keyboard without losin
     await expect.element(button("Bold")).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect.element(button("Bold")).toHaveAttribute("aria-pressed", "true");
+    expect(getComputedStyle(button("Bold").element(), "::after").borderBottomWidth).toBe("2px");
+    expect(getComputedStyle(button("Italic").element(), "::after").borderBottomWidth).toBe("0px");
     for (const name of [
       "Bold",
       "Italic",
