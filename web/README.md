@@ -2,7 +2,7 @@
 
 The editor opens one blank, unbounded page. **The session lives in memory. Reloading or closing the tab clears it.** No account or note service is required.
 
-The editor supports navigation and layer management. Ink, text entry and saving are future work. The application starts without sample content.
+Draw a diagram on one layer and highlight it on another. You can hide, move or lock either layer independently. The editor starts in **Pan** with no sample content. Text entry and saving are future work.
 
 ## Development
 
@@ -32,7 +32,11 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 
 | Action                                                               | Result                                                                                        |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Drag the page with a mouse, pen or finger                            | Pan in any direction                                                                          |
+| Select Pan and drag with a mouse, stylus or finger                   | Move around the page in any direction                                                         |
+| Select Pen or Highlighter, then press and drag                       | Draw on the selected visible, unlocked layer. Tap to make a dot                               |
+| Choose a colour or width                                             | Change the next stroke for that tool. Widths are in page units                                |
+| Turn on Draw with touch                                              | Allow a finger to use the active ink tool                                                     |
+| Press Escape before release                                          | Cancel the current edit                                                                       |
 | Drag with the middle mouse button                                    | Pan temporarily                                                                               |
 | Hold Space with the page focused and drag with the left mouse button | Pan temporarily until you release the mouse button                                            |
 | Turn the mouse wheel over the page                                   | Zoom towards or away from the point under the cursor                                          |
@@ -48,6 +52,20 @@ The navigation bar shows the page coordinates under the centre of the view. X in
 
 The Layers panel lists the frontmost layer first. The white background is permanent and read-only.
 
+## Drawing and highlighting
+
+Use the left mouse button or a stylus tip. Each stroke has a fixed width regardless of pressure. Light smoothing preserves sharp corners and the start and end of your stroke. The Pen and Highlighter remember their own settings until reload. Tab to a control and press Space or Enter to select a tool. The colour and width lists also accept the first letters or digits of an option.
+
+**Draw with touch** starts off. When using an ink tool, you can rest a hand on the screen without drawing or panning. Turn it on to draw with a finger. Choose Pan to move the page with a finger in either mode. Only the pointer that started a gesture can finish it.
+
+Try annotating a diagram in a new session.
+
+1. Rename Layer 1 to **Notes**. Select Pen, choose Blue and 4 units, then draw a box and an arrow.
+2. Choose Add layer and rename the new layer to **Review**. Select Highlighter and draw across the arrow. Retrace part of the stroke before releasing. The tint stays even. Lift and draw again to deepen it.
+3. Hide Review to see the original diagram. Show Review to restore both highlights in the same place.
+
+If a layer is hidden or locked, the Layers panel explains how to make it editable. Panning still works. Switching tools, losing the target, resizing the canvas or leaving the window during a stroke cancels the preview. Wait for release before zooming or navigating.
+
 ## Managing layers
 
 Open the **…** menu on a note layer to act on that row without changing the selection. Use Enter or Space to open it, the arrow keys to navigate and Escape to dismiss.
@@ -58,7 +76,7 @@ Open the **…** menu on a note layer to act on that row without changing the se
 
 **Move up** brings a layer one place towards the front. **Move down** sends it one place towards the back. Where notes overlap, the higher layer appears on top. Both commands work on hidden and locked layers and preserve the selection and view.
 
-**Drag the dotted handle** to move several places at once, or use the menu commands for keyboard control. Release at the purple line to move the layer. Hold near the top or bottom of the list to scroll during a drag. Escape or releasing outside the list cancels. On touch screens, swipe elsewhere in the list to scroll and drag the white canvas to pan.
+**Drag the dotted handle** to move several places at once, or use the menu commands for keyboard control. Release at the purple line to move the layer. Hold near the top or bottom of the list to scroll during a drag. Escape or releasing outside the list cancels. On touch screens, swipe elsewhere in the list to scroll and select Pan to drag the white canvas.
 
 **Delete** asks for confirmation by name every time, even for hidden or empty layers. Cancel has initial focus. Choose Delete layer to remove the layer and all its notes. Use **Undo** to restore them during this session. Locked layers and the last note layer cannot be deleted.
 
@@ -100,7 +118,7 @@ Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfi
 - A change of tool, target or view cancels the edit, even if the original selection becomes editable again before release. Renaming or moving the same layer preserves the edit. Colour and width changes apply to the next stroke.
 - [Editor](src/ui/Editor.tsx) binds the reducer once. The panel, viewport and navigation bar receive their own inputs and actions. Keep related changes together in the reducer and compute derived values directly.
 - [LayersPanel](src/ui/layers/LayersPanel.tsx) owns one menu, rename draft or drag preview at a time. The menu and [drag handle](src/ui/layers/useLayerDrag.ts) share the same move action. Previewing a drop leaves the page unchanged. The editor shares one deletion prompt between the panel and history commands.
-- [Viewport input](src/ui/viewport/useViewportInput.ts) keeps the drag start in a ref. Its effect observes the size of the page surface and disconnects on unmount.
+- [Viewport input](src/ui/viewport/useViewportInput.ts) captures one pointer, measures the surface and collects page points at the starting zoom. It updates the local preview at most once per frame and processes the release synchronously. Cancellation and unmount release capture and discard any pending frame.
 - [Ink](src/model/ink.ts) keeps each stroke's ID, brush (tool, colour, width and opacity), smoothed page points and bounds in memory. A dot is a single point. The bounds include the round ends and half the width on each side. Screen positions and temporary previews stay outside the page.
 - [LayerStack](src/ui/viewport/LayerStack.tsx) paints ink and text in a single item sequence per layer. Text wraps in page units before scaling. The browser tests can supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Fit uses the bounds of every visible layer before clipping.
 

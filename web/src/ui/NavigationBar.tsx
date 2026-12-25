@@ -33,11 +33,11 @@ export function NavigationBar({ tools, readout, onZoom, onFit, onReset }: Naviga
         ) : (
           <span>
             <span className="sr-only">
-              {tools.selected === "pen" ? "Draw with Pen." : "Mark text with Highlighter."} Draw
-              with touch is {tools.drawWithTouch ? "on" : "off"}.{" "}
+              {tools.selected === "pen" ? "Draw with Pen." : "Draw with Highlighter."} Draw with
+              touch is {tools.drawWithTouch ? "on" : "off"}.{" "}
             </span>
-            Hold Space and drag or use the middle mouse button to pan
-            <span className="sr-only">. Use the arrow keys to pan. Escape cancels an edit.</span>
+            Hold Space and drag or use the middle mouse button to pan.
+            <span className="sr-only">Use the arrow keys to pan. Escape cancels an edit.</span>
           </span>
         )}
       </div>

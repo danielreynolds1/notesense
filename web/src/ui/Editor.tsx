@@ -27,6 +27,7 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
   const { dispatch } = editing;
   const history = usePageHistory(state, dispatch, editing.local);
   const layers = useMemo(() => projectedLayers({ page, view, text }), [page, view, text]);
+  const target = editTarget(state);
   return (
     <main
       ref={history.root}
@@ -61,13 +62,14 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
         layers={layers}
         renderItem={renderItem}
         tools={state.tools}
-        target={editTarget(state)}
+        target={target}
         activeEdit={state.activeEdit}
         onInput={dispatch}
       />
       <LayersPanel
         rows={layerRows(state)}
         onDelete={history.requestDelete}
+        editingBlocked={state.tools.selected !== "pan" && !target}
         onAdd={() => dispatch({ type: "layer/add", id: newId() })}
         onAction={dispatch}
       />
