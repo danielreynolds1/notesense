@@ -60,6 +60,10 @@ The preview and the page paint the same saved layout. Line breaks, table bounds,
 
 This guarantee applies within each edition. After an author changes the text, a question with the same key can move an answer to the new question area. It cannot guarantee that the same word is under a circle if that word moved within the question.
 
+Draw or type first, then use **Select** and **Attach to anchor**. Attaching, changing the anchor or detaching keeps the selection in place. Each action takes one Undo step. Editing, moving, erasing and deleting affect the same notes in every edition. Undo and Redo work from any edition and respect hidden and locked layers. Browsing and appending editions leave note history alone.
+
+Each stroke in a handwritten word follows its own position. If the cell doubles in width, strokes whose centres were 10 units apart horizontally end up 20 apart. The ink stays the same thickness. Detach a selection to keep its current page position or reassign it to a smaller region.
+
 A page has one set of notes. Each background edition keeps a layout in page units. Revision order always follows import order, including when you append an edition while reading an older one. It is independent of the order in which you visit them and of local saves.
 
 Each attached item stores its geometry, an exact source key and the edition used for its last placement edit. The editor uses the centre of the complete stroke or box to find its horizontal and vertical fractions in that region. It translates the item to those fractions in the displayed edition without changing its dimensions. A stroke centred at (150, 200) in a 200 by 200 cell starting at (100, 100) appears at (400, 500) when that cell starts at (300, 300) and doubles in size. A margin label at (350, 50) moves to (800, 200). Unattached notes keep their page coordinates.

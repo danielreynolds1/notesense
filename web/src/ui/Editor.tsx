@@ -6,7 +6,7 @@ import {
   type EditorState,
 } from "../editor/reducer";
 import { selectedItems } from "../editor/selection";
-import { editTarget, layerRows, navigationReadout, projectedLayers } from "../editor/selectors";
+import { displayTarget, layerRows, navigationReadout, projectedLayers } from "../editor/selectors";
 import { selectedRevision } from "../model/background";
 import type { Page } from "../model/page";
 import { HistoryControls } from "./HistoryControls";
@@ -53,7 +53,7 @@ export function EditorSurface({
   reader,
   focusCanvas,
 }: SurfaceProps) {
-  const { page, view, text } = state;
+  const { page, view, text, revisionId } = state;
   const editing = useTextSession(text, view, send);
   useLayoutEffect(() => registerFinish?.(editing.finish), [registerFinish, editing.finish]);
   const { dispatch } = editing;
@@ -65,8 +65,11 @@ export function EditorSurface({
         ?.querySelector<HTMLElement>('[role="application"]')
         ?.focus({ preventScroll: true });
   }, [focusCanvas, root]);
-  const layers = useMemo(() => projectedLayers({ page, view, text }), [page, view, text]);
-  const target = reader ? undefined : editTarget(state);
+  const layers = useMemo(
+    () => projectedLayers({ page, view, text, revisionId }),
+    [page, view, text, revisionId],
+  );
+  const target = reader ? undefined : displayTarget(state);
   return (
     <main
       ref={history.root}
@@ -111,7 +114,7 @@ export function EditorSurface({
         </ToolBar>
       )}
       <PageViewport
-        revision={selectedRevision(page.background)}
+        revision={selectedRevision(page.background, revisionId)}
         view={view}
         editing={editing.surface}
         selection={state.selection}

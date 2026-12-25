@@ -1,7 +1,9 @@
+import { selectedRevision, type DocumentRevision } from "../model/background";
 import type { Point, Size } from "../model/geometry";
 import { createStroke, type Brush, type StrokePoints } from "../model/ink";
 import {
   appendLayer,
+  appendRevision,
   appendStroke,
   eraseStrokes,
   moveLayer,
@@ -31,7 +33,7 @@ import {
   type HistoryAction,
   type PageHistory,
 } from "./history";
-import { editTarget } from "./selectors";
+import { displayedPage, editTarget } from "./selectors";
 import {
   selectionTransition,
   type Selection,
@@ -60,6 +62,7 @@ type ActiveEdit =
 
 export type EditorState = Readonly<{
   page: Page;
+  revisionId: string | null;
   selectedLayerId: string;
   view: Viewport;
   fitPending: boolean;
@@ -91,6 +94,13 @@ export type EditorAction =
   | SelectionAction
   | ToolAction
   | InkAction
+  | { type: "view/revision"; id: string }
+  | {
+      type: "background/append";
+      revision: DocumentRevision;
+      expected: Page["background"];
+      from: string;
+    }
   | { type: "layer/add"; id: string }
   | { type: "view/pan"; displacement: Point; start?: Viewport }
   | { type: "view/zoom"; direction: ZoomDirection; anchor?: Point }
@@ -103,6 +113,7 @@ export function initialiseEditor(page: Page): EditorState {
   if (!top) throw new Error("A page needs at least one note layer");
   return {
     page,
+    revisionId: selectedRevision(page.background)?.id ?? null,
     selectedLayerId: top.id,
     view: createViewport(),
     fitPending: false,
@@ -130,7 +141,7 @@ function withView(state: EditorState, view: Viewport, fitPending = false): Edito
 function fitVisible(state: EditorState, view: Viewport): EditorState {
   // Wait for layout without retaining stale bounds if the user changes visibility.
   if (!hasArea(view.size)) return withView(state, view, true);
-  return withView(state, fit(view, visibleBounds(state.page)));
+  return withView(state, fit(view, visibleBounds(displayedPage(state))));
 }
 
 export function reduceEditor(state: EditorState, action: EditorAction): EditorState {
@@ -153,7 +164,28 @@ export function reduceEditor(state: EditorState, action: EditorAction): EditorSt
 
 function transition(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
+    case "view/revision":
+    case "background/append": {
+      if (state.text || !state.revisionId) return state;
+      let page = state.page;
+      let revisionId: string;
+      if (action.type === "background/append") {
+        if (action.from !== state.revisionId || action.expected !== page.background) return state;
+        page = appendRevision(page, action.revision);
+        if (page === state.page) return state;
+        revisionId = action.revision.id;
+      } else {
+        if (
+          action.id === state.revisionId ||
+          selectedRevision(page.background, action.id)?.id !== action.id
+        )
+          return state;
+        revisionId = action.id;
+      }
+      return { ...state, page, revisionId, activeEdit: null, selection: null, fitPending: false };
+    }
     case "selection/start":
+    case "selection/attach":
     case "selection/set":
     case "selection/cancel":
     case "selection/move":

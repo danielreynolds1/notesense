@@ -40,6 +40,7 @@ const labels = {
   "selection/move": "Move selection",
   "selection/delete": "Delete selection",
   "selection/resize": "Resize text box",
+  "selection/attach": "Change anchor",
 };
 
 function entryFor(
@@ -53,6 +54,7 @@ function entryFor(
   switch (action.type) {
     case "ink/draw":
     case "selection/move":
+    case "selection/attach":
     case "selection/delete":
     case "selection/resize":
     case "text/finish":

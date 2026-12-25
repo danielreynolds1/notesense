@@ -30,11 +30,11 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands at the wor
 
 ## 4. Connect displayed geometry to editing and history
 
-- [ ] 4.1 Derive displayed note layers once per saved layer and selected revision. Connect painting, clipping, Fit, text and stroke hits, lasso, rectangle, erasing, overlays and transform previews. Test that only the displayed position hits, including off-screen moves, locked items and fallback geometry.
-- [ ] 4.2 Add [selection actions](specs/item-selection/spec.md) for attaching, reassigning and detaching finished notes. Test mixed selections, stale IDs, layer locks and hiding, no automatic attachment, one displacement for a mixed drag and independent positions after switching.
-- [ ] 4.3 Keep canonical item identity during [text editing](specs/page-text/spec.md) and commit changed geometry in the displayed frame. Test reopening, unchanged finish, wrapping, width handles, keyboard nudges, disposal during composition and a delayed paste after changing editions twice.
-- [ ] 4.4 Extend [history](specs/page-history/spec.md) with one content entry per changed attachment action. Test Undo and Redo from another revision, hidden and locked targets, recovery after erasure and deletion, and an existing Redo surviving preview, append, browsing and cancelled attachment.
-- [ ] 4.5 Document shared editing, independent movement, missing anchors and history in the README. Verify the examples against selection and history tests, including a word whose separate strokes spread apart when a cell widens.
+- [x] 4.1 Derive displayed note layers once per saved layer and selected revision. Connect painting, clipping, Fit, text and stroke hits, lasso, rectangle, erasing, overlays and transform previews. Test that only the displayed position hits, including off-screen moves, locked items and fallback geometry.
+- [x] 4.2 Add [selection actions](specs/item-selection/spec.md) for attaching, reassigning and detaching finished notes. Test mixed selections, stale IDs, layer locks and hiding, no automatic attachment, one displacement for a mixed drag and independent positions after switching.
+- [x] 4.3 Keep canonical item identity during [text editing](specs/page-text/spec.md) and commit changed geometry in the displayed frame. Test reopening, unchanged finish, wrapping, width handles, keyboard nudges, disposal during composition and a delayed paste after changing editions twice.
+- [x] 4.4 Extend [history](specs/page-history/spec.md) with one content entry per changed attachment action. Test Undo and Redo from another revision, hidden and locked targets, recovery after erasure and deletion, and an existing Redo surviving preview, append, browsing and cancelled attachment.
+- [x] 4.5 Document shared editing, independent movement, missing anchors and history in the README. Verify the examples against selection and history tests, including a word whose separate strokes spread apart when a cell widens.
 
 ## 5. Save complete editions and recover safely
 

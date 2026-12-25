@@ -6,7 +6,9 @@ import {
   type LayerPlacement,
   type NoteItem,
   type NoteLayer,
+  type Page,
 } from "../model/page";
+import { frame, type Frame } from "../model/placement";
 import { hasArea, nextZoom, project, visibleRectangle, type Viewport } from "../model/viewport";
 import type { EditorState } from "./reducer";
 
@@ -41,6 +43,57 @@ export function layerRows({ page, selectedLayerId }: EditorState): readonly Laye
 
 export function editTarget({ page, selectedLayerId }: EditorState): NoteLayer | undefined {
   return page.layers.find((layer) => layer.id === selectedLayerId && canEditLayer(layer));
+}
+
+type Display = { layer: NoteLayer; missing: NoteItem[] };
+const layers = new WeakMap<Frame, WeakMap<NoteLayer, Display>>();
+// History and saves keep the original items. Hits, overlays, clipping and Fit
+// all use this one translated layer, even after a pan or visibility change.
+function display(layer: NoteLayer, view: Frame | undefined): Display {
+  if (!view) return { layer, missing: [] };
+  let cache = layers.get(view);
+  if (!cache) {
+    cache = new WeakMap();
+    layers.set(view, cache);
+  }
+  const existing = cache.get(layer);
+  if (existing) return existing;
+  const missing: NoteItem[] = [];
+  let changed = false;
+  const items = layer.items.map((item) => {
+    if (!item.binding) return item;
+    const placed = view.resolve(item);
+    if (placed.missing) missing.push(placed.item);
+    if (placed.item !== item) changed = true;
+    return placed.item;
+  });
+  const result = { layer: changed ? { ...layer, items } : layer, missing };
+  cache.set(layer, result);
+  return result;
+}
+
+type DisplayState = { page: Page; revisionId?: string | null };
+export function displayTarget(state: EditorState) {
+  const target = editTarget(state);
+  return target && display(target, frame(state.page.background, state.revisionId)).layer;
+}
+
+export function displayedPage({ page, revisionId }: DisplayState): Page {
+  const view = frame(page.background, revisionId);
+  if (!view) return page;
+  return {
+    ...page,
+    layers: page.layers.map((layer) => (layer.visible ? display(layer, view).layer : layer)),
+  };
+}
+
+export function missingAnchors({ page, revisionId }: DisplayState) {
+  const view = frame(page.background, revisionId);
+  return view
+    ? visibleLayers(page).flatMap((layer) =>
+        display(layer, view).missing.map((item) => ({ layer, item })),
+      )
+    : [];
 }
 
 export function navigationReadout(view: Viewport) {
@@ -95,11 +148,17 @@ export function projectedLayers({
   page,
   view,
   text,
+  revisionId,
 }: Pick<EditorState, "page" | "view"> &
-  Partial<Pick<EditorState, "text">>): readonly ProjectedLayer[] {
+  Partial<Pick<EditorState, "text" | "revisionId">>): readonly ProjectedLayer[] {
   if (!hasArea(view.size)) return [];
   // Keep empty layers in paint order so even the first preview has a place in the stack.
+  const active = frame(page.background, revisionId);
   return visibleLayers(page).map((layer) =>
-    projectLayer(view, layer, text?.layerId === layer.id ? text.itemId : undefined),
+    projectLayer(
+      view,
+      display(layer, active).layer,
+      text?.layerId === layer.id ? text.itemId : undefined,
+    ),
   );
 }

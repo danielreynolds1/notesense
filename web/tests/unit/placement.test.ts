@@ -140,3 +140,15 @@ test("reflow and width changes keep the displayed top left and use the new centr
   expect(at(wider, "two")?.[1]?.bounds.left).toBe(550);
   expect(at(wider, "one")?.[1]?.bounds.left).toBe(175);
 });
+
+test("the separate strokes of a word spread out when the answer cell doubles in width", () => {
+  const strokes = [150, 160].map((x) =>
+    createStroke(String(x), sketch.brush, [
+      { x, y: 180 },
+      { x, y: 220 },
+    ]),
+  );
+  const moved = strokes.map((s) => placeItem(s, a.bounds, b.bounds));
+  expect(moved[1]!.bounds.left - moved[0]!.bounds.left).toBe(20);
+  for (const s of moved) expect(s.bounds.right - s.bounds.left).toBe(sketch.brush.width);
+});
