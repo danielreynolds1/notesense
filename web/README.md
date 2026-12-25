@@ -24,6 +24,36 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 - If a page is damaged or from an unsupported version, its row explains the problem. **Recover as a copy** opens a separate page when the previous version is readable. Damage to shared data can affect both versions.
 - To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
 
+## Local document formats
+
+Use one UTF-8 file. The [HTML worksheet](tests/fixtures/worksheet.html) and [Markdown lesson](tests/fixtures/lesson.md) share a Q2 marker, a three-bar diagram and the phrase “highest value”. You can save either fixture locally and inspect the complete preview. OneNote-style HTML is a reference for the supported subset. No Microsoft account, API call or automated import service is involved.
+
+- HTML (`.html`, `.htm`) keeps normal flow, paragraphs, headings, breaks, lists, emphasis, rectangular tables, nested cells and images. Use positive px or percent widths, cell height, padding, solid borders and colours, left/centre/right alignment and px or pt text sizes. Independent positioning falls back to normal flow with a warning. Split merged cells before import.
+- Markdown (`.md`, `.markdown`) supports headings, paragraphs, lists, emphasis, quotations, pipe tables, code and embedded images. HTML and code appear literally. Links keep only their labels. Global CSS, scripts, forms and external resources cannot operate the editor.
+- Use a Base64 data URL with a matching PNG or JPEG media type. Missing, malformed, animated, unsupported or linked images produce warnings and a fixed gap with alternate text. Include dimensions when the gap matters. The default gap is 160 by 96 units.
+- Mark a supported HTML block, list item, image, table, row or cell with a unique `data-id`. In Markdown put `{#Q2}` on its own line immediately above a heading, paragraph, list, quote, image or table. No blank line may intervene. Escape the opening brace to keep the text. Keys match exactly, including case. Blank, duplicate, orphaned and oversized keys are reported and unavailable.
+
+Example answer cell in HTML
+
+```html
+<table>
+  <tr>
+    <td data-id="Q2" style="height: 120px"></td>
+  </tr>
+</table>
+```
+
+Matching Markdown paragraph
+
+```markdown
+{#Q2}
+Circle the **highest value**.
+```
+
+The importer limits a file to 16 MiB, 50,000 nodes, 64 levels, 256 table columns, 256 characters per key, 200,000 laid-out glyphs and 30 seconds of work. Each diagram may use up to 16 million pixels with a maximum side of 16,384 pixels. The total is 32 million pixels. Simplify a document that exceeds the limits. Review any omissions before acceptance.
+
+The importer bundles Latin faces of [Noto Sans](public/licences/noto-sans.txt) and [Noto Sans Mono](public/licences/noto-sans-mono.txt). It reports substituted fonts and missing characters.
+
 ## How worksheet positions work
 
 A page has one set of notes. Each background edition keeps a layout in page units. Revision order always follows import order, including when you append an edition while reading an older one. It is independent of the order in which you visit them and of local saves.
