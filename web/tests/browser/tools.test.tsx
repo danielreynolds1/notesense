@@ -39,10 +39,17 @@ test("the keyboard selects tools independently of focus, with separate brush set
   await expect.element(button("Highlighter")).toHaveFocus();
   await expect.element(button("Highlighter")).toHaveStyle({ outlineStyle: "solid" });
   await expect.element(button("Pen")).toHaveAttribute("aria-pressed", "true");
+  // Focus and the selection marker remain distinguishable even without background colour.
+  const marker = (name: string) =>
+    getComputedStyle(button(name).element(), "::after").borderBottomWidth;
+  expect(marker("Pen")).toBe("2px");
+  expect(marker("Highlighter")).toBe("0px");
   await expect.element(setting("Pen colour")).toHaveDisplayValue("Blue");
   await expect.element(setting("Pen width")).toHaveDisplayValue("4 units");
   await userEvent.keyboard(" ");
   await expect.element(button("Highlighter")).toHaveAttribute("aria-pressed", "true");
+  expect(marker("Pen")).toBe("0px");
+  expect(marker("Highlighter")).toBe("2px");
   await expect.element(setting("Highlighter colour")).toHaveDisplayValue("Yellow");
   await expect.element(setting("Highlighter width")).toHaveDisplayValue("12 units");
   await userEvent.tab();

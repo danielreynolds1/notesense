@@ -115,11 +115,11 @@ export function ToolBar({ tools, onAction }: { tools: Tools; onAction: OnToolAct
           onChange={(event) =>
             onAction({ type: "tool/touch", enabled: event.currentTarget.checked })
           }
-          className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+          className="peer absolute inset-0 size-full cursor-pointer opacity-0 forced-colors:static forced-colors:size-5 forced-colors:opacity-100"
         />
         <span
           aria-hidden="true"
-          className="h-5 w-9 shrink-0 rounded-full bg-muted p-0.5 peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:block after:size-4 after:rounded-full after:bg-white peer-checked:after:translate-x-4"
+          className="h-5 w-9 shrink-0 rounded-full bg-muted p-0.5 peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:block after:size-4 after:rounded-full after:bg-white peer-checked:after:translate-x-4 forced-colors:hidden"
         />
       </label>
     </fieldset>
