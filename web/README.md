@@ -139,6 +139,8 @@ Use `pnpm run format` to rewrite formatting and `pnpm run lint:fix` to apply aut
 
 Run `pnpm run bench:ink` to compare the SVG renderer and a Canvas 2D reference in headless Chromium. The [benchmark](tests/benchmark/run.mjs) builds a test editor in memory and drives the same inputs on both renderers. It checks colours, taps and the final curve endpoint. Times are in milliseconds and vary with the machine and browser load. No timing thresholds gate `pnpm run check`.
 
+Run `pnpm run bench:selection` for the [mixed page benchmark](tests/benchmark/runSelection.mjs). It interleaves 30 boxes with 3,000 pen strokes below 25 highlights. It checks the final preview and release of two lassos against the expected item IDs, then measures the JavaScript heap after erasing strokes, undoing the sweeps, removing and recovering the layer and replacing Redo. The fixture stays in the in-memory benchmark build.
+
 ## Updating dependencies
 
 Use `pnpm install --frozen-lockfile` to reproduce the committed versions. For an upgrade, run `pnpm outdated` and check the latest stable releases against the supported Node.js versions and peer requirements.

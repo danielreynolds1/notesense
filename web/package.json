@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "bench:ink": "node tests/benchmark/run.mjs",
+    "bench:selection": "node tests/benchmark/runSelection.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:browser",
