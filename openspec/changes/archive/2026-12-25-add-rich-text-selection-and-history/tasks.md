@@ -1,6 +1,6 @@
 # Tasks
 
-Paths and commands are relative to `web/`. Use the [web setup instructions](../../../web/README.md#development) and [design](design.md). Mixed-item work builds on [Phase 3](https://github.com/danielreynolds1/notesense/issues/1), whose ink implementation is absent from the proposal baseline. Integrate with its stroke, gesture and tool contracts without introducing a second drawing system.
+Paths and commands are relative to `web/`. Use the [web setup instructions](../../../../web/README.md#development) and [design](design.md). Mixed-item work builds on [Phase 3](https://github.com/danielreynolds1/notesense/issues/1), whose ink implementation is absent from the proposal baseline. Integrate with its stroke, gesture and tool contracts without introducing a second drawing system.
 
 ## 1. Represent and render ordered mixed content
 
