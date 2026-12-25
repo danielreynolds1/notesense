@@ -3,7 +3,7 @@ import type { LayerRowData } from "../../editor/selectors";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
 
-export type LayerCommand = "rename" | "moveUp" | "moveDown" | "lock";
+export type LayerCommand = "rename" | "moveUp" | "moveDown" | "lock" | "delete";
 
 type LayerActionsMenuProps = {
   layer: LayerRowData;
@@ -124,6 +124,14 @@ export function LayerActionsMenu({
             icon={layer.locked ? "unlock" : "lock"}
             onClick={() => onChoose("lock")}
           />
+          <div className="mt-1 border-t border-line pt-1 text-red-700">
+            <MenuItem
+              label="Delete"
+              icon="trash"
+              disabled={!layer.canDelete}
+              onClick={() => onChoose("delete")}
+            />
+          </div>
         </div>
       )}
     </div>

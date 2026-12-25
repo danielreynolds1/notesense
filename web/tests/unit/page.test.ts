@@ -3,6 +3,7 @@ import {
   appendLayer,
   createPage,
   moveLayer,
+  removeLayer,
   renameLayer,
   setLayerLocked,
   toggleLayer,
@@ -106,6 +107,45 @@ test("invalid moves and moves to the current gap preserve page identity", () => 
   expect(moveLayer(page, "a", { targetId: "a", side: "above" })).toBe(page);
   expect(moveLayer(page, "a", { targetId: "b", side: "below" })).toBe(page);
   expect(moveLayer(page, "b", { targetId: "a", side: "above" })).toBe(page);
+});
+
+test("locked, missing, background and final note layers cannot be removed", () => {
+  const one = createPage("page", "a");
+  expect(removeLayer(one, "a")).toBe(one);
+  const hidden = toggleLayer(one, "a");
+  expect(removeLayer(hidden, "a")).toBe(hidden);
+  const locked = setLayerLocked(appendLayer(one, "b"), "b", true);
+  for (const id of ["b", "absent", "background"]) {
+    expect(removeLayer(locked, id)).toBe(locked);
+  }
+  expect(removeLayer(setLayerLocked(locked, "b", false), "b")).toEqual(one);
+});
+
+test("removing a hidden layer removes its marks, keeps survivors and frees the number", () => {
+  const base = appendLayer(appendLayer(createPage("page", "a"), "b"), "c");
+  const page = toggleLayer(
+    {
+      ...base,
+      layers: base.layers.map((layer) => ({
+        ...layer,
+        items: [{ id: layer.id, bounds: { left: 1, top: 1, right: 3, bottom: 3 } }],
+      })),
+    },
+    "b",
+  );
+  const result = removeLayer(page, "b");
+  expect(page.layers).toHaveLength(3);
+  expect(result.layers.flatMap((layer) => layer.items.map((item) => item.id))).toEqual(["a", "c"]);
+  expect(result.layers[0]).toBe(page.layers[0]);
+  expect(result.layers[1]).toBe(page.layers[2]);
+  expect(result.background).toBe(page.background);
+  expect(appendLayer(result, "next").layers.at(-1)).toMatchObject({
+    id: "next",
+    name: "Layer 2",
+    visible: true,
+    locked: false,
+    items: [],
+  });
 });
 
 test("unknown targets and duplicate IDs leave the page alone", () => {

@@ -2,6 +2,7 @@ import type { Point, Size } from "../model/geometry";
 import {
   appendLayer,
   moveLayer,
+  removeLayer,
   renameLayer,
   setLayerLocked,
   toggleLayer,
@@ -29,6 +30,7 @@ export type EditorState = Readonly<{
 }>;
 
 export type LayerAction =
+  | { type: "layer/deleteConfirmed"; id: string }
   | { type: "layer/select"; id: string }
   | { type: "layer/rename"; id: string; name: string }
   | { type: "layer/move"; id: string; placement: LayerPlacement }
@@ -85,6 +87,15 @@ export function reduceEditor(state: EditorState, action: EditorAction): EditorSt
       return withPage(state, renameLayer(state.page, action.id, action.name));
     case "layer/move":
       return withPage(state, moveLayer(state.page, action.id, action.placement));
+    case "layer/deleteConfirmed": {
+      const page = removeLayer(state.page, action.id);
+      if (page === state.page || action.id !== state.selectedLayerId) return withPage(state, page);
+      // In paint order the row just below the selection is its predecessor.
+      const { layers } = state.page;
+      const index = layers.findIndex((layer) => layer.id === action.id);
+      const next = layers[index - 1] ?? layers[index + 1];
+      return next ? withPage(state, page, next.id) : state;
+    }
     case "view/pan":
       return withView(state, pan(state.view, action.displacement, action.start));
     case "view/zoom":

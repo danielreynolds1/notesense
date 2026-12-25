@@ -1,5 +1,11 @@
 import { intersects, type Point, type Size } from "../model/geometry";
-import { visibleLayers, type LayerPlacement, type NoteItem, type NoteLayer } from "../model/page";
+import {
+  canRemoveLayer,
+  visibleLayers,
+  type LayerPlacement,
+  type NoteItem,
+  type NoteLayer,
+} from "../model/page";
 import { hasArea, nextZoom, project, visibleRectangle, type Viewport } from "../model/viewport";
 import type { EditorState } from "./reducer";
 
@@ -9,12 +15,14 @@ export type LayerRowData = Readonly<{
   visible: boolean;
   locked: boolean;
   selected: boolean;
+  canDelete: boolean;
   moveUp: LayerPlacement | undefined;
   moveDown: LayerPlacement | undefined;
 }>;
 
 export function layerRows({ page, selectedLayerId }: EditorState): readonly LayerRowData[] {
-  return page.layers.toReversed().map(({ id, name, visible, locked }, index, rows) => {
+  return page.layers.toReversed().map((layer, index, rows) => {
+    const { id, name, visible, locked } = layer;
     const above = rows[index - 1];
     const below = rows[index + 1];
     return {
@@ -23,6 +31,7 @@ export function layerRows({ page, selectedLayerId }: EditorState): readonly Laye
       visible,
       locked,
       selected: id === selectedLayerId,
+      canDelete: canRemoveLayer(page, layer),
       moveUp: above && { targetId: above.id, side: "above" },
       moveDown: below && { targetId: below.id, side: "below" },
     };

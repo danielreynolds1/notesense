@@ -32,10 +32,10 @@ Use the [layer scenarios](specs/page-layers/spec.md) and [design](design.md). Pa
 
 ## 5. Confirm deletion and preserve a valid selection
 
-- [ ] 5.1 Add the shared removal guard and immutable removal in `src/model/page.ts`. Test rejection of locked, missing, background and final-layer targets, removal of hidden contents, preservation of survivors and adding after deletion without duplicate names in `tests/unit/page.test.ts`.
-- [ ] 5.2 Derive Delete availability in `src/editor/selectors.ts` and reduce confirmed removal atomically in `src/editor/reducer.ts`. In unit tests, cover selection below, fallback above, a hidden and locked neighbour, unselected removal, stale confirmation after locking, and preserved view and pending Fit. Run `npm run test:unit`.
-- [ ] 5.3 Add Delete to `LayerActionsMenu.tsx` and mount `DeleteLayerDialog.tsx` from `LayersPanel.tsx`. In `tests/browser/layerDeletion.test.tsx`, verify locked and last-layer commands are disabled and every eligible deletion opens a named dialog, including empty and hidden layers. Verify initial Cancel focus, Escape and Cancel leave contents intact and return focus.
-- [ ] 5.4 Confirm removal of selected middle and bottom rows and an unselected hidden row in Chromium. Check remaining order, selection, focus and accessible status, removal of the target's marks from Fit and preservation of other marks. Update `README.md` with the verified confirmation, neighbour and last-layer rules and the absence of undo.
+- [x] 5.1 Add the shared removal guard and immutable removal in `src/model/page.ts`. Test rejection of locked, missing, background and final-layer targets, removal of hidden contents, preservation of survivors and adding after deletion without duplicate names in `tests/unit/page.test.ts`.
+- [x] 5.2 Derive Delete availability in `src/editor/selectors.ts` and reduce confirmed removal atomically in `src/editor/reducer.ts`. In unit tests, cover selection below, fallback above, a hidden and locked neighbour, unselected removal, stale confirmation after locking, and preserved view and pending Fit. Run `npm run test:unit`.
+- [x] 5.3 Add Delete to `LayerActionsMenu.tsx` and mount `DeleteLayerDialog.tsx` from `LayersPanel.tsx`. In `tests/browser/layerDeletion.test.tsx`, verify locked and last-layer commands are disabled and every eligible deletion opens a named dialog, including empty and hidden layers. Verify initial Cancel focus, Escape and Cancel leave contents intact and return focus.
+- [x] 5.4 Confirm removal of selected middle and bottom rows and an unselected hidden row in Chromium. Check remaining order, selection, focus and accessible status, removal of the target's marks from Fit and preservation of other marks. Update `README.md` with the verified confirmation, neighbour and last-layer rules and the absence of undo.
 
 ## 6. Verify the complete editor
 

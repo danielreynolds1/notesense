@@ -52,6 +52,10 @@ Open the **…** menu on a note layer to act on that row without changing the se
 
 **Drag the dotted handle** to move several places at once, or use the menu commands for keyboard control. Release at the purple line to move the layer. Hold near the top or bottom of the list to scroll during a drag. Escape or releasing outside the list cancels. On touch screens, swipe elsewhere in the list to scroll and drag the white canvas to pan.
 
+**Delete** asks for confirmation by name every time, even for hidden or empty layers. Cancel has initial focus. Choose Delete layer to remove the layer and all its notes. **There is no undo.** Locked layers and the last note layer cannot be deleted.
+
+Deleting the selection selects the row directly below it, or the row above when deleting the lowest note layer. This preserves the neighbour's lock and visibility. Deleting another row keeps the current selection.
+
 ## Verification
 
 `npm run check` runs the following commands in order. It stops at the first failure and leaves source files unchanged.

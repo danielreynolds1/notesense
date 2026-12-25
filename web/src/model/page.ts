@@ -82,6 +82,17 @@ export function moveLayer(page: Page, id: string, { targetId, side }: LayerPlace
   return { ...page, layers };
 }
 
+export function canRemoveLayer(page: Page, layer: NoteLayer): boolean {
+  return page.layers.length > 1 && !layer.locked;
+}
+
+export function removeLayer(page: Page, id: string): Page {
+  const index = page.layers.findIndex((layer) => layer.id === id);
+  const layer = page.layers[index];
+  if (!layer || !canRemoveLayer(page, layer)) return page;
+  return { ...page, layers: page.layers.toSpliced(index, 1) };
+}
+
 export function visibleLayers(page: Page): readonly NoteLayer[] {
   return page.layers.filter((layer) => layer.visible);
 }

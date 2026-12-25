@@ -56,6 +56,43 @@ const scatter = initialiseEditor({
   ],
 });
 
+test("deleting the selected layer selects the neighbour below even when hidden and locked", () => {
+  const three = reduceEditor(reduceEditor(initial, add), { type: "layer/add", id: "three" });
+  const locked = reduceEditor(three, { type: "layer/lock", id: "one", locked: true });
+  const hidden = reduceEditor(locked, { type: "layer/toggle", id: "one" });
+  const middle = reduceEditor(hidden, { type: "layer/select", id: "two" });
+  const after = reduceEditor(middle, { type: "layer/deleteConfirmed", id: "two" });
+  expect(after.selectedLayerId).toBe("one");
+  expect(after.page.layers[0]).toMatchObject({ id: "one", locked: true, visible: false });
+  expect(after.page.layers.map((layer) => layer.id)).toEqual(["one", "three"]);
+  expect(after.view).toBe(middle.view);
+});
+
+test("deleting the bottom selection falls back above, removing another layer keeps selection", () => {
+  const pending = reduceEditor(scatter, { type: "view/fit" });
+  const selected = reduceEditor(pending, { type: "layer/select", id: "notes" });
+  for (const before of [pending, selected]) {
+    const next = reduceEditor(before, { type: "layer/deleteConfirmed", id: "notes" });
+    expect(next.selectedLayerId).toBe("hidden");
+    expect(next.page.layers).toEqual([scatter.page.layers[1]]);
+    expect(next.fitPending).toBe(true);
+    expect(next.view).toBe(before.view);
+    const measuredPage = reduceEditor(next, measured);
+    expect(measuredPage.fitPending).toBe(false);
+    expect(measuredPage.view.centre).toEqual({ x: 0, y: 0 });
+  }
+});
+
+test("a stale confirmation cannot remove a newly locked layer, another ID or the last row", () => {
+  const state = reduceEditor(initial, add);
+  const confirmation: EditorAction = { type: "layer/deleteConfirmed", id: "two" };
+  const locked = reduceEditor(state, { type: "layer/lock", id: "two", locked: true });
+  expect(reduceEditor(locked, confirmation)).toBe(locked);
+  const last = reduceEditor(state, confirmation);
+  expect(reduceEditor(last, confirmation)).toBe(last);
+  expect(reduceEditor(last, { ...confirmation, id: "one" })).toBe(last);
+});
+
 test("rename targets the requested ID and preserves the view and selection", () => {
   const state = reduceEditor(scatter, { type: "view/zoom", direction: "in" });
   const rename: EditorAction = { type: "layer/rename", id: "notes", name: "Reference" };

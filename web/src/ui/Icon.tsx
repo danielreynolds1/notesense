@@ -1,4 +1,5 @@
 const paths = {
+  trash: "M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7",
   grip: "M9 5v.5M15 5v.5M9 11.75v.5M15 11.75v.5M9 18.5v.5M15 18.5v.5",
   up: "M12 20V4M5 11l7-7 7 7",
   down: "M12 4v16M5 13l7 7 7-7",

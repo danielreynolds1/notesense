@@ -18,6 +18,7 @@ test("the panel is front to back and leaves paint order intact", () => {
       id: "upper",
       name: "Layer 2",
       selected: true,
+      canDelete: true,
       visible: true,
       locked: false,
       moveUp: undefined,
@@ -27,6 +28,7 @@ test("the panel is front to back and leaves paint order intact", () => {
       id: "lower",
       name: "Layer 1",
       selected: false,
+      canDelete: true,
       visible: true,
       locked: false,
       moveUp: { targetId: "upper", side: "above" },
@@ -35,6 +37,20 @@ test("the panel is front to back and leaves paint order intact", () => {
   ]);
   expect(page.layers.map((layer) => layer.id)).toEqual(["lower", "upper"]);
   expect(editTarget(state)).toBe(page.layers[1]);
+});
+
+test("only unlocked rows with another note layer can be removed", () => {
+  const hidden = reduceEditor(state, { type: "layer/toggle", id: "lower" });
+  const locked = reduceEditor(hidden, { type: "layer/lock", id: "upper", locked: true });
+  expect(layerRows(locked).map((row) => row.canDelete)).toEqual([false, true]);
+  const last = reduceEditor(hidden, { type: "layer/deleteConfirmed", id: "upper" });
+  expect(layerRows(last)[0]).toMatchObject({
+    id: "lower",
+    selected: true,
+    visible: false,
+    locked: false,
+    canDelete: false,
+  });
 });
 
 test("moving the back row up reverses paint order at the same projected coordinates", () => {

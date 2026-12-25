@@ -7,13 +7,12 @@ test("the row menu can be opened, navigated and dismissed from the keyboard", as
   const editor = await renderMarks();
   const button = editor.getByRole("button", { name: "Actions for Layer 1" });
   const menu = editor.getByRole("menu", { name: "Actions for Layer 1" });
-  const lock = menu.getByRole("menuitem", { name: "Lock", exact: true });
 
   await button.click();
   await expect.element(button).toHaveAttribute("aria-expanded", "true");
   await expect.element(command("Rename")).toHaveFocus();
   await userEvent.keyboard("{ArrowUp}");
-  await expect.element(lock).toHaveFocus();
+  await expect.element(command("Delete")).toHaveFocus();
   await userEvent.keyboard("{ArrowDown}");
   await expect.element(command("Rename")).toHaveFocus();
   await userEvent.keyboard("{End}{Home}");

@@ -5,6 +5,8 @@ const variants = {
   text: "h-9 px-2.5 enabled:hover:bg-control-hover",
   primary:
     "h-9 bg-accent px-3 text-white shadow-sm enabled:hover:bg-accent-hover enabled:active:bg-accent-active",
+  danger:
+    "h-9 bg-red-700 px-3 text-white shadow-sm enabled:hover:bg-red-800 enabled:active:bg-red-900",
 };
 
 type ActionButtonProps = Pick<
