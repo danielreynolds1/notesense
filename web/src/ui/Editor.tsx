@@ -1,5 +1,10 @@
-import { useMemo, useReducer } from "react";
-import { initialiseEditor, reduceEditor } from "../editor/reducer";
+import { useLayoutEffect, useMemo, useReducer, type Dispatch, type ReactNode } from "react";
+import {
+  initialiseEditor,
+  reduceEditor,
+  type EditorAction,
+  type EditorState,
+} from "../editor/reducer";
 import { selectedItems } from "../editor/selection";
 import { editTarget, layerRows, navigationReadout, projectedLayers } from "../editor/selectors";
 import type { Page } from "../model/page";
@@ -24,8 +29,21 @@ type EditorProps = {
 
 export function Editor({ initialPage, renderItem }: EditorProps) {
   const [state, send] = useReducer(reduceEditor, initialPage, initialiseEditor);
+  return <EditorSurface state={state} send={send} renderItem={renderItem} />;
+}
+
+type SurfaceProps = {
+  state: EditorState;
+  send: Dispatch<EditorAction>;
+  renderItem?: RenderItem | undefined;
+  registerFinish?: (finish: () => void) => () => void;
+  header?: ReactNode;
+};
+
+export function EditorSurface({ state, send, renderItem, registerFinish, header }: SurfaceProps) {
   const { page, view, text } = state;
   const editing = useTextSession(text, view, send);
+  useLayoutEffect(() => registerFinish?.(editing.finish), [registerFinish, editing.finish]);
   const { dispatch } = editing;
   const history = usePageHistory(state, dispatch, editing.local);
   const layers = useMemo(() => projectedLayers({ page, view, text }), [page, view, text]);
@@ -41,15 +59,19 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
           <img src="/notesense.svg" className="size-8 stacked:size-7" alt="" />
           NoteSense
         </div>
-        <h1 className="inline-flex items-center gap-2 border-l border-line pl-5 text-base font-medium stacked:pl-3 stacked:text-sm compact-header:pl-2 compact-header:text-xs">
-          <Icon name="page" className="size-5 text-muted stacked:hidden" /> Untitled page
-        </h1>
-        <span
-          className="ml-auto inline-flex items-center gap-2 text-xs font-normal text-muted stacked:gap-1"
-          title="Reloading clears this page"
-        >
-          <Icon name="session" className="size-4 compact-header:hidden" /> Session only
-        </span>
+        {header ?? (
+          <>
+            <h1 className="inline-flex items-center gap-2 border-l border-line pl-5 text-base font-medium stacked:pl-3 stacked:text-sm compact-header:pl-2 compact-header:text-xs">
+              <Icon name="page" className="size-5 text-muted stacked:hidden" /> Untitled page
+            </h1>
+            <span
+              className="ml-auto inline-flex items-center gap-2 text-xs font-normal text-muted stacked:gap-1"
+              title="Reloading clears this page"
+            >
+              <Icon name="session" className="size-4 compact-header:hidden" /> Session only
+            </span>
+          </>
+        )}
       </header>
       <ToolBar
         tools={state.tools}
