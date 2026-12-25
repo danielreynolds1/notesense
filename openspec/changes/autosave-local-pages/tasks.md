@@ -4,11 +4,11 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands from the w
 
 ## 1. Define and validate the page document
 
-- [ ] 1.1 Add the [format 1 document](specs/page-document/spec.md) around the existing immutable page. Unit-test the JSON example in the design and assert that title, format version and page identity survive with no view, session, revision or history data.
-- [ ] 1.2 Encode final points and brushes and reconstruct stroke bounds through `createStroke`. Test dots, negative coordinates, fractional moves, highlighter opacity and a second round trip with no smoothing drift.
-- [ ] 1.3 Preserve text version, bounds and structured content. Validate raw fields before using `src/ui/text/schema.ts` at the adapter boundary. Extend the mixed fixture tests with numbering, formatting, breaks, hidden and distant items and unchanged paint order.
-- [ ] 1.4 Reject unsupported versions, unknown kinds or attributes, invalid brushes, nonfinite geometry, a page without note layers, duplicate identities and invalid names. Unit-test each rejection, including a hidden invalid item, and distinguish unsupported data from corruption.
-- [ ] 1.5 Replace the README's future saving notes with the document contract. Check the example against unit fixtures and verify the model and editor import boundaries with `pnpm run lint`.
+- [x] 1.1 Add the [format 1 document](specs/page-document/spec.md) around the existing immutable page. Unit-test the JSON example in the design and assert that title, format version and page identity survive with no view, session, revision or history data.
+- [x] 1.2 Encode final points and brushes and reconstruct stroke bounds through `createStroke`. Test dots, negative coordinates, fractional moves, highlighter opacity and a second round trip with no smoothing drift.
+- [x] 1.3 Preserve text version, bounds and structured content. Validate raw fields before using `src/ui/text/schema.ts` at the adapter boundary. Extend the mixed fixture tests with numbering, formatting, breaks, hidden and distant items and unchanged paint order.
+- [x] 1.4 Reject unsupported versions, unknown kinds or attributes, invalid brushes, nonfinite geometry, a page without note layers, duplicate identities and invalid names. Unit-test each rejection, including a hidden invalid item, and distinguish unsupported data from corruption.
+- [x] 1.5 Replace the README's future saving notes with the document contract. Check the example against unit fixtures and verify the model and editor import boundaries with `pnpm run lint`.
 
 ## 2. Store complete revisions in IndexedDB
 
