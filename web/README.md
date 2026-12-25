@@ -141,6 +141,8 @@ Run `pnpm run bench:ink` to compare the SVG renderer and a Canvas 2D reference i
 
 Run `pnpm run bench:selection` for the [mixed page benchmark](tests/benchmark/runSelection.mjs). It interleaves 30 boxes with 3,000 pen strokes below 25 highlights. It checks the final preview and release of two lassos against the expected item IDs, then measures the JavaScript heap after erasing strokes, undoing the sweeps, removing and recovering the layer and replacing Redo. The fixture stays in the in-memory benchmark build.
 
+Run `pnpm run bench:storage` for the [IndexedDB comparison](tests/benchmark/storage.ts). It gives Chromium an isolated test origin and saves the same 3,025 strokes using two alternating full snapshots or incremental item records. After a warmup it repeats drawing, hiding or showing Review, erasing and reopening 20 times. The output counts payloads written and reports median and p95 milliseconds for synchronous submission, transaction completion or validated read, and delivery of a queued message. That last measure estimates event-loop availability during each operation. Every cycle checks the reopened document and the run checks retention of exactly two revisions.
+
 ## Updating dependencies
 
 Use `pnpm install --frozen-lockfile` to reproduce the committed versions. For an upgrade, run `pnpm outdated` and check the latest stable releases against the supported Node.js versions and peer requirements.

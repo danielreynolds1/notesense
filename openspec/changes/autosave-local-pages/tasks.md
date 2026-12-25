@@ -16,7 +16,7 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands from the w
 - [x] 2.2 Add guarded create, read and incremental commit operations. Verify in Chromium that only creation inserts an absent ID, one new stroke writes one item, toggling visibility writes none and rebuilding a page reads one consistent revision.
 - [x] 2.3 Retain the validated current and one previous version, reclaiming only unused records. Test three writes with shared items, a partial write aborted after changing records, a missing reference and independent recovery of a valid predecessor.
 - [x] 2.4 Record the write identity and check expected revision, lifecycle and ownership in the same transaction. Test stale and duplicate attempts, deletion followed by recreation attempts and a lost acknowledgement without rotating the recovery slot twice.
-- [ ] 2.5 Add a dense-page measurement alongside `tests/benchmark/workload.ts`. Use a test origin with storage access since the current renderer harness starts with a blank document. Compare full snapshots with changed records for drawing, visibility, erasure and reopen. Report item writes, median and p95 time to start and complete, input responsiveness and correctness. Document and run the reproducible benchmark command.
+- [x] 2.5 Add a dense-page measurement alongside `tests/benchmark/workload.ts`. Use a test origin with storage access since the current renderer harness starts with a blank document. Compare full snapshots with changed records for drawing, visibility, erasure and reopen. Report item writes, median and p95 time to start and complete, input responsiveness and correctness. Document and run the reproducible benchmark command.
 
 ## 3. Coordinate one writer per page
 
