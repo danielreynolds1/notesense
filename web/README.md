@@ -60,9 +60,15 @@ Open the **…** menu on a note layer to act on that row without changing the se
 
 **Drag the dotted handle** to move several places at once, or use the menu commands for keyboard control. Release at the purple line to move the layer. Hold near the top or bottom of the list to scroll during a drag. Escape or releasing outside the list cancels. On touch screens, swipe elsewhere in the list to scroll and drag the white canvas to pan.
 
-**Delete** asks for confirmation by name every time, even for hidden or empty layers. Cancel has initial focus. Choose Delete layer to remove the layer and all its notes. **There is no undo.** Locked layers and the last note layer cannot be deleted.
+**Delete** asks for confirmation by name every time, even for hidden or empty layers. Cancel has initial focus. Choose Delete layer to remove the layer and all its notes. Use **Undo** to restore them during this session. Locked layers and the last note layer cannot be deleted.
 
 Deleting the selection selects the row directly below it, or the row above when deleting the lowest note layer. This preserves the neighbour's lock and visibility. Deleting another row keeps the current selection.
+
+### Undo and Redo
+
+Use **Undo** (Control or Command + Z) and **Redo** (add Shift, or press Control + Y) to step through content edits, layer additions, deletions, renames and moves across this page. After Undo, making another edit on any layer replaces the Redo path. Changing the view, selection, tools, visibility or locks keeps it. The page and its history last only until you reload.
+
+Content history selects the affected layer. If the next edit is on a hidden or locked layer, show or unlock that layer and retry. To see how recovery works, add a layer, delete it, then choose Undo. Lock the restored layer and try Redo. The editor explains the lock and keeps the step. Unlock the layer, choose Redo again and confirm the named deletion. Undo of Add also asks first. Use Redo to bring that layer back.
 
 ## Verification
 
@@ -90,10 +96,10 @@ Run `pnpm peers check`, `pnpm run check` and `pnpm run build`. Review the lockfi
 
 - [The model](src/model/) owns immutable page data and viewport maths. Background content stays separate from the ordered note layers. Page coordinates survive changes to the view.
 - [The editor reducer](src/editor/reducer.ts) applies typed actions to the page and view session. IDs enter with actions so updates are deterministic. [Selectors](src/editor/selectors.ts) derive the panel, edit target, navigation readout and visible items.
-- Each edit starts with a unique gesture ID, the selected editable layer and the current tool settings. A preview leaves the page untouched. A matching release appends a stroke or removes the hit strokes in one page update. A miss, cancellation or late release leaves the page unchanged. Prior item arrays remain intact, but the editor keeps no undo history and saves nothing on reload.
+- Each ink edit starts with a unique gesture ID, the selected editable layer and the current tool settings. A matching release appends a stroke or removes the hit strokes in one page update. A miss, cancellation or late release leaves the page unchanged. [Page history](src/editor/history.ts) retains affected items and their slots, with a layer snapshot on removal.
 - A change of tool, target or view cancels the edit, even if the original selection becomes editable again before release. Renaming or moving the same layer preserves the edit. Colour and width changes apply to the next stroke.
 - [Editor](src/ui/Editor.tsx) binds the reducer once. The panel, viewport and navigation bar receive their own inputs and actions. Keep related changes together in the reducer and compute derived values directly.
-- [LayersPanel](src/ui/layers/LayersPanel.tsx) owns one interaction at a time. A menu, rename draft, drag preview or deletion prompt targets a layer by ID. The menu and [drag handle](src/ui/layers/useLayerDrag.ts) share the same move action. Previewing a drop leaves the page unchanged.
+- [LayersPanel](src/ui/layers/LayersPanel.tsx) owns one menu, rename draft or drag preview at a time. The menu and [drag handle](src/ui/layers/useLayerDrag.ts) share the same move action. Previewing a drop leaves the page unchanged. The editor shares one deletion prompt between the panel and history commands.
 - [Viewport input](src/ui/viewport/useViewportInput.ts) keeps the drag start in a ref. Its effect observes the size of the page surface and disconnects on unmount.
 - [Ink](src/model/ink.ts) keeps each stroke's ID, brush (tool, colour, width and opacity), smoothed page points and bounds in memory. A dot is a single point. The bounds include the round ends and half the width on each side. Screen positions and temporary previews stay outside the page.
 - [LayerStack](src/ui/viewport/LayerStack.tsx) paints ink and text in a single item sequence per layer. Text wraps in page units before scaling. The browser tests can supply a renderer for [overlapping marks](tests/browser/fixtures/marks.tsx) through the same interface. Fit uses the bounds of every visible layer before clipping.

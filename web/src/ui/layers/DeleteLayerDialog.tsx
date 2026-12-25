@@ -3,6 +3,7 @@ import { ActionButton } from "../ActionButton";
 
 type DeleteLayerDialogProps = {
   name: string;
+  recovery: "Undo" | "Redo";
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -15,7 +16,7 @@ function showConfirmation(dialog: HTMLDialogElement | null) {
   return () => dialog.close();
 }
 
-export function DeleteLayerDialog({ name, onCancel, onConfirm }: DeleteLayerDialogProps) {
+export function DeleteLayerDialog({ name, recovery, onCancel, onConfirm }: DeleteLayerDialogProps) {
   const title = useId();
   const description = `${title}-description`;
 
@@ -34,7 +35,8 @@ export function DeleteLayerDialog({ name, onCancel, onConfirm }: DeleteLayerDial
         Delete “{name}”?
       </h2>
       <p id={description} className="mt-2 text-sm text-muted">
-        This removes the layer and all its notes. You can't undo this action.
+        This removes the layer and all its notes. Use {recovery} to restore them during this
+        session.
       </p>
       <div className="mt-5 flex justify-end gap-2">
         <ActionButton variant="text" onClick={onCancel}>

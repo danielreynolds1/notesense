@@ -2,10 +2,13 @@ import { useReducer } from "react";
 import { initialiseEditor, reduceEditor } from "../editor/reducer";
 import { layerRows, navigationReadout, projectedItems } from "../editor/selectors";
 import type { Page } from "../model/page";
+import { HistoryControls } from "./HistoryControls";
 import { Icon } from "./Icon";
+import { DeleteLayerDialog } from "./layers/DeleteLayerDialog";
 import { LayersPanel } from "./layers/LayersPanel";
 import { NavigationBar } from "./NavigationBar";
 import { newId } from "./newId";
+import { usePageHistory } from "./usePageHistory";
 import { LayerStack, type RenderItem } from "./viewport/LayerStack";
 import { PageViewport } from "./viewport/PageViewport";
 
@@ -16,8 +19,10 @@ type EditorProps = {
 
 export function Editor({ initialPage, renderItem }: EditorProps) {
   const [state, dispatch] = useReducer(reduceEditor, initialPage, initialiseEditor);
+  const history = usePageHistory(state, dispatch);
   return (
     <main
+      ref={history.root}
       className="grid h-dvh grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] bg-white text-sm text-ink antialiased [grid-template-areas:'header_header'_'canvas_layers'_'nav_nav'] stacked:grid-cols-1 stacked:grid-rows-[auto_minmax(0,1fr)_auto_min(224px,36dvh)] stacked:[grid-template-areas:'header'_'canvas'_'nav'_'layers']"
       aria-label="NoteSense editor"
     >
@@ -41,6 +46,7 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
       </PageViewport>
       <LayersPanel
         rows={layerRows(state)}
+        onDelete={history.requestDelete}
         onAdd={() => dispatch({ type: "layer/add", id: newId() })}
         onAction={dispatch}
       />
@@ -50,6 +56,15 @@ export function Editor({ initialPage, renderItem }: EditorProps) {
         onFit={() => dispatch({ type: "view/fit" })}
         onReset={() => dispatch({ type: "view/reset" })}
       />
+      <HistoryControls {...history.controls} />
+      {history.removal && (
+        <DeleteLayerDialog
+          name={history.removal.name}
+          recovery={history.removal.history?.direction === "undo" ? "Redo" : "Undo"}
+          onCancel={() => history.resolve(false)}
+          onConfirm={() => history.resolve(true)}
+        />
+      )}
     </main>
   );
 }
