@@ -24,6 +24,13 @@ import {
   type Viewport,
   type ZoomDirection,
 } from "../model/viewport";
+import {
+  recordEdit,
+  replayHistory,
+  selectionAfterRemoval,
+  type HistoryAction,
+  type PageHistory,
+} from "./history";
 import { editTarget } from "./selectors";
 import {
   changeTools,
@@ -47,6 +54,7 @@ export type EditorState = Readonly<{
   view: Viewport;
   fitPending: boolean;
   tools: Tools;
+  history: PageHistory;
   activeEdit: ActiveEdit | null;
 }>;
 
@@ -66,6 +74,7 @@ export type InkAction =
 
 export type EditorAction =
   | LayerAction
+  | HistoryAction
   | ToolAction
   | InkAction
   | { type: "layer/add"; id: string }
@@ -84,6 +93,7 @@ export function initialiseEditor(page: Page): EditorState {
     view: createViewport(),
     fitPending: false,
     tools: initialTools,
+    history: { undo: [], redo: [] },
     activeEdit: null,
   };
 }
@@ -108,7 +118,7 @@ function fitVisible(state: EditorState, view: Viewport): EditorState {
 }
 
 export function reduceEditor(state: EditorState, action: EditorAction): EditorState {
-  const next = transition(state, action);
+  const next = recordEdit(state, transition(state, action), action);
   // Check after every action, even if a second action restores the target before release.
   if (
     next.activeEdit &&
@@ -121,6 +131,8 @@ export function reduceEditor(state: EditorState, action: EditorAction): EditorSt
 
 function transition(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
+    case "history/replay":
+      return replayHistory(state, action);
     case "tool/select":
     case "tool/touch":
     case "tool/colour":
@@ -174,15 +186,12 @@ function transition(state: EditorState, action: EditorAction): EditorState {
       return withPage(state, renameLayer(state.page, action.id, action.name));
     case "layer/move":
       return withPage(state, moveLayer(state.page, action.id, action.placement));
-    case "layer/deleteConfirmed": {
-      const page = removeLayer(state.page, action.id);
-      if (page === state.page || action.id !== state.selectedLayerId) return withPage(state, page);
-      // In paint order the row just below the selection is its predecessor.
-      const { layers } = state.page;
-      const index = layers.findIndex((layer) => layer.id === action.id);
-      const next = layers[index - 1] ?? layers[index + 1];
-      return next ? withPage(state, page, next.id) : state;
-    }
+    case "layer/deleteConfirmed":
+      return withPage(
+        state,
+        removeLayer(state.page, action.id),
+        selectionAfterRemoval(state, action.id),
+      );
     case "view/pan":
       return withView(state, pan(state.view, action.displacement, action.start));
     case "view/zoom":

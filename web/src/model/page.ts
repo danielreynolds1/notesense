@@ -42,7 +42,18 @@ export function appendLayer(page: Page, id: string): Page {
   return { ...page, layers: [...page.layers, emptyLayer(id, page.layers)] };
 }
 
-function updateLayer(page: Page, id: string, update: (layer: NoteLayer) => NoteLayer): Page {
+export function restoreLayer(page: Page, layer: NoteLayer, index: number): Page {
+  if (
+    index < 0 ||
+    index > page.layers.length ||
+    page.layers.some((other) => other.id === layer.id) ||
+    !validateLayerName(page.layers, layer.id, layer.name).valid
+  )
+    return page;
+  return { ...page, layers: page.layers.toSpliced(index, 0, layer) };
+}
+
+export function updateLayer(page: Page, id: string, update: (layer: NoteLayer) => NoteLayer): Page {
   const index = page.layers.findIndex((layer) => layer.id === id);
   const layer = page.layers[index];
   if (!layer) return page;
@@ -87,16 +98,19 @@ export function renameLayer(page: Page, id: string, draft: string): Page {
 }
 
 export function moveLayer(page: Page, id: string, { targetId, side }: LayerPlacement): Page {
+  const target = page.layers.findIndex((layer) => layer.id === targetId);
+  if (id === targetId || target < 0) return page;
+  const from = page.layers.findIndex((layer) => layer.id === id);
+  // Locate the gap after removing the source. Higher layers paint later.
+  const gap = side === "above" ? target + 1 : target;
+  return moveLayerTo(page, id, from < target ? gap - 1 : gap);
+}
+
+export function moveLayerTo(page: Page, id: string, to: number): Page {
   const from = page.layers.findIndex((layer) => layer.id === id);
   const source = page.layers[from];
-  if (!source || id === targetId) return page;
-
-  // Locate the gap after removing the source. Higher layers paint later.
+  if (!source || from === to || to < 0 || to >= page.layers.length) return page;
   const layers = page.layers.toSpliced(from, 1);
-  const target = layers.findIndex((layer) => layer.id === targetId);
-  if (target < 0) return page;
-  const to = side === "above" ? target + 1 : target;
-  if (from === to) return page;
   layers.splice(to, 0, source);
   return { ...page, layers };
 }
