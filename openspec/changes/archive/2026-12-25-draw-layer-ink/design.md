@@ -75,7 +75,7 @@ Record the browser, device, workload and frame timings. Prefer SVG when interact
 
 #### Renderer measurements
 
-Run `pnpm run bench:ink` from `web/`. The [test build](../../../web/tests/benchmark/run.mjs) substitutes a measured layer stack in memory. Both renderers use the same production React editor, reducer, pointer samples, projected strokes and clipping. The Canvas reference clears and repaints the visible strokes once per update. Synthetic pointer events go directly to the surface, with capture stubbed. Browser tests cover real mouse capture separately.
+Run `pnpm run bench:ink` from `web/`. The [test build](../../../../web/tests/benchmark/run.mjs) substitutes a measured layer stack in memory. Both renderers use the same production React editor, reducer, pointer samples, projected strokes and clipping. The Canvas reference clears and repaints the visible strokes once per update. Synthetic pointer events go directly to the surface, with capture stubbed. Browser tests cover real mouse capture separately.
 
 Measured on an Apple M2 with 16 GiB, macOS 27.3.1, headless Chromium 161.0.8219.4, 840 by 600 CSS pixel surface and device pixel ratio 1. Each column reports the median of three runs in milliseconds. Pairs give the per-run median and 95th percentile. A commit ends after React applies the DOM changes or the Canvas draw calls finish. A frame ends at the next animation callback after that commit, a proxy for presentation. It does not measure physical display latency.
 

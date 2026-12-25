@@ -27,6 +27,6 @@ NoteSense users can organise a page into layers but cannot yet put notes on it. 
 
 ## Impact
 
-The change affects the web page model, editor reducer and selectors, viewport input and rendering, tool controls, tests and web documentation. It uses the existing [layer rules](../../specs/page-layers/spec.md) and Fit behaviour. No new service, storage format or runtime dependency is planned.
+The change affects the web page model, editor reducer and selectors, viewport input and rendering, tool controls, tests and web documentation. It uses the existing [layer rules](../../../specs/page-layers/spec.md) and Fit behaviour. No new service, storage format or runtime dependency is planned.
 
 Pressure-sensitive widths and partial erasing are outside this change. Text, item selection and undo/redo follow in [Phase 4](https://github.com/danielreynolds1/notesense/issues/2). The page remains in memory until [Phase 5](https://github.com/danielreynolds1/notesense/issues/3).

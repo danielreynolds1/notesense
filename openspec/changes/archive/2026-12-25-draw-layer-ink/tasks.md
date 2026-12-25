@@ -1,6 +1,6 @@
 # Tasks
 
-Paths and commands are relative to `web/`. Use the pinned pnpm version and the [web setup instructions](../../../web/README.md#development). Run `pnpm run check` for a baseline. Follow the [design](design.md) and the [ink](specs/page-ink/spec.md), [navigation](specs/editor-viewport/spec.md) and [control](specs/editor-presentation/spec.md) scenarios.
+Paths and commands are relative to `web/`. Use the pinned pnpm version and the [web setup instructions](../../../../web/README.md#development). Run `pnpm run check` for a baseline. Follow the [design](design.md) and the [ink](specs/page-ink/spec.md), [navigation](specs/editor-viewport/spec.md) and [control](specs/editor-presentation/spec.md) scenarios.
 
 ## 1. Represent and render strokes in page space
 

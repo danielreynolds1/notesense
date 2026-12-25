@@ -15,7 +15,7 @@ The web app SHALL open a blank page with the view centred on the page origin at 
 - **AND** the user can reach the navigation and layer controls without creating an account or a notebook
 
 ### Requirement: Pan beyond the starting view
-Users SHALL be able to pan continuously in both directions along both axes by dragging the page or using the arrow keys with the page focused. The centre readout SHALL track the view in page units, with positive x to the right and positive y downwards.
+Users SHALL be able to pan continuously in both directions along both axes by dragging the page in Pan with a mouse, stylus or finger, or using the arrow keys with the page focused. The editor SHALL start in Pan. A middle-button drag or Space held at the start of a left-button drag SHALL pan temporarily without editing or changing the active tool. The centre readout SHALL track the view in page units, with positive x to the right and positive y downwards.
 
 #### Scenario: Drag across the origin at a magnified scale
 - **GIVEN** the view is centred on (0, 0) at 200% zoom
@@ -29,14 +29,51 @@ Users SHALL be able to pan continuously in both directions along both axes by dr
 - **THEN** the centre continues to change beyond the initial view with no page edge or new sheet
 - **AND** the controls remain accessible in their original positions
 
+#### Scenario: Switch between Pan and Pen
+- **GIVEN** a new session
+- **WHEN** the user drags the page, switches to Pen on an editable layer and draws, then selects Pan and drags again
+- **THEN** only the Pen gesture leaves a stroke and the view is stationary during that gesture
+- **AND** both Pan gestures move the view without altering the page
+
+#### Scenario: Pan temporarily while using an ink tool
+- **GIVEN** Pen, Highlighter or Eraser is selected, including when the selected layer is locked
+- **WHEN** the user drags with the middle mouse button or holds Space and starts a left drag on the focused page
+- **THEN** only the view moves, even if Space is released during the drag
+- **AND** after release the same tool remains selected with its previous settings
+
+#### Scenario: Use Space outside the page
+- **WHEN** the user types a space while renaming a layer or presses Space on a focused button
+- **THEN** the field or button handles Space normally and the canvas does not enter temporary Pan
+
 ### Requirement: Keep layers aligned during navigation
-The editor SHALL zoom in and out around the current view centre and preserve that centre when the viewport resizes. All note layers SHALL share the same view, with each item retaining its original page coordinates.
+The zoom buttons SHALL zoom in and out around the current view centre. The mouse wheel over the page SHALL zoom about the page point beneath the cursor using the same available zoom levels. Resizing the viewport SHALL preserve the current centre. All note layers SHALL share the same view, with each item retaining its original page coordinates.
 
 #### Scenario: Zoom and resize over two layers
 - **GIVEN** the centre is (50, -20) and two visible layers have coincident marks at (60, -20)
-- **WHEN** the user changes the zoom from 100% to 200% and resizes the window
+- **WHEN** the user uses the zoom buttons to change the zoom from 100% to 200% and resizes the window
 - **THEN** both marks remain together 20 screen pixels to the right of the new viewport centre
 - **AND** zooming back to 100% places both marks 10 screen pixels to its right
+
+#### Scenario: Zoom towards an off-centre detail
+- **GIVEN** an 800 by 600 CSS pixel page viewport centred on (0, 0) at 100%, with two marks at (200, -100)
+- **WHEN** the user wheels in to 125% at (600, 200) measured from the top left of the page viewport
+- **THEN** both marks stay at that cursor position and the centre becomes (40, -20)
+- **AND** wheeling back to 100% at the same position restores the original centre
+
+#### Scenario: Keep wheel input local to the page
+- **WHEN** the user scrolls the Layers list or uses a browser zoom shortcut
+- **THEN** the editor's page zoom and centre stay unchanged
+
+#### Scenario: Respect a zoom limit
+- **GIVEN** the page is at the highest available button zoom
+- **WHEN** the user wheels in away from the centre
+- **THEN** neither zoom nor centre changes
+
+#### Scenario: Keep the view still during ink input
+- **GIVEN** a drawing or erasing gesture is active
+- **WHEN** the user turns the wheel, presses an arrow key or presses Space during that gesture
+- **THEN** the gesture continues with its original tool, centre and zoom
+- **AND** releasing the pointer does not trigger deferred navigation
 
 ### Requirement: Return to the origin
 The editor SHALL provide a reset action that centres the origin at 100% zoom without changing the page or the layer selection.
