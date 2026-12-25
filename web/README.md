@@ -6,12 +6,15 @@ This first change covers navigation and layers. Ink, text entry and saving are f
 
 ## Development
 
-Use Node.js 22.12+ on the 22.x line, 24.x, or 26+ with npm. Run these commands from `web/`.
+Use Node.js 22.12+ on the 22.x line, 24.x, or 26+. [Install pnpm](https://pnpm.io/installation) and run all commands from `web/`. Check that `pnpm --version` matches the version pinned in [package.json](package.json) under `packageManager`.
+
+If you're switching an existing checkout to pnpm, remove its old `web/node_modules/` directory once before installing. Keep the committed `pnpm-lock.yaml`.
 
 ```sh
-npm ci
-npx playwright install chromium
-npm run dev
+pnpm install --frozen-lockfile
+pnpm peers check
+pnpm exec playwright install chromium
+pnpm run dev
 ```
 
 Open the local URL printed by Vite. Stop the server with Ctrl+C.
@@ -22,7 +25,7 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 
 - Use the default spacing, type, weight and radius scales. Use theme colours such as `bg-accent`, `text-muted` and `border-line` for shared roles.
 - Use `compact-nav` at 740px, `stacked` at 680px, `icon-nav` at 520px and `compact-header` at 375px. Each variant includes its boundary and all narrower widths.
-- Keep class names complete so Tailwind can detect them at build time. Share repeated treatments in React. Oxfmt sorts classes against the shared stylesheet with `npm run format`. Use `npm run format:check` to check the order without rewriting files.
+- Keep class names complete so Tailwind can detect them at build time. Share repeated treatments in React. Oxfmt sorts classes against the shared stylesheet with `pnpm run format`. Use `pnpm run format:check` to check the order without rewriting files.
 - Only [LayerStack](src/ui/viewport/LayerStack.tsx) uses inline styles in the app. React sets `left`, `top`, `width` and `height` directly from the projection so notes retain fractional CSS pixels at any zoom. Tailwind handles absolute positioning and all other presentation.
 
 ## Controls
@@ -42,17 +45,17 @@ The navigation bar shows the page coordinates under the centre of the view. X in
 
 ## Verification
 
-`npm run check` runs the following commands in order. It stops at the first failure and leaves source files unchanged.
+`pnpm run check` runs the following commands in order. It stops at the first failure and leaves source files unchanged.
 
-| Command                | Check                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------ |
-| `npm run format:check` | Oxfmt formatting                                                                                 |
-| `npm run lint`         | Oxlint rules, including React hooks, accessibility and import direction. Warnings fail the check |
-| `npm run typecheck`    | Strict TypeScript for source, tests and configuration                                            |
-| `npm run test:unit`    | Geometry, page operations, reducer and selectors in Node                                         |
-| `npm run test:browser` | Controls, focus, layout and rendering in headless Chromium                                       |
+| Command                 | Check                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm run format:check` | Oxfmt formatting                                                                                 |
+| `pnpm run lint`         | Oxlint rules, including React hooks, accessibility and import direction. Warnings fail the check |
+| `pnpm run typecheck`    | Strict TypeScript for source, tests and configuration                                            |
+| `pnpm run test:unit`    | Geometry, page operations, reducer and selectors in Node                                         |
+| `pnpm run test:browser` | Controls, focus, layout and rendering in headless Chromium                                       |
 
-Use `npm run format` to rewrite formatting and `npm run lint:fix` to apply automatic lint fixes. Run `npm run build` to generate static assets in `dist/`, then `npm run preview` to serve them locally.
+Use `pnpm run format` to rewrite formatting and `pnpm run lint:fix` to apply automatic lint fixes. Run `pnpm run build` to generate static assets in `dist/`, then `pnpm run preview` to serve them locally.
 
 ## State and rendering
 
