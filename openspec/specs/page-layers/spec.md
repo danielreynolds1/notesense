@@ -21,13 +21,19 @@ Every new page SHALL have one visible, selected, empty note layer above a single
 - **AND** the background remains read-only
 
 ### Requirement: Add note layers in a predictable order
-The editor SHALL let users add an empty, visible note layer at the top of the stack and select it. The panel SHALL distinguish layers by name and list them from front to back.
+The editor SHALL let users add an empty, visible, unlocked note layer at the top of the stack and select it. The panel SHALL distinguish layers by name and list them from front to back.
 
 #### Scenario: Add a layer over existing notes
 - **GIVEN** a page with a visible note layer and a hidden note layer
 - **WHEN** the user adds a layer
 - **THEN** the new layer appears first with a distinct name and is the only selected layer
-- **AND** the existing layers keep their relative order, visibility and contents
+- **AND** the existing layers keep their relative order, visibility, locks and contents
+
+#### Scenario: Add after renaming or deleting layers
+- **GIVEN** the only remaining note layers are named "Layer 1" and "Layer 3"
+- **WHEN** the user adds a layer
+- **THEN** the new layer is named "Layer 2", the lowest unused positive layer number
+- **AND** it starts visible, unlocked and selected
 
 ### Requirement: Select a layer independently of visibility
 The editor SHALL allow one note layer to be selected at a time. Selecting a layer SHALL leave its visibility, stacking order and the current view unchanged.
@@ -44,7 +50,7 @@ The editor SHALL allow one note layer to be selected at a time. Selecting a laye
 - **AND** the layer remains unavailable for editing until shown
 
 ### Requirement: Toggle note layers without losing content
-The editor SHALL let users hide or show each note layer independently. Hiding a layer SHALL preserve its contents, position in the stack and selection state. A hidden layer SHALL never receive edits or cause them to be redirected to a different layer.
+The editor SHALL let users hide or show each note layer independently. Hiding a layer SHALL preserve its contents, lock, position in the stack and selection state. A hidden layer SHALL never receive content edits or cause them to be redirected to a different layer. Its layer controls SHALL remain available under the same rules as for a visible layer.
 
 #### Scenario: Hide and restore one of two overlapping layers
 - **GIVEN** two visible layers contain overlapping marks
@@ -63,3 +69,112 @@ The editor SHALL let users hide or show each note layer independently. Hiding a 
 - **WHEN** the user pans, zooms and shows the hidden layer
 - **THEN** the two marks still coincide in the current view
 - **AND** the layer selection and stacking order are unchanged
+
+#### Scenario: Organise a hidden layer
+- **GIVEN** a hidden layer named "Draft" and a different selected layer
+- **WHEN** the user renames "Draft" to "Answers", moves it above the selection and locks it
+- **THEN** "Answers" remains hidden and locked in its new position
+- **AND** the selected layer and the view stay unchanged
+
+### Requirement: Manage a layer from its own row
+Each note layer SHALL have a labelled actions menu operable by keyboard, pointer and touch. The menu SHALL target that row independently of selection. Visibility SHALL remain directly accessible. The background SHALL have neither a menu nor a drag handle.
+
+#### Scenario: Inspect another layer's actions
+- **GIVEN** "Working notes" is selected
+- **WHEN** the user opens the menu for "Reference" with the keyboard
+- **THEN** the menu offers Rename, Move up, Move down, Lock or Unlock, and Delete with unavailable actions disabled
+- **AND** pressing Escape closes it and returns focus to the "Reference" menu button without changing selection
+
+#### Scenario: Use the panel on a narrow screen
+- **WHEN** the user opens a layer's actions on a 320 CSS pixel wide screen
+- **THEN** the user can reach each command and dismiss the menu without dragging or horizontal page scrolling
+- **AND** the read-only background remains outside the available actions
+
+### Requirement: Rename note layers inline
+Users SHALL be able to rename a note layer inline, commit with Enter or Save and cancel with Escape or Cancel. The editor SHALL trim surrounding whitespace and reject blank names and names matching another layer, including the background, ignoring case. A rename SHALL preserve the layer's identity, contents, order, visibility, lock, selection and the current view.
+
+#### Scenario: Commit a new name
+- **WHEN** the user renames "Layer 1" to "  Lecture notes  " and presses Enter
+- **THEN** the row and its labelled controls use "Lecture notes" and no new layer appears
+
+#### Scenario: Resolve an invalid name
+- **GIVEN** another layer is named "Notes"
+- **WHEN** the user tries to save whitespace alone, " notes " or "Background"
+- **THEN** the original name stays in use and the inline editor exposes a validation message
+- **AND** the user can correct the name and save it without reopening the editor
+
+#### Scenario: Cancel a draft
+- **WHEN** the user changes the name in the field and presses Escape
+- **THEN** the original name is retained and focus returns to the row's actions button
+
+### Requirement: Reorder note layers
+Users SHALL be able to drag a note layer by its handle to any position in the note stack. Move up and Move down SHALL move it one place towards the front or back respectively. The frontmost layer SHALL appear first in the panel and paint last. Both methods SHALL preserve selection, visibility, locks, contents, page coordinates, the view and the relative order of all other layers.
+
+#### Scenario: Drag across several rows
+- **GIVEN** the panel lists A, B, C and D above the background, with B selected
+- **WHEN** the user drags D's handle to the gap above A and releases it
+- **THEN** the order is D, A, B, C, followed by the background
+- **AND** B stays selected and a visible mark on D covers an overlapping mark on A
+
+#### Scenario: Move a layer using only the keyboard
+- **GIVEN** A is directly above B and their visible marks overlap
+- **WHEN** the user invokes Move down on A from its menu
+- **THEN** B appears above A in the panel and its mark appears in front
+- **AND** focus follows A's actions button and Move up on A restores the original order
+
+#### Scenario: Respect stack boundaries
+- **WHEN** the user inspects the frontmost and backmost note layers
+- **THEN** Move up is disabled at the front and Move down is disabled at the back
+- **AND** no drag can place a note layer beneath the background
+
+#### Scenario: Abandon a drag
+- **WHEN** a drag is cancelled, loses pointer capture before release or ends outside a valid drop location
+- **THEN** the original order and selection remain intact and the drop indicator disappears
+
+### Requirement: Lock note layer contents
+Every note layer SHALL start unlocked. Locking SHALL prevent content edits and deletion. Locked layers SHALL still allow selection, visibility changes, renaming, reordering and unlocking. Only a selected, visible, unlocked note layer SHALL be eligible for content edits. The panel SHALL communicate hidden and locked states independently, including to screen readers.
+
+#### Scenario: Protect a visible reference
+- **GIVEN** "Reference" is selected and another visible layer is unlocked
+- **WHEN** the user locks "Reference"
+- **THEN** it remains visible and selected, its notes still contribute to Fit, and Delete is disabled
+- **AND** the editor reports the lock and offers no edit target on any layer
+
+#### Scenario: Organise a locked layer
+- **GIVEN** "Reference" is locked
+- **WHEN** the user selects it, renames it to "Source", reorders it and hides it
+- **THEN** "Source" remains selected and is identified as both hidden and locked
+- **AND** showing it restores its contents in the new order with the lock intact
+
+#### Scenario: Unlock while hidden
+- **WHEN** the user unlocks a selected hidden layer
+- **THEN** it remains hidden and unavailable for content edits
+- **AND** showing it makes it the edit target again
+
+### Requirement: Confirm deletion of note layers
+The editor SHALL disable Delete for locked layers and the last note layer. Every other deletion SHALL require explicit confirmation naming the layer, including empty or hidden layers. Confirming SHALL remove only that layer and its contents, preserving the view and the remaining stack. If the selected layer is removed, selection SHALL move to the layer immediately below, or immediately above when there is none below.
+
+#### Scenario: Cancel deletion of an empty layer
+- **WHEN** the user chooses Delete on an empty, unlocked layer with another note layer present
+- **THEN** the dialog names the layer and focuses Cancel before any change occurs
+- **AND** Cancel or Escape leaves the page and selection intact and returns focus to the initiating button
+
+#### Scenario: Delete a selected middle layer
+- **GIVEN** the panel lists A, B and C, with B selected and C hidden and locked
+- **WHEN** the user confirms deletion of B
+- **THEN** A and C remain in order and C receives selection and keyboard focus
+- **AND** C stays hidden and locked, with no fallback edit target
+
+#### Scenario: Delete the lowest note layer
+- **GIVEN** the panel lists A, B and C above the background, with C selected
+- **WHEN** the user confirms deletion of C
+- **THEN** B receives selection and keyboard focus and the background stays fixed
+
+#### Scenario: Delete an unselected hidden layer
+- **GIVEN** "Notes" is selected and "Answers" is hidden, unlocked and contains marks
+- **WHEN** the user chooses Delete on "Answers" and confirms the dialog naming "Answers"
+- **THEN** "Answers" and its marks are removed and "Notes" remains selected
+
+#### Scenario: Preserve the final note layer
+- **WHEN** only one note layer remains, even if it is empty or hidden
+- **THEN** its Delete command is disabled and the user can still add another layer
