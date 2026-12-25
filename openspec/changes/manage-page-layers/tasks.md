@@ -26,9 +26,9 @@ Use the [layer scenarios](specs/page-layers/spec.md) and [design](design.md). Pa
 
 ## 4. Reuse the move operation for handle dragging
 
-- [ ] 4.1 Add the handle and insertion marker in `LayerRow.tsx` and `layers.css`. Implement pointer capture, gap detection and release in `src/ui/layers/useLayerDrag.ts`, wired through `LayersPanel.tsx`. In `tests/browser/layerDrag.test.tsx`, verify the preview leaves the stack unchanged and dropping D above A in A, B, C, D yields D, A, B, C with B still selected.
-- [ ] 4.2 Test release above the background, dropping outside the list, Escape, pointer cancellation, lost capture and unrelated pointer IDs in `tests/browser/layerDrag.test.tsx`. Verify cancellation removes the marker and a subsequent drag works. Compare resulting row and paint order with the equivalent menu moves.
-- [ ] 4.3 Document the handle and menu alternative in `README.md`. Verify mouse and touch interactions on wide and narrow layouts with a scrolled list. Check that dragging the handle leaves the view still, the list scrolls away from the handle, and a canvas drag still pans. Run `npm run test:browser`.
+- [x] 4.1 Add the handle and insertion marker in `LayerRow.tsx` and `layers.css`. Implement pointer capture, gap detection and release in `src/ui/layers/useLayerDrag.ts`, wired through `LayersPanel.tsx`. In `tests/browser/layerDrag.test.tsx`, verify the preview leaves the stack unchanged and dropping D above A in A, B, C, D yields D, A, B, C with B still selected.
+- [x] 4.2 Test release above the background, dropping outside the list, Escape, pointer cancellation, lost capture and unrelated pointer IDs in `tests/browser/layerDrag.test.tsx`. Verify cancellation removes the marker and a subsequent drag works. Compare resulting row and paint order with the equivalent menu moves.
+- [x] 4.3 Document the handle and menu alternative in `README.md`. Verify mouse and touch interactions on wide and narrow layouts with a scrolled list. Check that dragging the handle leaves the view still, the list scrolls away from the handle, and a canvas drag still pans. Run `npm run test:browser`.
 
 ## 5. Confirm deletion and preserve a valid selection
 

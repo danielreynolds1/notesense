@@ -50,6 +50,8 @@ Open the **…** menu on a note layer to act on that row without changing the se
 
 **Move up** brings a layer one place towards the front. **Move down** sends it one place towards the back. Where notes overlap, the higher layer appears on top. Both commands work on hidden and locked layers and preserve the selection and view.
 
+**Drag the dotted handle** to move several places at once, or use the menu commands for keyboard control. Release at the purple line to move the layer. Hold near the top or bottom of the list to scroll during a drag. Escape or releasing outside the list cancels. On touch screens, swipe elsewhere in the list to scroll and drag the white canvas to pan.
+
 ## Verification
 
 `npm run check` runs the following commands in order. It stops at the first failure and leaves source files unchanged.

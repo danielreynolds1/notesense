@@ -7,8 +7,10 @@ import { Icon } from "../Icon";
 import { LayerActionsMenu, type LayerCommand } from "./LayerActionsMenu";
 import { LayerNameEditor } from "./LayerNameEditor";
 import { LayerRow, layerStatus } from "./LayerRow";
+import { useLayerDrag, type DragPreview } from "./useLayerDrag";
 
 type Interaction =
+  | DragPreview
   | { kind: "idle"; focusActionsFor?: string }
   | { kind: "menu"; id: string }
   | { kind: "rename"; id: string; draft: string };
@@ -23,6 +25,25 @@ export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
   const list = useRef<HTMLOListElement>(null);
   const [interaction, setInteraction] = useState<Interaction>({ kind: "idle" });
   const selected = rows.find((row) => row.selected);
+  const drag = useLayerDrag(list, previewDrag, (id, placement) => {
+    if (placement) onAction({ type: "layer/move", id, placement });
+    close();
+  });
+  const preview = interaction.kind === "drag" ? interaction : null;
+
+  function previewDrag(next: DragPreview) {
+    setInteraction((current) => {
+      if (
+        current.kind === "drag" &&
+        current.id === next.id &&
+        current.placement?.targetId === next.placement?.targetId &&
+        current.placement?.side === next.placement?.side
+      ) {
+        return current;
+      }
+      return next;
+    });
+  }
 
   useLayoutEffect(() => {
     if (interaction.kind !== "idle" || !interaction.focusActionsFor) return;
@@ -82,6 +103,9 @@ export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
       <LayerRow
         key={id}
         layer={layer}
+        dragHandle={drag.handle}
+        dragging={preview?.id === id}
+        dropSide={preview?.placement?.targetId === id ? preview.placement.side : undefined}
         onSelect={() => onAction({ type: "layer/select", id })}
         onToggle={() => onAction({ type: "layer/toggle", id })}
       >
@@ -113,11 +137,12 @@ export function LayersPanel({ rows, onAdd, onAction }: LayersPanelProps) {
       <ol
         className="min-h-0 space-y-1 overflow-y-auto px-3 pt-1 pb-3 [overflow-anchor:none]"
         ref={list}
+        onScroll={drag.onScroll}
       >
         {rows.map(renderRow)}
-        <li className="flex min-h-16 items-center gap-3 rounded-xl border border-transparent pr-4 pl-2.5 stacked:min-h-14">
+        <li className="flex min-h-16 items-center gap-2 rounded-xl border border-transparent pr-4 pl-8 stacked:min-h-14">
           <span
-            className="h-8 w-10 shrink-0 rounded-md border border-thumbnail-line bg-white"
+            className="h-7 w-8 shrink-0 rounded-md border border-thumbnail-line bg-white"
             aria-hidden="true"
           />
           <span>
