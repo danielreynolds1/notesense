@@ -41,4 +41,4 @@ Work in `web/` throughout. Paths below are relative to that package. Follow the 
 
 ## 6. Verify a clean production build
 
-- [ ] 6.1 Run `npm ci`, `npx playwright install chromium`, `npm run check` and `npm run build` from a clean install. Start `npm run preview` and verify startup, navigation, layer selection and visibility without a note service, fixture content, false save indicators or browser errors.
+- [x] 6.1 Run `npm ci`, `npx playwright install chromium`, `npm run check` and `npm run build` from a clean install. Start `npm run preview` and verify startup, navigation, layer selection and visibility without a note service, fixture content, false save indicators or browser errors.
