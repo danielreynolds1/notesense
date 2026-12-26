@@ -1,0 +1,77 @@
+# analysis-repository Specification
+
+## Purpose
+
+Define how engineers find a shared analysis, review its evidence together and keep personal observations private. This contract applies to repository-backed analyses. A page saved only in a browser has no repository audience.
+
+## Requirements
+
+### Requirement: Authorise access per analysis
+The repository SHALL let an authenticated engineer discover and read an analysis when at least one of their Microsoft Entra ID (Azure AD) groups has a grant for that analysis. The same rule SHALL protect every page, retained revision and associated display asset. Without a matching grant the repository SHALL withhold the analysis, including its title and previews.
+
+#### Scenario: Enter through either group
+- **GIVEN** the bearing vibration analysis grants access to Dynamics and Test, and a second analysis grants access only to Test
+- **WHEN** Sam belongs only to Dynamics and Mei belongs only to Test
+- **THEN** both find and open the same vibration analysis and see its read-only graph, measurement table and images
+- **AND** only Mei finds and reads the second analysis
+
+#### Scenario: Follow a link without a grant
+- **GIVEN** Jo belongs to neither granted group
+- **WHEN** Jo searches for the report or requests a known page, revision, image or note directly
+- **THEN** the repository returns no protected content or identifying metadata and accepts no edit
+
+#### Scenario: Lose the last matching grant
+- **GIVEN** an engineer belongs to both granted groups
+- **WHEN** one grant is removed
+- **THEN** the remaining grant still permits access and the analysis appears once
+- **AND** once neither grant applies, subsequent repository reads and writes are denied, including writes from an already open page
+
+### Requirement: Choose an audience before annotating
+Every engineer with access SHALL be able to create and select their own layers. Before drawing or typing, the engineer SHALL choose a layer with an identifiable author and an explicit audience of **Shared** or **Only me**. All items on that layer SHALL inherit its audience. Hiding, showing or locking a layer SHALL leave its audience unchanged.
+
+#### Scenario: Record an observation and a hypothesis
+- **WHEN** Sam circles a peak on a Shared layer, then selects an Only me layer and writes "Check the sensor mount"
+- **THEN** Sam can see both marks on the same graph and can tell which layer will receive the next stroke
+- **AND** Mei can read the circle on Sam's Shared layer even though she gained access through a different group
+
+#### Scenario: Hide a colleague's observations
+- **WHEN** Mei hides Sam's Shared layer in her view
+- **THEN** Sam's view and the layer's audience stay unchanged
+- **AND** showing it again restores the same marks in Mei's view without granting her editing rights
+
+### Requirement: Return only layers the reader can access
+The repository SHALL return every Shared layer on an accessible page and only the requesting author's Only me layers. Another person's private layer SHALL be absent from the response, including its identity, name, items and attachment metadata. The same boundary SHALL apply to direct requests and derived views of the page.
+
+#### Scenario: Read and copy a page containing a private hypothesis
+- **GIVEN** Sam has both a Shared observation and an Only me hypothesis and Mei has an Only me note of her own
+- **WHEN** Mei reads the page or obtains a permitted copy or recovery view
+- **THEN** the result includes Sam's Shared observation and Mei's own note and contains no trace of Sam's private layer
+- **AND** requesting Sam's private layer or an item by ID returns none of its data
+
+#### Scenario: Keep a private note out of summaries
+- **WHEN** only Sam's private note has a missing anchor on the displayed revision
+- **THEN** Sam sees the warning when the layer is visible
+- **AND** Mei sees no warning, search match, layer count increment or change to Fit from that note
+
+### Requirement: Limit annotation changes to their author
+The repository SHALL derive authorship from the authenticated engineer and enforce it on every change. Only the author with current analysis access SHALL be able to alter their layer or its items. Saving, undoing or restoring one engineer's work SHALL preserve every other engineer's work, including layers absent from the writer's view. Annotation rights alone SHALL confer no right to alter the background or group grants.
+
+#### Scenario: Protect another author's marks
+- **WHEN** Mei tries to edit, move, erase or reattach Sam's shared marks, remove Sam's layer or submit a change claiming to be Sam
+- **THEN** the repository rejects the change and preserves Sam's layer, author, audience and items
+- **AND** Mei can annotate the same region on her own layer
+
+#### Scenario: Save independent observations
+- **GIVEN** Sam and Mei open the same page and each adds an observation to their own Shared layer
+- **WHEN** both saves succeed in either order and a reader with access opens the analysis in a fresh browser
+- **THEN** each observation appears exactly once on the same page with its original author
+- **AND** if Sam uses Undo in the original editing session or deletes the observation later, Mei's work stays intact
+
+### Requirement: Retain authorship and audience across corrected revisions
+A correction SHALL retain the page's annotations and apply the same access rules in every revision. An attached item SHALL appear at its proportional position in every matching region on that page, including earlier revisions. Changing the displayed revision SHALL neither copy the annotation nor change its identity, author or audience.
+
+#### Scenario: Revisit an earlier graph
+- **GIVEN** revisions 1 and 2 contain the same graph anchor and Sam adds a Shared circle and an Only me label to it in revision 2
+- **WHEN** Sam and Mei open revision 1
+- **THEN** Sam can see and edit both annotations and Mei can read only the circle
+- **AND** when Sam corrects the label and erases the circle in revision 1, revision 2 shows the corrected label only to Sam and the circle to neither engineer

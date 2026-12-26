@@ -18,7 +18,7 @@ The editor SHALL accept a single UTF-8 HTML or Markdown file for preview. It SHA
 - **WHEN** a file has an unsupported format, invalid text encoding, no displayable content or exceeds a documented import limit
 - **THEN** the editor names the problem, prevents confirmation and lets the user choose another file without losing the existing page
 
-### Requirement: Preserve worksheet structure and answer spaces
+### Requirement: Preserve HTML report structure and empty table cells
 The HTML subset SHALL preserve headings, paragraphs, line breaks, ordered and unordered lists, normal-flow blocks, images, tables and empty cells. It SHALL honour supported table and cell widths, empty cell heights, borders, solid colours, alignment and inline text emphasis and size. A table's columns SHALL stay side by side. Unsupported layout SHALL be disclosed before acceptance.
 
 #### Scenario: Annotate a two-column measurement table
@@ -32,7 +32,7 @@ The HTML subset SHALL preserve headings, paragraphs, line breaks, ordered and un
 - **THEN** the preview identifies the affected structure and shows the proposed approximation or explains why import cannot continue
 - **AND** a user never accepts a silently flattened report
 
-### Requirement: Render a structured Markdown lesson
+### Requirement: Render a structured Markdown analysis
 The Markdown subset SHALL support headings, paragraphs, emphasis, ordered and unordered lists, quotations, inline and fenced code, pipe tables, link labels and embedded images. Raw HTML within Markdown SHALL appear as inert text with an import notice. Literal markup in code SHALL remain literal.
 
 #### Scenario: Read a report beneath the annotations
@@ -57,29 +57,35 @@ From the first read through preview, acceptance and every reopen, source content
 - **THEN** only the chosen canvas operation occurs and the source receives no focus, selection, drag or click
 
 ### Requirement: Resolve embedded images before annotation
-Only supported Base64 image data embedded in the selected file SHALL supply images. The editor SHALL verify image content and dimensions before acceptance and reserve each image's final space in the preview. An unsupported, missing or malformed image SHALL have an explained placeholder with stable dimensions. No outside resource SHALL be fetched to fill that space.
+The editor SHALL accept graphs and other images only as supported static Base64 PNG or JPEG data embedded in the selected file. The editor SHALL verify image content and dimensions before acceptance and reserve each image's final space in the preview. An unsupported, missing or malformed image SHALL have an explained placeholder with stable dimensions. No outside resource SHALL be fetched to fill that space.
 
 #### Scenario: Retain a diagram without the source file
-- **WHEN** a worksheet with a Base64 PNG or a lesson with a Base64 JPEG is saved, its source file is removed and the page is reopened offline in the editor
-- **THEN** the diagram appears at its approved size and the following paragraph starts at the same position
+- **WHEN** an HTML analysis with a Base64 PNG graph or a Markdown analysis with a Base64 JPEG graph is saved, its source file is removed and the page is reopened offline in the editor
+- **THEN** the graph appears at its approved size and the following paragraph starts at the same position
 
 #### Scenario: Display a missing resource honestly
 - **WHEN** a file references a sibling file, an online image, a malformed Base64 value and an unsupported embedded image type
 - **THEN** the preview reports each loss and reserves the supplied valid dimensions or a visible fallback area with available alternate text
-- **AND** no later load replaces a placeholder or moves an answer below it
+- **AND** no later load replaces a placeholder or moves an annotation below it
 
 ### Requirement: Freeze a scalable layout for each revision
-Each accepted revision SHALL preserve its origin, layout width, line breaks, text positions, table and image bounds, answer spaces and anchor regions in page units. Text and linework SHALL scale as vector content. Window size, zoom, available system fonts and reopening on another supported display SHALL leave that layout unchanged. Reopening SHALL require neither the source file nor a network connection for document resources.
+Each accepted revision SHALL preserve its origin, layout width, line breaks, text positions, table geometry, empty cell dimensions, graph and other image bounds and anchor regions in page units. Text and linework SHALL scale as vector content. Window size, zoom, available system fonts and reopening on another supported display SHALL leave that layout unchanged. Reopening SHALL require neither the source file nor a network connection for document resources.
 
 #### Scenario: Circle the same phrase after resizing and reopening
-- **GIVEN** one HTML worksheet and one Markdown lesson with a known phrase after a diagram
-- **WHEN** the user circles the phrase on each, types an explanation in the margin, zooms to 125% and 800%, narrows the window to 320 CSS pixels and reopens the saved pages
+- **GIVEN** an HTML report and a Markdown report that each contain the phrase "peak vibration" after a graph
+- **WHEN** an engineer circles the phrase on each, types an observation in the margin, zooms to 125% and 800%, narrows the window to 320 CSS pixels and reopens the saved pages
 - **THEN** the circle surrounds the same words and the text box stays beside them on both pages
 - **AND** the background text scales without magnifying a screenshot or wrapping to the window
 
 #### Scenario: Change the available fonts
 - **WHEN** the original requested font is unavailable during import or a saved layout opens with different system fonts
 - **THEN** substitutions are identified before acceptance and the accepted text geometry is preserved on reopen
+
+#### Scenario: Review a measurement beside a graph
+- **GIVEN** an accepted analysis with a vibration graph, a measurement table with an empty cell and an image of the test setup
+- **WHEN** an engineer marks a point on the graph, adds a note over the empty cell and hides every note layer
+- **THEN** the read-only graph, table, empty cell and setup image retain their approved positions
+- **AND** showing the layers after reopening restores both marks over the same parts of the report
 
 ### Requirement: Browse immutable background revisions of one page
 Each confirmed revision import SHALL append a distinct, immutable background in import order and display it. Users SHALL be able to choose any retained revision without replacing the page, duplicating notes or changing the underlying layer stack. The same note items SHALL be editable across revisions, with only their displayed placement dependent on anchors.
