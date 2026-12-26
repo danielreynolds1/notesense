@@ -7,6 +7,7 @@ Sam and Mei need to review the same bearing vibration report, see each other's o
 ## What Changes
 
 - **BREAKING** Replace the branch's private account backend, API and device sync with one shared repository. Start with an empty repository. There is no account data to migrate. Keep **This browser** and **Analyses** as the two page sources.
+- Store the canonical repository in PostgreSQL. Compare its native trigram search with a separate Elasticsearch index over the same workload even if PostgreSQL meets the latency target. Keep access and final results under PostgreSQL control.
 - A grant to any of an engineer's Microsoft Entra ID groups opens one analysis, including its pages, retained revisions and display assets. Removing the last grant stops subsequent reads and writes, even from an open page.
 - Let authorised operators publish a report, append a correction and manage group grants through a restricted tool. Engineers annotate a read-only background. They choose an authored **Shared** or **Only me** layer before writing.
 - Save each author's changes independently. Keep one page and one set of annotations across revisions. Preserve other authors' work on retry, Undo, delete and recovery. Filter private content before constructing any response, including search results and derived metadata.
@@ -32,4 +33,4 @@ Sam and Mei need to review the same bearing vibration report, see each other's o
 
 ## Impact
 
-Replace the connected paths in the [service](../../../server/src/app.ts), [editor](../../../web/src/library/workspace.ts), identity integration, storage, search index, recovery tools and release harness. Reuse the passive importer and SQLite FTS5 search in a shared store with a new access-aware API. The [design](design.md) supersedes the unarchived private plan. Its owner-only deltas must stay out of the active specifications. Browser documents and their existing formats remain intact.
+Replace the connected paths in the [service](../../../server/src/app.ts), [editor](../../../web/src/library/workspace.ts), identity integration, storage, search index, recovery tools and release harness. Reuse the passive importer. Provision a dedicated PostgreSQL database with `pg_trgm`, a protected recovery journal and an access-aware API. Benchmark Elasticsearch independently and record the operational trade-offs before choosing whether to run a secondary index. The [design](design.md) supersedes the unarchived private plan. Its owner-only deltas must stay out of the active specifications. Browser documents and their existing formats remain intact.
