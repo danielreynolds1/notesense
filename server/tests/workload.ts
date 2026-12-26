@@ -27,6 +27,7 @@ import { search } from "../src/search";
 import { library } from "./pages";
 import { create, write, white } from "./writes";
 
+export { openLibrary, search };
 export const seed = 20261226;
 export const expected: [string, Hit["field"]][] = [
   ["p00037", "worksheet"],
@@ -198,6 +199,12 @@ export function verifyCases(db: Db, replaced: boolean) {
       match.rows.map((row) => [row.id, row.field]),
       wanted,
     );
+    for (const row of match.rows)
+      assert.equal(
+        row.edition,
+        row.field === "worksheet" ? "first" : undefined,
+        "wrong search edition",
+      );
     assert.equal(match.after, null);
     const direct = db
       .prepare(

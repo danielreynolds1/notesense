@@ -269,6 +269,7 @@ export function PagePanel({ library, active, details, close }: Props) {
               <li
                 key={row.id}
                 data-page-id={row.id}
+                data-edition={row.match?.edition}
                 data-field={row.match?.field ?? "title"}
                 className={`rounded-xl border ${current ? "border-selection-line bg-selection" : "border-transparent hover:bg-panel"}`}
               >

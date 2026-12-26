@@ -19,7 +19,15 @@ export function routes(app: FastifyInstance, pool: Pool, clock?: () => number, r
     const stop = () => Atomics.store(cancel, 0, 1);
     reply.raw.once("close", stop);
     try {
-      return await pool.read(req.account.owner, "search", input, cancel);
+      const { result, ms } = await pool.read(req.account.owner, "search", input, cancel);
+      reply.header(
+        "Server-Timing",
+        "sqlite;dur=" +
+          ms.toFixed(3) +
+          ", service;dur=" +
+          (performance.now() - req.accountStart).toFixed(3),
+      );
+      return result;
     } finally {
       reply.raw.off("close", stop);
     }

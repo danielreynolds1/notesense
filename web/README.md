@@ -269,14 +269,15 @@ Content history selects the affected layer. If the next edit is on a hidden or l
 
 `pnpm run check` runs the following commands in order. It stops at the first failure and leaves source files unchanged.
 
-| Command                 | Check                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `pnpm run format:check` | Oxfmt formatting                                                                                 |
-| `pnpm run lint`         | Oxlint rules, including React hooks, accessibility and import direction. Warnings fail the check |
-| `pnpm run typecheck`    | Strict TypeScript for source, tests and configuration                                            |
-| `pnpm run test:unit`    | Geometry, page operations, reducer and selectors in Node                                         |
-| `pnpm run test:browser` | Controls, focus, layout and rendering in headless Chromium                                       |
-| `pnpm run test:tabs`    | Simultaneous page claims and release in two Chromium tabs sharing one origin                     |
+| Command                      | Check                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm run format:check`      | Oxfmt formatting                                                                                 |
+| `pnpm run lint`              | Oxlint rules, including React hooks, accessibility and import direction. Warnings fail the check |
+| `pnpm run typecheck`         | Strict TypeScript for source, tests and configuration                                            |
+| `pnpm run test:unit`         | Geometry, page operations, reducer and selectors in Node                                         |
+| `pnpm run test:browser`      | Controls, focus, layout and rendering in headless Chromium                                       |
+| `pnpm run test:tabs`         | Simultaneous page claims and release in two Chromium tabs sharing one origin                     |
+| `pnpm run test:search-trace` | Exact results, presented frames and release threshold boundary cases                             |
 
 Use `pnpm run format` to rewrite formatting and `pnpm run lint:fix` to apply automatic lint fixes. Run `pnpm run build` to generate static assets in `dist/`, then `pnpm run preview` to serve them locally.
 
@@ -286,9 +287,24 @@ Run `pnpm run bench:selection` for the [mixed page benchmark](tests/benchmark/ru
 
 Run `pnpm run bench:storage` for the [IndexedDB comparison](tests/benchmark/storage.ts). It gives Chromium an isolated test origin and saves the same 3,025 strokes using two alternating full snapshots or incremental item records. After a warmup it repeats drawing, hiding or showing Review, erasing and reopening 20 times. The output counts payloads written and reports median and p95 milliseconds for synchronous submission, transaction completion or validated read, and delivery of a queued message. That last measure estimates event-loop availability during each operation. Every cycle checks the reopened document and the run checks retention of exactly two revisions.
 
-After `pnpm run build`, use `pnpm run test:release` to check the static app through a complete Chromium restart in disposable profiles. The [release test](tests/benchmark/release.mjs) covers mixed ink and text, two tabs, camera restoration and an injected quota failure. The [analysis review](tests/benchmark/analysisRelease.mjs) runs offline with local app files. It imports both formats, removes temporary input files, checks annotation positions and images after restart, tests a hostile import and corrupts a diagram in the test profile.
+After `pnpm run build`, use `node tests/benchmark/release.mjs` to check the static app through a complete Chromium restart in disposable profiles. The [release test](tests/benchmark/release.mjs) covers mixed ink and text, two tabs, camera restoration and an injected quota failure. The [analysis review](tests/benchmark/analysisRelease.mjs) runs offline with local app files. It imports both formats, removes temporary input files, checks annotation positions and images after restart, tests a hostile import and corrupts a diagram in the test profile.
 
 Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests/benchmark/runEditorStorage.mjs). It verifies item IDs and point counts after a burst of 120 taps, switching and reloading. Run `pnpm run bench:documents` for the [same dense strokes over two long reports](tests/benchmark/runDocuments.mjs). It measures import, revision switching, zoom, saving, retained heap and reload, and checks that note edits write no background records. These commands serve the built files through Playwright request interception, leaving your normal profile untouched.
+
+### Reproduce the account search measurement
+
+Use Node 26 and install both packages with their frozen lockfiles. Install the Playwright Chromium build as described above. Run from `web/` on local SSD storage with several GiB free. The [benchmark](tests/benchmark/runSearch.mjs) starts a loopback test issuer and the built service, creates a temporary account database, then deletes the test profile and database on exit. No personal pages or production credentials are needed.
+
+```sh
+pnpm --dir ../server install --frozen-lockfile
+pnpm run bench:search
+```
+
+The driver verifies the full 50,000-page listing, uses a foreground desktop viewport and applies 50 ms latency, 20 Mbit/s down and 5 Mbit/s up to the query connection. The first search after restarting the service is reported separately. Startup and initial catalogue acquisition use loopback speed. The OS file cache is left intact. Ten warm-ups per rare case precede 100 fresh trials, interleaved with other queries. The report includes observed request and transfer times, SQLite and service timings, result bytes, index costs, common and short terms, misses, continuation, interrupted requests and concurrent writes.
+
+[Trace checks](tests/benchmark/searchTrace.mjs) start at the final trusted input timestamp. They match the panel's result generation, exact ordered IDs, fields and worksheet editions to the dialog paint and the same Chromium frame's presentation. Calendar time outside this interval and extra frames used to collect trace events do not enter the sample. The gate requires nearest-rank p95 **below 200 ms** in each of the four-hit Dolphin, three-hit Dolphin and three-hit olph cases. A wrong, stale, missing or timed-out result fails the run. To verify rejection, run `NOTESENSE_BENCH_PAINT_MS=120 pnpm run test:release`. It intentionally delays the four-hit frames and should fail the same gate. Unset that variable for normal measurements.
+
+`pnpm run test:release` builds both packages and runs the standalone sequence, connected production tests and the full search benchmark. The ordinary checks use deterministic fixtures and synthetic timing records so they are independent of machine speed.
 
 ## Updating dependencies
 

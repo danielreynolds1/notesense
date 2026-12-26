@@ -1,10 +1,10 @@
 import { constants } from "node:sqlite";
 import { cpus, tmpdir, totalmem } from "node:os";
 import { join } from "node:path";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
-import { libraryPath, openLibrary, type Db } from "../src/database";
+import { openLibrary, type Db } from "../src/database";
 import { rebuildIndex } from "../src/projection";
 import { indexedSql, search, trigrams } from "../src/search";
 import { seedLibrary, replaceMarkdown, verifyCases } from "./workload";
@@ -74,16 +74,37 @@ function timings(db: Db, query: string) {
   };
 }
 
+export function profileIndex(db: Db) {
+  db.exec("INSERT INTO lookup(lookup) VALUES('optimize'); PRAGMA wal_checkpoint(TRUNCATE)");
+  const indexBytes = size(db, "lookup");
+  const dbBytes = Number(
+    db.prepare("SELECT page_size*page_count n FROM pragma_page_size(),pragma_page_count()").get()!
+      .n,
+  );
+  return { dbBytes, indexBytes, sqlite: db.prepare("SELECT sqlite_version() AS v").get()!.v };
+}
+
+// Only run after the measurements in a disposable database.
+export function compareIndex(db: Db) {
+  const start = performance.now();
+  rebuildIndex(db);
+  const rebuildMs = performance.now() - start;
+  verifyCases(db, true);
+  db.exec(`CREATE VIRTUAL TABLE whole USING fts5(normal, content='fragments',content_rowid='id',
+      tokenize='unicode61 remove_diacritics 0',detail=none,columnsize=0);
+      INSERT INTO whole(whole) VALUES('rebuild'); INSERT INTO whole(whole) VALUES('optimize')`);
+  return { rebuildMs, wholeWordBytes: size(db, "whole") };
+}
+
 export async function measure(root: string, fixture: Awaited<ReturnType<typeof seedLibrary>>) {
   const db = openLibrary(root, fixture.owner);
   try {
-    db.exec("INSERT INTO lookup(lookup) VALUES('optimize'); PRAGMA wal_checkpoint(TRUNCATE)");
-    const dbBytes = statSync(libraryPath(root, fixture.owner)).size;
+    const { dbBytes, indexBytes, sqlite } = profileIndex(db);
     const plan = db
       .prepare("EXPLAIN QUERY PLAN " + indexedSql)
       .all(trigrams("dolphin"), "dolphin", Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, "", 21)
       .map((r) => r.detail);
-    const indexBytes = size(db, "lookup");
+
     const four = timings(db, "Dolphin");
     const replaceStart = performance.now();
     await replaceMarkdown(db);
@@ -92,19 +113,12 @@ export async function measure(root: string, fixture: Awaited<ReturnType<typeof s
     const three = timings(db, "Dolphin"),
       inside = timings(db, "olph"),
       common = timings(db, "the");
-    const rebuildStart = performance.now();
-    rebuildIndex(db);
-    const rebuildMs = performance.now() - rebuildStart;
-    verifyCases(db, true);
-    db.exec(`CREATE VIRTUAL TABLE whole USING fts5(normal, content='fragments',content_rowid='id',
-      tokenize='unicode61 remove_diacritics 0',detail=none,columnsize=0);
-      INSERT INTO whole(whole) VALUES('rebuild'); INSERT INTO whole(whole) VALUES('optimize')`);
-    const wholeWordBytes = size(db, "whole");
+    const { wholeWordBytes, rebuildMs } = compareIndex(db);
     return {
       hardware: cpus()[0]?.model,
       ram: totalmem(),
       node: process.version,
-      sqlite: db.prepare("SELECT sqlite_version() AS v").get()!.v,
+      sqlite,
       ...fixture,
       dbBytes,
       indexBytes,

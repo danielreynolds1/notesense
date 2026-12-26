@@ -16,6 +16,7 @@ import { attemptSeconds, sessionSeconds } from "./sessions";
 declare module "fastify" {
   interface FastifyRequest {
     account: Account;
+    accountStart: number;
   }
 }
 
@@ -179,6 +180,7 @@ export function authentication(
   }
 
   return async function requireAccount(req: FastifyRequest) {
+    req.accountStart = performance.now();
     req.account = await authorise(req);
   };
 }

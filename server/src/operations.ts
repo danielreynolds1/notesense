@@ -24,7 +24,11 @@ export function operations(root: string) {
     read: {
       readHead,
       availability,
-      search,
+      search: (...args: Parameters<typeof search>) => {
+        const start = performance.now();
+        const result = search(...args);
+        return { result, ms: performance.now() - start };
+      },
       settings,
       identity,
       progress,
