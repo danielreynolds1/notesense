@@ -8,18 +8,8 @@ import { openLibrary, type Db } from "../src/database";
 import { rebuildIndex } from "../src/projection";
 import { indexedSql, search, trigrams } from "../src/search";
 import { seedLibrary, replaceMarkdown, verifyCases } from "./workload";
-
-function size(db: Db, name: string) {
-  return Number(
-    db.prepare("SELECT sum(pgsize) AS bytes FROM dbstat WHERE name GLOB ?").get(name + "_*")!.bytes,
-  );
-}
-
-function percentiles(values: number[]) {
-  values.sort((a, b) => a - b);
-  const rank = (p: number) => Number(values[Math.ceil(values.length * p) - 1]!.toFixed(3));
-  return { trials: values.length, p50: rank(0.5), p95: rank(0.95), p99: rank(0.99) };
-}
+import { size, percentiles, profileIndex } from "./metrics";
+export { profileIndex };
 
 function diskBytes() {
   if (process.platform === "linux")
@@ -72,16 +62,6 @@ function timings(db: Db, query: string) {
     diskReadBytes: start === null || end === null ? null : end - start,
     tables: [...tables].sort(),
   };
-}
-
-export function profileIndex(db: Db) {
-  db.exec("INSERT INTO lookup(lookup) VALUES('optimize'); PRAGMA wal_checkpoint(TRUNCATE)");
-  const indexBytes = size(db, "lookup");
-  const dbBytes = Number(
-    db.prepare("SELECT page_size*page_count n FROM pragma_page_size(),pragma_page_count()").get()!
-      .n,
-  );
-  return { dbBytes, indexBytes, sqlite: db.prepare("SELECT sqlite_version() AS v").get()!.v };
 }
 
 // Only run after the measurements in a disposable database.

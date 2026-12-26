@@ -10,6 +10,7 @@ await build({
     "tests/connected.ts",
     "tests/workload.ts",
     "tests/measure.ts",
+    "tests/readers.ts",
   ]),
   bundle: true,
   loader: { ".html": "text", ".md": "text", ".woff": "dataurl" },
