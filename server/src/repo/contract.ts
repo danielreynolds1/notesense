@@ -5,6 +5,7 @@ import {
   type LayerEdit,
   type Items,
   type Query,
+  type Refresh,
 } from "../../../web/src/repository/protocol";
 import { decodeItem, encodeItem } from "../../../web/src/storage/document";
 import { collection, fields, identifier, DocumentError } from "../../../web/src/storage/validation";
@@ -94,6 +95,19 @@ export function readRequest(body: unknown): Items {
     });
     check(items.length > 0 && items.length <= 4096);
     return { version: id(q.version), items };
+  });
+}
+export function refreshRequest(body: unknown): Refresh {
+  return validate(() => {
+    const { version, layers } = fields(body, ["version", "layers"]);
+    return {
+      version: id(version),
+      layers: collection(layers).map((entry): [string, string] => {
+        const pair = collection(entry);
+        check(pair.length === 2);
+        return [id(pair[0]), id(pair[1])];
+      }),
+    };
   });
 }
 export function queryRequest(body: unknown): Query {

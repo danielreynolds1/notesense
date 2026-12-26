@@ -42,11 +42,11 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 6. Commit independent annotations
 
-- [ ] 6.1 Implement explicit layer creation and authored item operations with fixed audience, per-author names and validated attachments. Test forged authors, cross-layer item IDs, foreign edits, structural deletions and all-or-nothing rejection of mixed batches.
-- [ ] 6.2 Compare only affected layer versions. Run the [independent save scenarios](specs/analysis-sync/spec.md) in both orders, including concurrent new layers, a report correction and omission of an unseen layer. Assert one page and one copy of each item.
-- [ ] 6.3 Persist actor-bound mutation outcomes and recognise retries before evaluating obsolete layer versions. Test restart after a lost reply, changed request bodies, revocation before retry and stale repository epochs.
-- [ ] 6.4 Support explicit removal and authorised restoration of a layer or item. Verify original identity, audience and attachment references survive and another author's later work remains unchanged.
-- [ ] 6.5 Deliver incremental changes and changed item batches under the reader boundary. Measure a single-stroke update over a dense report and assert no unchanged assets or unrelated item bodies travel. Document a complete save, retry and conflict exchange and replay it in tests.
+- [x] 6.1 Implement explicit layer creation and authored item operations with fixed audience, per-author names and validated attachments. Test forged authors, cross-layer item IDs, foreign edits, structural deletions and all-or-nothing rejection of mixed batches.
+- [x] 6.2 Compare only affected layer versions. Run the [independent save scenarios](specs/analysis-sync/spec.md) in both orders, including concurrent new layers, a report correction and omission of an unseen layer. Assert one page and one copy of each item.
+- [x] 6.3 Persist actor-bound mutation outcomes and recognise retries before evaluating obsolete layer versions. Test restart after a lost reply, changed request bodies, revocation before retry and stale repository epochs.
+- [x] 6.4 Support explicit removal and authorised restoration of a layer or item. Verify original identity, audience and attachment references survive and another author's later work remains unchanged.
+- [x] 6.5 Deliver incremental changes and changed item batches under the reader boundary. Measure a single-stroke update over a dense report and assert no unchanged assets or unrelated item bodies travel. Document a complete save, retry and conflict exchange and replay it in tests.
 
 ## 7. Index and search permitted text
 

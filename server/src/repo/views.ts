@@ -29,7 +29,13 @@ export function head(db: Store, v: Viewer, page: string) {
   check(row, "missing");
   return row as Head;
 }
-export function pageView(db: Store, v: Viewer, page: string, known?: string): PageView | null {
+export function pageView(
+  db: Store,
+  v: Viewer,
+  page: string,
+  known?: string,
+  previous?: [string, string][],
+): PageView | null {
   return atomic(
     db,
     () => {
@@ -40,20 +46,32 @@ export function pageView(db: Store, v: Viewer, page: string, known?: string): Pa
         .all(page)
         .map((r) => JSON.parse(String(r.descriptor)) as Revision);
       const permittedLayers = db
-        .prepare(`SELECT l.id,l.author,l.label,l.name,l.audience,l.version FROM layers l
+        .prepare(`SELECT l.id,l.author,l.label,l.name,l.audience,l.version,l.previous,l.retained FROM layers l
     WHERE l.page=$page AND ${visible} ORDER BY l.created,l.id`)
         .all({ $page: page, $viewer: v.author.id });
+      const versions = new Map(previous);
       const refs = db.prepare(
-        "SELECT id,version FROM items WHERE page=? AND layer=? ORDER BY position",
+        "SELECT id,version FROM items WHERE page=? AND layer=? AND position>=? ORDER BY position",
       );
-      const layers = permittedLayers.map((row): LayerView => ({
-        id: String(row.id),
-        author: { id: String(row.author), name: String(row.label) },
-        name: String(row.name),
-        audience: row.audience as LayerView["audience"],
-        version: String(row.version),
-        items: refs.all(page, row.id!).map((item) => [String(item.id), String(item.version)]),
-      }));
+      const layers = permittedLayers.map((row): LayerView => {
+        const match = versions.get(String(row.id));
+        const retain =
+          match === row.version ? "all" : match === row.previous ? Number(row.retained) : 0;
+        return {
+          id: String(row.id),
+          author: { id: String(row.author), name: String(row.label) },
+          name: String(row.name),
+          audience: row.audience as LayerView["audience"],
+          version: String(row.version),
+          ...(retain && { retain }),
+          items:
+            retain === "all"
+              ? []
+              : refs
+                  .all(page, row.id!, retain)
+                  .map((item) => [String(item.id), String(item.version)]),
+        };
+      });
       return { ...current, revisions, layers };
     },
     "read",

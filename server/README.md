@@ -87,3 +87,42 @@ Run the CLI from `server/` with the same socket path, a graphical desktop and Pl
 4. Open the new default revision and revisit the first. Both keep the same page identity. Inspect the latest 100 management events with `inspect`. The audit records who committed which operation, the target, time and outcome. It contains no annotation text. To resolve a lost publish reply run `pnpm run operator retry "$EPOCH" "$MUTATION" "$APPROVAL"` with the three printed retry arguments. For a grant change repeat the original command unchanged. An expired uncommitted stage requires fresh review.
 
 The automated walkthrough is `pnpm run build && (cd ../web && node --test tests/connected/publish.test.mjs)`. It exercises the local socket and the same preview in headless Chromium with separate publisher, administrator and reader identities.
+
+### Save, retry and refresh
+
+Use `POST /pages/vib/commits` with the signed-in context. Generate fresh random suffixes for layer IDs under `<engineer object ID>_` and item IDs under `<layer ID>_`. These prefixes prevent collisions with unseen work. The server derives authority from the authenticated actor and repository constraints. It never accepts an author field. In the following exchange replace `L` with the generated layer ID, `E` with the current epoch and `A` and `B` with returned versions.
+
+1. Send `{"format":2,"epoch":"E","mutation":"make-1","edits":[{"kind":"create","id":"L","name":"Observations","audience":"shared"}]}`. Receive `{"mutation":"make-1","versions":[["L","A"]]}`.
+2. Append a stroke with the following body. Positions are zero-based final positions. An explicit removal and an insertion may share a batch, using different IDs. Omitted items keep their relative order.
+
+   ```json
+   {
+     "format": 2,
+     "epoch": "E",
+     "mutation": "draw-1",
+     "edits": [
+       {
+         "kind": "items",
+         "id": "L",
+         "base": "A",
+         "remove": [],
+         "put": [
+           [
+             0,
+             {
+               "id": "L_ink1",
+               "kind": "stroke",
+               "brush": { "tool": "pen", "colour": "black", "width": 2, "opacity": 1 },
+               "points": [{ "x": 10, "y": 20 }]
+             }
+           ]
+         ]
+       }
+     ]
+   }
+   ```
+
+3. Receive `{"mutation":"draw-1","versions":[["L","B"]]}`. After a lost reply repeat the identical command with the same actor and mutation. It returns the original receipt even after another save. A changed body with that ID returns 409 `replay`. A different mutation against obsolete A returns 409 `stale`. Inspect current work and explicitly reapply against its version or discard. A revoked reader receives 404 before any receipt lookup. A restored repository rejects the old epoch.
+4. Send `POST /pages/vib/refresh` with `{"version":"<previous page version>","layers":[["L","A"]]}`. The response is unchanged or contains the current visible manifest. For each layer, `retain` specifies a prefix length or `all` from that exact layer version. Append the returned references. Without `retain`, replace the reference list. Fetch only missing item versions with `/items`, using the new page version. On 409 refresh again. Reuse immutable assets within this session.
+
+Run `pnpm run build && node --test dist/tests/repository-edits.test.js` to replay independent saves, corrections, retries and conflicts. In the dense fixture a new stroke after 1,500 items transferred 1,555 response-body bytes across the receipt, change notice, refreshed manifest and changed item. No report bytes or unrelated item bodies travelled.

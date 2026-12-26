@@ -48,6 +48,7 @@ export const schema = `
   page TEXT NOT NULL REFERENCES pages(id), id TEXT NOT NULL, author TEXT NOT NULL REFERENCES people(id),
   label TEXT NOT NULL, audience TEXT NOT NULL CHECK(audience IN ('shared','private')),
   name TEXT NOT NULL, folded TEXT NOT NULL, version TEXT NOT NULL, created INTEGER NOT NULL,
+  previous TEXT, retained INTEGER NOT NULL DEFAULT 0,
   removed INTEGER NOT NULL DEFAULT 0 CHECK(removed IN (0,1)), PRIMARY KEY(page,id)
  ) STRICT;
  CREATE UNIQUE INDEX layer_name ON layers(page,author,folded) WHERE removed=0;

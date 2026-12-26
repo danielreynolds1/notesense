@@ -27,6 +27,8 @@ export type LayerView = {
   audience: Audience;
   version: string;
   items: ItemRef[];
+  // Present only on refresh. Retain this prefix of the supplied layer version.
+  retain?: number | "all";
 };
 export type Head = {
   id: string;
@@ -37,6 +39,7 @@ export type Head = {
   latest: string;
 };
 export type PageView = Head & { revisions: Revision[]; layers: LayerView[] };
+export type Refresh={version:string;layers:[id:string,version:string][]};
 export type Items = { version: string; items: [layer: string, item: string][] };
 export type Payloads = [layer: string, item: StoredItem][];
 export type Hit = Head & { field: "title" | "note" | "report"; excerpt: string; revision?: string };

@@ -1,3 +1,6 @@
+import { annotate } from "./edits";
+import type { Viewer } from "./access";
+import type { Commit } from "../../../web/src/repository/protocol";
 import { publish, type Approval, type Staged } from "./reports";
 import { inspect, replaceGrants, type Operator, type Replacement } from "./operators";
 import { list, changes, readItems, readResource, pageView } from "./views";
@@ -18,6 +21,8 @@ export function operations(settings: Settings) {
       }),
     },
     write: {
+      annotate: (db: Store, viewer: Viewer, page: string, body: Commit) =>
+        annotate(db, settings.history, viewer, page, body),
       publish: (db: Store, who: Operator, confirmation: Approval, staged: Staged | undefined) =>
         publish(db, settings.history, who, confirmation, staged),
       replaceGrants: (db: Store, who: Operator, request: Replacement) =>

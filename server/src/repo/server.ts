@@ -6,7 +6,7 @@ import { identity, type Provider } from "./identity";
 import { openSocket, type OperatorOptions } from "./socket";
 import { RepositoryPool } from "./pool";
 import type { Settings } from "./operations";
-import { check, id, readRequest } from "./contract";
+import { check, id, readRequest, commitRequest, refreshRequest } from "./contract";
 
 type Path = { Params: Record<string, string>; Querystring: Record<string, string> };
 function routes(app: FastifyInstance, pool: RepositoryPool) {
@@ -16,6 +16,14 @@ function routes(app: FastifyInstance, pool: RepositoryPool) {
   app.get<Path>(path, async (req) => {
     const view = await pool.read("pageView", req.viewer, id(req.params.page), req.query.known);
     return view ?? { unchanged: true };
+  });
+  app.post<Path>(path + "/refresh", async (req) => {
+    const { version, layers } = refreshRequest(req.body);
+    return (
+      (await pool.read("pageView", req.viewer, id(req.params.page), version, layers)) ?? {
+        unchanged: true,
+      }
+    );
   });
   app.get<Path>(path + "/layers/:layer", async (req) => {
     const view = await pool.read("pageView", req.viewer, id(req.params.page));
@@ -29,6 +37,9 @@ function routes(app: FastifyInstance, pool: RepositoryPool) {
     check(revision, "missing");
     return revision;
   });
+  app.post<Path>(path + "/commits", { bodyLimit: 16 * 1024 * 1024 }, (req) =>
+    pool.write("annotate", req.viewer, id(req.params.page), commitRequest(req.body)),
+  );
   app.post<Path>(path + "/items", (req) =>
     pool.read("readItems", req.viewer, id(req.params.page), readRequest(req.body)),
   );
