@@ -6,7 +6,7 @@ import { memory, deferred, saved, settle } from "../fixtures/library";
 import type { Snapshot } from "../../src/storage/pages";
 import type { EditorAction } from "../../src/editor/reducer";
 
-const preview = (id: string) => ({ title: "Worksheet", revision: illustrated(id) });
+const preview = (id: string) => ({ title: "Bearing vibration", revision: illustrated(id) });
 async function setup() {
   const f = memory(saved(documentPage("a"), "A", 3), saved(createPage("b", "n"), "B"));
   onTestFinished(() => f.library.close());
@@ -25,7 +25,7 @@ test("only the accepted attempt creates a page and saves its first edition witho
   await settle();
   expect(store.save).toHaveBeenCalledOnce();
   const session = library.active!;
-  expect(session.title).toBe("Worksheet");
+  expect(session.title).toBe("Bearing vibration");
   expect(session.state.page.layers).toMatchObject([{ items: [], locked: false, visible: true }]);
   expect(session.state.tools.selected).toBe("pan");
   expect(session.base?.page).toBe(session.state.page);

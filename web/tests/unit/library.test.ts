@@ -4,8 +4,8 @@ import type { Snapshot } from "../../src/storage/pages";
 import { deferred, memory, saved, settle } from "../fixtures/library";
 import { mixedPage, label } from "../fixtures/mixed";
 
-const a = saved({ ...mixedPage(), id: "a" }, "Algebra", 7);
-const b = saved(createPage("b", "b1"), "Biology", 4);
+const a = saved({ ...mixedPage(), id: "a" }, "Bearing vibration", 7);
+const b = saved(createPage("b", "b1"), "Thermal survey", 4);
 
 function setup() {
   const fixture = memory(a, b);
@@ -42,7 +42,7 @@ test("only changes to the committed document or title save, including locks, vis
   } as const;
   send(begin);
   send({ type: "ink/cancel", id: "dot" });
-  library.rename(visit, " Algebra ");
+  library.rename(visit, " Bearing vibration ");
   expect(store.save).not.toHaveBeenCalled();
   send(begin);
   send({ type: "ink/draw", id: "dot", points: [{ x: -2.5, y: 10 }] });
@@ -61,15 +61,15 @@ test("only changes to the committed document or title save, including locks, vis
   await settle();
   send({ type: "layer/toggle", id: "hidden" });
   await settle();
-  library.rename(visit, "  Week 2   ");
+  library.rename(visit, "  Run 2   ");
   expect(store.save).toHaveBeenCalledTimes(7);
-  expect(store.save.mock.calls.at(-1)?.[0].title).toBe("Week 2");
+  expect(store.save.mock.calls.at(-1)?.[0].title).toBe("Run 2");
   await settle();
-  send({ type: "layer/lock", id: "answers", locked: false });
+  send({ type: "layer/lock", id: "findings", locked: false });
   await settle();
-  send({ type: "layer/select", id: "answers" });
+  send({ type: "layer/select", id: "findings" });
   send({ type: "tool/select", tool: "text" });
-  send({ type: "text/start", layerId: "answers", id: "input", at: { x: 60, y: 40 } });
+  send({ type: "text/start", layerId: "findings", id: "input", at: { x: 60, y: 40 } });
   const original = library.active!.state.text!.original;
   expect(original).toEqual(label);
   send({ type: "text/finish", id: "input", box: original });
@@ -85,7 +85,7 @@ test("edits 8, 9 and 10 coalesce against 8, isolate B and retain the newest edit
   const page = library.active!;
   const visit = library.activation;
   library.rename(visit, "Eight");
-  library.dispatch(visit, { type: "layer/toggle", id: "answers" });
+  library.dispatch(visit, { type: "layer/toggle", id: "findings" });
   library.rename(visit, "Ten");
   expect(store.save).toHaveBeenCalledTimes(1);
   const eight = store.save.mock.calls[0]![0];
@@ -106,7 +106,7 @@ test("edits 8, 9 and 10 coalesce against 8, isolate B and retain the newest edit
   await settle();
   first.resolve(a);
   expect(page.failure).toContain("full");
-  expect(library.active?.title).toBe("Biology");
+  expect(library.active?.title).toBe("Thermal survey");
   expect(library.active?.failure).toBeNull();
   expect(records.get("a")?.title).toBe("Eight");
   await library.open("a");
@@ -177,8 +177,8 @@ test("temporary pages reconnect without replacing saved pages or changing focus"
   expect(library.rows().map((row) => row.title)).toEqual([
     "Other",
     "Offline",
-    "Algebra",
-    "Biology",
+    "Bearing vibration",
+    "Thermal survey",
   ]);
   expect(records.get("a")).toEqual(a);
   expect(library.active?.title).toBe("Other");

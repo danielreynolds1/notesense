@@ -93,7 +93,7 @@ function checkOutlines(value: unknown) {
 const maxWidth = 16_384 + 2 * 32;
 const maxHeight = 5_000_000;
 
-// A note can sit beyond the sheet. Check its actual fractions once against
+// A note can sit beyond the report. Check its actual fractions once against
 // the largest possible target, including revisions appended in the future.
 export function validatePlacement(item: NoteItem, from: Bounds) {
   const { x, y, u, v } = relativeCentre(item, from);

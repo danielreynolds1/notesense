@@ -41,7 +41,13 @@ export function documentPage(id = "page") {
     ...l,
     items: [labelA, sketch],
   }));
-  const attached = attachItems(page, "notes", new Set([labelA.id, sketch.id]), "one", "Q2");
+  const attached = attachItems(
+    page,
+    "notes",
+    new Set([labelA.id, sketch.id]),
+    "one",
+    "bearing-rms",
+  );
   return appendRevision(
     appendRevision(attached, revision("two", [cell(0, 400, 200)])),
     revision("three"),

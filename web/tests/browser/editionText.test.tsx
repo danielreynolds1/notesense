@@ -68,7 +68,7 @@ test("finish unchanged by identity then edit and resize the visible label in its
   button("Move selection").element().focus();
   await userEvent.keyboard("{ArrowLeft}");
   expect(label().bounds.left).toBe(949);
-  expect(label().binding?.key).toBe("Q2");
+  expect(label().binding?.key).toBe("bearing-rms");
   expect(get().history.undo).toHaveLength(3);
 });
 test("settle only confirmed text, ignore late composition and paste after returning", async () => {

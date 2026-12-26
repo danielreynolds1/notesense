@@ -5,7 +5,7 @@ import { createPage, setLayerLocked } from "../../src/model/page";
 import { deferred, memory, saved, settle } from "../fixtures/library";
 import { label, mixedPage } from "../fixtures/mixed";
 
-const a = saved(setLayerLocked({ ...mixedPage(), id: "a" }, "answers", false), "A", 2);
+const a = saved(setLayerLocked({ ...mixedPage(), id: "a" }, "findings", false), "A", 2);
 const b = saved(createPage("b", "other"), "B");
 async function setup() {
   const f = memory(a, b);
@@ -61,7 +61,7 @@ test("Undo can restore a deleted layer after switching away from a failed save a
   const { library, store, send, state, records } = await setup();
   const layer = state().page.layers[1];
   store.save.mockRejectedValueOnce(new Error("Full"));
-  send({ type: "layer/deleteConfirmed", id: "answers" });
+  send({ type: "layer/deleteConfirmed", id: "findings" });
   await settle();
   await library.open("b");
   await library.open("a");
@@ -105,18 +105,18 @@ test.each(["replacement", "trash and restore"])(
 test("an erasure, resize and stale deletion confirmation cannot cross an A to B to A switch", async () => {
   const { library, state, send, store } = await setup();
   const first = library.activation;
-  send({ type: "layer/select", id: "answers" });
+  send({ type: "layer/select", id: "findings" });
   send({ type: "tool/select", tool: "eraser" });
-  send({ type: "ink/start", id: "sweep", tool: "eraser", layerId: "answers", touch: false });
+  send({ type: "ink/start", id: "sweep", tool: "eraser", layerId: "findings", touch: false });
   expect(state().activeEdit?.id).toBe("sweep");
   await library.open("b");
   library.dispatch(first, { type: "ink/erase", id: "sweep", ids: new Set(["highlight"]) });
   await library.open("a");
   const second = library.activation;
   send({ type: "tool/select", tool: "select" });
-  send({ type: "selection/start", layerId: "answers", id: "pick", operation: "select" });
+  send({ type: "selection/start", layerId: "findings", id: "pick", operation: "select" });
   send({ type: "selection/set", id: "pick", ids: new Set(["label"]) });
-  send({ type: "selection/start", layerId: "answers", id: "width", operation: "resize" });
+  send({ type: "selection/start", layerId: "findings", id: "width", operation: "resize" });
   expect(state().activeEdit?.id).toBe("width");
   await library.open("b");
   await library.open("a");
@@ -125,7 +125,7 @@ test("an erasure, resize and stale deletion confirmation cannot cross an A to B 
     id: "width",
     box: { ...label, bounds: { ...label.bounds, right: 350 } },
   });
-  library.dispatch(first, { type: "layer/deleteConfirmed", id: "answers" });
+  library.dispatch(first, { type: "layer/deleteConfirmed", id: "findings" });
   library.rename(first, "Stale");
   expect(state().page).toEqual(a.page);
   expect(state().selection).toBeNull();
@@ -164,9 +164,9 @@ test("protected selections and Fit scales are independent of fresh dimensions an
 test("a remembered locked layer stays selected even outside the normal zoom steps", async () => {
   const { library, places, store } = memory(saved(mixedPage(), "Mixed"));
   onTestFinished(() => library.close());
-  places.set("page", { centre: { x: -100, y: 0 }, zoom: 9.375, selectedLayerId: "answers" });
+  places.set("page", { centre: { x: -100, y: 0 }, zoom: 9.375, selectedLayerId: "findings" });
   await library.start();
-  expect(library.active!.state.selectedLayerId).toBe("answers");
+  expect(library.active!.state.selectedLayerId).toBe("findings");
   expect(library.active!.state.view.zoom).toBe(9.375);
   expect(editTarget(library.active!.state)).toBeUndefined();
   expect(store.save).not.toHaveBeenCalled();

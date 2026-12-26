@@ -16,7 +16,7 @@ async function fixture() {
   );
   const save: Save = {
     page,
-    title: "Lesson",
+    title: "Report",
     editedAt: 1,
     writeId: "s1",
     token: "owner",

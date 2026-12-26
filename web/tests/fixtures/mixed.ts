@@ -9,7 +9,7 @@ export const explanation: TextDocument = {
     {
       type: "heading",
       attrs: { level: 2, align: "center" },
-      content: [{ type: "text", text: "Answer" }],
+      content: [{ type: "text", text: "Signal" }],
     },
     {
       type: "paragraph",
@@ -43,10 +43,10 @@ export const highlight = createStroke(
 
 export function mixedPage(): Page {
   return {
-    ...createPage("page", "answers"),
+    ...createPage("page", "findings"),
     layers: [
       { id: "notes", name: "Notes", visible: true, locked: false, items: [line] },
-      { id: "answers", name: "Answers", visible: true, locked: true, items: [label, highlight] },
+      { id: "findings", name: "Findings", visible: true, locked: true, items: [label, highlight] },
       {
         id: "hidden",
         name: "Draft",

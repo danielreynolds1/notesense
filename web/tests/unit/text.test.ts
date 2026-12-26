@@ -66,7 +66,7 @@ test("a committed mixed page round trips as data independently of the view and s
   for (const item of restored.layers.flatMap((layer) => layer.items)) {
     if (item.kind === "text") expect(textDocument(readDocument(item.doc))).toEqual(item.doc);
   }
-  const next = moveLayer(page, "answers", { targetId: "notes", side: "below" });
+  const next = moveLayer(page, "findings", { targetId: "notes", side: "below" });
   expect(next.layers[0]?.items).toBe(page.layers[1]?.items);
   expect(next.layers[1]).toBe(page.layers[0]);
   expect(next.layers[2]).toBe(page.layers[2]);

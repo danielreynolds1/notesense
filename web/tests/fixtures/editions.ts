@@ -12,7 +12,7 @@ export const start = updateLayer(createPage("p", "notes", r1), "notes", (layer) 
   items: [sketch, labelA, arrow],
 }));
 export const pair = new Set([sketch.id, labelA.id]);
-export const two = appendRevision(attachItems(start, "notes", pair, r1.id, "Q2"), r2);
+export const two = appendRevision(attachItems(start, "notes", pair, r1.id, "bearing-rms"), r2);
 export const three = appendRevision(two, r3);
 
 // Fix the graph rectangles independently of font metrics and image decoding.

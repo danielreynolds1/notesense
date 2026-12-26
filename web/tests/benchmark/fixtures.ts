@@ -13,7 +13,7 @@ const db = openDatabase();
 async function seed(kind: "mixed" | "dense") {
   const data = await db;
   const page = kind === "mixed" ? mixedPage() : densePage();
-  const title = kind === "mixed" ? "Algebra" : "Dense";
+  const title = kind === "mixed" ? "Shaft alignment" : "Dense";
   const token = crypto.randomUUID();
   const { owner } = await claimPage(data, page.id, token);
   try {

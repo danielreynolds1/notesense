@@ -14,7 +14,7 @@ import { mixedPage, line, highlight, label } from "../fixtures/mixed";
 
 const example = {
   formatVersion: 1,
-  title: "Algebra",
+  title: "Bearing vibration",
   page: {
     id: "p1",
     background: { kind: "white" },
@@ -38,7 +38,7 @@ const example = {
       },
       {
         id: "a",
-        name: "Answers",
+        name: "Findings",
         visible: false,
         locked: true,
         items: [
@@ -103,11 +103,11 @@ test("full mixed layer order, hidden text, lists and line breaks survive", () =>
     },
   } as const;
   const named = {
-    title: "Chemistry",
+    title: "Oil pressure",
     page: {
       ...page,
       layers: page.layers.map((layer) =>
-        layer.id === "answers" ? { ...layer, items: [label, highlight, numbered] } : layer,
+        layer.id === "findings" ? { ...layer, items: [label, highlight, numbered] } : layer,
       ),
     },
   };
@@ -128,8 +128,8 @@ function rejects(value: unknown, reason: DocumentError["reason"]) {
 }
 
 test("a newer format or unknown field is preserved instead of silently normalised", () => {
-  const [notes, answers] = example.page.layers;
-  const box = answers.items[0];
+  const [notes, findings] = example.page.layers;
+  const box = findings.items[0];
   const paragraph = box.doc.content[0];
   rejects({ ...example, formatVersion: 3, page: null }, "unsupported");
   rejects({ ...example, page: { ...example.page, background: { kind: "html" } } }, "unsupported");
@@ -152,23 +152,23 @@ test("a newer format or unknown field is preserved instead of silently normalise
     },
   ])
     rejects(
-      { ...example, page: { ...example.page, layers: [notes, { ...answers, items: [item] }] } },
+      { ...example, page: { ...example.page, layers: [notes, { ...findings, items: [item] }] } },
       "unsupported",
     );
 });
 
 test("malformed identifiers, brush values, geometry and hidden content reject the whole page", () => {
-  const [notes, answers] = example.page.layers;
+  const [notes, findings] = example.page.layers;
   const stroke = notes.items[0],
-    box = answers.items[0];
+    box = findings.items[0];
   rejects({ ...example, title: "  " }, "damaged");
   for (const layers of [
     [],
     [notes, notes],
-    [notes, { ...answers, name: "notes" }],
+    [notes, { ...findings, name: "notes" }],
     [{ ...notes, name: "Background" }],
     [{ ...notes, id: "" }],
-    [{ ...answers, items: [box, box] }],
+    [{ ...findings, items: [box, box] }],
   ])
     rejects({ ...example, page: { ...example.page, layers } }, "damaged");
   for (const item of [
@@ -184,7 +184,7 @@ test("malformed identifiers, brush values, geometry and hidden content reject th
     null,
   ])
     rejects(
-      { ...example, page: { ...example.page, layers: [notes, { ...answers, items: [item] }] } },
+      { ...example, page: { ...example.page, layers: [notes, { ...findings, items: [item] }] } },
       "damaged",
     );
 });

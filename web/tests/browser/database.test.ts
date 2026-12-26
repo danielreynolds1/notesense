@@ -21,7 +21,7 @@ test("opening a fresh library and reopening its catalogue requires no item store
   expect(await listPages(db)).toEqual([]);
   const row = {
     id: "page",
-    title: "Algebra",
+    title: "Bearing vibration",
     editedAt: 1,
     savedAt: 1,
     current: 1,
@@ -80,7 +80,7 @@ test("a blocked upgrade reports the other tab and cancels the late upgrade", asy
 test("upgrade schema 1 without rewriting white geometry, both saves, locks, preferences or Trash", async () => {
   const db = await testDatabase(undefined, 1);
   const page = mixedPage();
-  const view = { selectedLayerId: "answers", centre: { x: 12.5, y: -19 }, zoom: 1.25 };
+  const view = { selectedLayerId: "findings", centre: { x: 12.5, y: -19 }, zoom: 1.25 };
   const head = {
     id: page.id,
     title: "New title",

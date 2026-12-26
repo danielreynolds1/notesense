@@ -10,9 +10,9 @@ Draw a diagram on one layer and highlight it on another. You can erase whole str
 
 ## Pages in this browser
 
-1. Open the page title, choose **Rename page**, enter **Algebra** and choose **Rename**. Close the panel. Add a layer, draw a stroke and wait for **Saved locally**.
-2. Open the title and choose **New page**. Rename it **Biology**. Zoom in once to 125%, pan right with the canvas focused using the Right Arrow key, and wait for **Saved locally**.
-3. Open the title, search for **GEB** and select Algebra. Check the stroke and its layer. Return to Biology and reload. Biology opens in Pan at the remembered centre and zoom. Algebra stays in the list.
+1. Open the page title, choose **Rename page**, enter **Bearing vibration** and choose **Rename**. Close the panel. Add a layer, draw a stroke and wait for **Saved locally**.
+2. Open the title and choose **New page**. Rename it **Thermal survey**. Zoom in once to 125%, pan right with the canvas focused using the Right Arrow key, and wait for **Saved locally**.
+3. Open the title, search for **VIB** and select Bearing vibration. Check the stroke and its layer. Return to Thermal survey and reload. Thermal survey opens in Pan at the remembered centre and zoom. Bearing vibration stays in the list.
 
 The title opens recent pages ordered by last edit. Search ignores case and duplicate names show identifying details. Press Enter in search to open the first result, or Escape to return to the title. Opening and navigating leave edit times unchanged. The save control opens details, including pending work on other pages. Wait until every page is saved before closing. A view warning means the notes can still be saved even if your place is lost.
 
@@ -140,7 +140,7 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 
 The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. To zoom into a detail, point at it and turn the wheel. The detail stays under the cursor as the centre changes. The plus and minus buttons keep the centre fixed.
 
-The Layers panel lists the frontmost layer first. The permanent read-only background includes the selected worksheet on imported pages and extends as white space in every direction.
+The Layers panel lists the frontmost layer first. On imported pages the selected report revision stays beneath every note layer. Its read-only background extends as white space in every direction.
 
 ## Drawing and highlighting
 

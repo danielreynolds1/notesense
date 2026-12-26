@@ -179,7 +179,7 @@ test.each(Object.entries(interruptions))(
 test("renaming and moving an eligible layer preserve the original gesture", () => {
   const started = reduceEditor(pen, press);
   const actions: EditorAction[] = [
-    { type: "layer/rename", id: "review", name: "Questions" },
+    { type: "layer/rename", id: "review", name: "Observations" },
     { type: "layer/move", id: "review", placement: { targetId: "notes", side: "below" } },
     { type: "layer/toggle", id: "notes" },
     { type: "view/resize", size: pen.view.size },
@@ -189,7 +189,7 @@ test("renaming and moving an eligible layer preserve the original gesture", () =
   const done = reduceEditor(moved, release);
   expect(done.page.layers[0]).toMatchObject({
     id: "review",
-    name: "Questions",
+    name: "Observations",
     items: [{ id: "a" }],
   });
   expect(done.page.layers[1]?.items).toEqual([]);

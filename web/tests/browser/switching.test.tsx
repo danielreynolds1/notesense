@@ -136,7 +136,7 @@ test("an unfinished box stays live on hide and departure warnings follow unsaved
 });
 
 test("losing the writer while typing retains settled input only in the unsaved copy", async () => {
-  const initial = saved(createPage("a", "notes"), "Algebra");
+  const initial = saved(createPage("a", "notes"), "Bearing vibration");
   const { library, records, store } = memory(initial);
   onTestFinished(() => library.close());
   let mine = true;

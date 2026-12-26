@@ -12,7 +12,7 @@ import { label, line, highlight } from "../fixtures/mixed";
 const base = appendLayer(createPage("p", "one"), "two");
 const page = updateLayer(base, "two", (layer) => ({
   ...layer,
-  name: "Answers",
+  name: "Findings",
   items: [line, label, highlight],
 }));
 const initial = initialiseEditor(page);
@@ -100,11 +100,11 @@ test.each([undo, redo])(
       { type: "view/pan", displacement: { x: 23, y: 4 } },
     );
     expect(historyStep(blocked, action.direction)?.blocked).toBe(
-      "Show and unlock Answers to " + action.direction + " Draw stroke.",
+      "Show and unlock Findings to " + action.direction + " Draw stroke.",
     );
     expect(apply(blocked, action)).toBe(blocked);
     const shown = apply(blocked, hide);
-    expect(historyStep(shown, action.direction)?.blocked).toMatch(/^Unlock Answers/);
+    expect(historyStep(shown, action.direction)?.blocked).toMatch(/^Unlock Findings/);
     expect(apply(shown, action)).toBe(shown);
     const unlocked = apply(shown, { ...lock, locked: false });
     expect(unlocked.selectedLayerId).toBe("one");
@@ -132,7 +132,7 @@ test("only another committed edit, including on a different layer, replaces Redo
     { type: "ink/start", id: "cancel", layerId: "two", tool: "pen", touch: false },
     { type: "ink/cancel", id: "cancel" },
     { type: "layer/rename", id: "two", name: "Layer 1" },
-    { type: "layer/rename", id: "two", name: " Answers " },
+    { type: "layer/rename", id: "two", name: " Findings " },
     { type: "layer/add", id: "two" },
     { type: "layer/deleteConfirmed", id: "missing" },
     { type: "layer/move", id: "two", placement: { targetId: "one", side: "above" } },
@@ -173,7 +173,7 @@ test("structural replay changes only the affected fields, even after protection"
     id: "two",
     visible: false,
     locked: true,
-    name: "Answers",
+    name: "Findings",
   });
   expect(returned.selectedLayerId).toBe("one");
   expect(apply(returned, redo, redo)).toEqual(locked);
@@ -182,7 +182,7 @@ test("structural replay changes only the affected fields, even after protection"
 test("a hidden layer returns by ID with its original slots after its name has been reused", () => {
   const hidden = apply(initial, ...draw, hide);
   const deleted = apply(hidden, remove);
-  const reused = apply(deleted, add, { type: "layer/rename", id: "three", name: "Answers" });
+  const reused = apply(deleted, add, { type: "layer/rename", id: "three", name: "Findings" });
   const renamedBack = apply(reused, undo);
   const original = apply(renamedBack, confirm(renamedBack, "undo"), undo);
   expect(original.selectedLayerId).toBe("one");

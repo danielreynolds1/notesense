@@ -75,7 +75,7 @@ test("a circle stays 60% across and 25% down a corrected trace, even when the ti
   }
 });
 
-const bindings = { key: "Q2", reference: "one" };
+const bindings = { key: "bearing-rms", reference: "one" };
 const ink = { ...stroke, binding: bindings };
 const background: DocumentBackground = {
   kind: "document",
@@ -83,7 +83,7 @@ const background: DocumentBackground = {
     revision("zero"),
     revision("one", [a]),
     revision("two", [b]),
-    revision("three", [cell(0, 0, 50, "q2")]),
+    revision("three", [cell(0, 0, 50, "Bearing-RMS")]),
     revision("four"),
     revision("five", [cell(0, 0, 100)]),
   ],
@@ -94,7 +94,7 @@ test("missing means no current match, independently of browsing order or other p
   const moved = placeItem(ink, a.bounds, b.bounds);
   expect(here("three")).toEqual({
     item: moved,
-    binding: { key: "Q2", reference: "two" },
+    binding: { key: "bearing-rms", reference: "two" },
     missing: true,
   });
   expect(here("four")).toEqual(here("three"));
@@ -125,7 +125,7 @@ const page: Page = {
   ],
 };
 const ids = new Set([stroke.id, box.id]);
-const attached = attachItems(page, "notes", ids, "one", "Q2");
+const attached = attachItems(page, "notes", ids, "one", "bearing-rms");
 const at = (p: Page, id: string) =>
   p.layers[0]?.items.map((i) => frame(p.background, id)?.resolve(i).item);
 
@@ -133,7 +133,7 @@ test("rebase a change in a missing edition and detach where the user sees the it
   expect(at(attached, "one")?.map((i) => i?.bounds)).toEqual(
     at(page, "one")?.map((i) => i?.bounds),
   );
-  expect(attachItems(attached, "notes", ids, "two", "Q2")).toBe(attached);
+  expect(attachItems(attached, "notes", ids, "two", "bearing-rms")).toBe(attached);
   const moved = moveItems(attached, "notes", ids, { x: 40, y: -0.5 }, "three");
   expect(at(moved, "three")?.[1]?.bounds).toEqual({
     left: 590,
@@ -143,19 +143,19 @@ test("rebase a change in a missing edition and detach where the user sees the it
   });
   expect(at(moved, "one")?.[1]?.bounds.left).toBe(220);
   expect(at(moved, "one")?.[1]?.bounds.top).toBe(229.75);
-  expect(at(moved, "four")?.[1]?.binding).toEqual({ key: "Q2", reference: "two" });
-  const reassigned = attachItems(moved, "notes", ids, "three", "q2");
+  expect(at(moved, "four")?.[1]?.binding).toEqual({ key: "bearing-rms", reference: "two" });
+  const reassigned = attachItems(moved, "notes", ids, "three", "Bearing-RMS");
   expect(at(reassigned, "three")?.[1]?.bounds).toEqual(at(moved, "three")?.[1]?.bounds);
-  expect(at(reassigned, "three")?.[0]?.binding?.key).toBe("q2");
+  expect(at(reassigned, "three")?.[0]?.binding?.key).toBe("Bearing-RMS");
   const detached = attachItems(moved, "notes", new Set([...ids, outside.id]), "four", null);
   expect(at(detached, "one")?.[0]?.bounds).toEqual(at(moved, "four")?.[0]?.bounds);
   expect(at(detached, "one")?.[0]?.binding).toBeUndefined();
   expect(at(detached, "one")?.[2]).toBe(outside);
 });
 test("stale targets, invalid geometry and partial selections leave the page alone", () => {
-  expect(attachItems(page, "notes", new Set([...ids, "deleted"]), "one", "Q2")).toBe(page);
-  expect(attachItems(page, "notes", ids, "lost", "Q2")).toBe(page);
-  expect(attachItems(page, "notes", ids, "three", "Q2")).toBe(page);
+  expect(attachItems(page, "notes", new Set([...ids, "deleted"]), "one", "bearing-rms")).toBe(page);
+  expect(attachItems(page, "notes", ids, "lost", "bearing-rms")).toBe(page);
+  expect(attachItems(page, "notes", ids, "three", "bearing-rms")).toBe(page);
   expect(moveItems(attached, "notes", ids, { x: Number.MAX_VALUE, y: 0 }, "one")).toBe(attached);
   expect(moveItems(attached, "notes", ids, { x: 5, y: 0 }, "deleted")).toBe(attached);
 });

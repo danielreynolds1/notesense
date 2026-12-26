@@ -61,8 +61,8 @@ test("a revision-only preference survives reading elsewhere, a narrower editor a
   const { db, store, library, seed } = await savedPages();
   await seed("b", ["B"]);
   const base = appendLayer(documentPage("a"), "top");
-  const lesson = setLayerLocked(toggleLayer(base, "notes"), "notes", true);
-  const saved = await seed("a", ["A"], lesson);
+  const report = setLayerLocked(toggleLayer(base, "notes"), "notes", true);
+  const saved = await seed("a", ["A"], report);
   await library.start();
   await library.open("a");
   const active = library.active!;

@@ -22,7 +22,7 @@ async function open() {
     ...layer,
     items: [sketch, labelA],
   }));
-  await f.seed("a", ["Exercise"], appendRevision(sample, revision("blank")));
+  await f.seed("a", ["Bearing vibration"], appendRevision(sample, revision("blank")));
   await render(<LibraryEditor library={f.library} />);
   await chooser().selectOptions("marked");
   await button("Select").click();
@@ -49,9 +49,9 @@ test("keyboard choice distinguishes a nested cell, Escape and Cancel restore foc
   expect([...target().element().querySelectorAll("option")].map((o) => o.textContent)).toEqual([
     "Choose anchor",
     "Table",
-    "Q2",
+    "bearing-rms",
   ]);
-  const stale = button("Attach to Q2").element() as HTMLButtonElement;
+  const stale = button("Attach to bearing-rms").element() as HTMLButtonElement;
   await userEvent.keyboard("{Escape}");
   await expect.element(attach()).toHaveFocus();
   expect(stale.isConnected).toBe(false);
@@ -60,15 +60,15 @@ test("keyboard choice distinguishes a nested cell, Escape and Cancel restore foc
   await userEvent.keyboard("{Enter}");
   await button("Cancel").click();
   await expect.element(attach()).toHaveFocus();
-  await userEvent.keyboard("{Enter}Q{Tab}");
+  await userEvent.keyboard("{Enter}B{Tab}");
   await expect.element(button("Attach")).toHaveFocus();
   await userEvent.keyboard("{Enter}");
   await expect.element(change()).toHaveFocus();
-  expect(bindings()).toEqual(["Q2", "Q2"]);
+  expect(bindings()).toEqual(["bearing-rms", "bearing-rms"]);
   expect(items().map((item) => item.bounds)).toEqual(before.map((item) => item.bounds));
   expect(active.state.history.undo).toHaveLength(1);
   expect(target().query()).toBeNull();
-  await expect.element(page.getByText("Attached to Q2")).toBeInTheDocument();
+  await expect.element(page.getByText("Attached to bearing-rms")).toBeInTheDocument();
   await button("Undo").click();
   expect(items()).toEqual(before);
 });
@@ -77,8 +77,8 @@ test("mouse and touch targets reassign the set, detachment and fresh ink never i
   const { items, bindings, pen, active } = await open();
   const bounds = items().map((item) => item.bounds);
   await attach().click();
-  await button("Attach to Q2").click();
-  expect(bindings()).toEqual(["Q2", "Q2"]);
+  await button("Attach to bearing-rms").click();
+  expect(bindings()).toEqual(["bearing-rms", "bearing-rms"]);
   await change().click();
   const table = button("Attach to Table").element();
   const rect = table.getBoundingClientRect();
@@ -103,18 +103,18 @@ test("mouse and touch targets reassign the set, detachment and fresh ink never i
   expect(bindings()).toEqual([undefined, undefined]);
   expect(items().map((item) => item.bounds)).toEqual(bounds);
   await attach().click();
-  await button("Attach to Q2").click();
+  await button("Attach to bearing-rms").click();
   await button("Pen").click();
   pen("pointerdown", 5, 45);
   pen("pointerup", 8, 49);
-  await expect.poll(bindings).toEqual(["Q2", "Q2", undefined]);
+  await expect.poll(bindings).toEqual(["bearing-rms", "bearing-rms", undefined]);
   expect(attach().query()).toBeNull();
 });
 
 test("a revision with no targets still allows detachment at the fallback position", async () => {
   const { bindings, items, both } = await open();
   await attach().click();
-  await button("Attach to Q2").click();
+  await button("Attach to bearing-rms").click();
   await chooser().selectOptions("blank");
   await both();
   const original = items().map((item) => item.bounds);
@@ -132,7 +132,7 @@ test.each(["revision", "lock", "hide"])(
   async (cause) => {
     const { active, bindings, library } = await open();
     await attach().click();
-    const stale = button("Attach to Q2").element() as HTMLButtonElement;
+    const stale = button("Attach to bearing-rms").element() as HTMLButtonElement;
     const visit = library.activation;
     if (cause === "revision") {
       library.dispatch(visit, { type: "view/revision", id: "blank" });

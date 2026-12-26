@@ -36,13 +36,13 @@ test("named removal focuses Cancel, distinguishes duplicates, selects the next p
   const { db, library, seed } = await savedPages(() => time);
   await seed("old", ["Older"]);
   time += 20;
-  await seed("b-shared", ["Algebra"]);
+  await seed("b-shared", ["Bearing vibration"]);
   time += 20;
-  const first = await seed("a-shared", ["First", "Algebra"]);
+  const first = await seed("a-shared", ["First", "Bearing vibration"]);
   await render(<LibraryEditor library={library} />);
   await list().click();
   await remove().click();
-  const confirmation = page.getByRole("dialog", { name: /Move “Algebra”/ });
+  const confirmation = page.getByRole("dialog", { name: /Move “Bearing vibration”/ });
   await expect.element(confirmation).toBeVisible();
   expect(confirmation.element().textContent).toContain("#a-shared");
   expect(confirmation.element().textContent).toContain("30 days");
@@ -53,13 +53,13 @@ test("named removal focuses Cancel, distinguishes duplicates, selects the next p
   await remove().click();
   await confirmation.getByRole("button", { name: "Move to Trash" }).click();
   await expect.poll(() => library.active?.id).toBe("b-shared");
-  expect(library.rows("algebra").map((row) => row.id)).toEqual(["b-shared"]);
+  expect(library.rows("bearing vibration").map((row) => row.id)).toEqual(["b-shared"]);
   await list().click();
   await page.getByText("Trash (1)").click();
   await expect
     .element(page.getByText("Expires " + new Date(time + retention).toLocaleString()))
     .toBeVisible();
-  await button("Restore Algebra").click();
+  await button("Restore Bearing vibration").click();
   await expect.poll(() => library.active?.id).toBe("a-shared");
   expect(library.active?.state.history.undo).toHaveLength(0);
   expect((await readPage(db, first.page.id)).page).toEqual(first.page);
@@ -69,7 +69,7 @@ test("named removal focuses Cancel, distinguishes duplicates, selects the next p
 
 test("an unsaved page, a stale confirmation or a failed Trash transaction never deactivates the page", async () => {
   const { store, library, seed } = await savedPages();
-  await seed("a", ["Algebra"]);
+  await seed("a", ["Bearing vibration"]);
   await library.start();
   const visit = library.activation;
   const first = library.active!.base!;
@@ -190,9 +190,9 @@ test("a page expires while the tab stays open at its own 720 hour deadline", asy
 test("a returning reader stops listing a page moved to Trash by its writer", async () => {
   let time = 1;
   const { library, seed, store } = await savedPages(() => time);
-  await seed("other", ["Biology"]);
+  await seed("other", ["Thermal survey"]);
   time++;
-  const active = await seed("a", ["Algebra"]);
+  const active = await seed("a", ["Bearing vibration"]);
   const { owner } = await store.claim("a");
   try {
     await library.start();
@@ -200,7 +200,7 @@ test("a returning reader stops listing a page moved to Trash by its writer", asy
     await store.trash(active.entry, owner!.token, "remove");
     await library.resume();
     expect(library.active?.id).toBe("other");
-    expect(library.rows("Algebra")).toEqual([]);
+    expect(library.rows("Bearing vibration")).toEqual([]);
     expect(library.trash.rows().map((row) => row.id)).toEqual(["a"]);
   } finally {
     await owner?.release();

@@ -13,7 +13,7 @@ test("mixed items retain paint slots at 125% through visibility and reordering",
   const initialPage = {
     ...notes,
     layers: notes.layers.map((layer) =>
-      layer.id === "answers"
+      layer.id === "findings"
         ? { ...layer, items: [line, label, highlight] }
         : layer.id === "notes"
           ? { ...layer, items: [overlap] }
@@ -37,9 +37,9 @@ test("mixed items retain paint slots at 125% through visibility and reordering",
   const front = () =>
     document.elementFromPoint(x, y)?.closest("[data-stroke-id]")?.getAttribute("data-stroke-id");
   expect(front()).toBe("highlight");
-  await editor.getByRole("button", { name: "Hide Answers" }).click();
+  await editor.getByRole("button", { name: "Hide Findings" }).click();
   await expect.poll(ids).toEqual(["over"]);
-  await editor.getByRole("button", { name: "Show Answers" }).click();
+  await editor.getByRole("button", { name: "Show Findings" }).click();
   await expect.poll(ids).toEqual(["over", "line", "label", "highlight"]);
   await choose("Notes", "Move up");
   await expect.poll(ids).toEqual(["line", "label", "highlight", "over"]);

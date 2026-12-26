@@ -5,9 +5,9 @@ export function revision(id: string, regions: readonly Region[] = []): DocumentR
   return {
     id,
     source: {
-      name: "Lesson.html",
+      name: "Report.html",
       format: "html",
-      bytes: new TextEncoder().encode("<p>Lesson</p>"),
+      bytes: new TextEncoder().encode("<p>Report</p>"),
     },
     layout: {
       version: 1,
@@ -20,6 +20,6 @@ export function revision(id: string, regions: readonly Region[] = []): DocumentR
     assets: [],
   };
 }
-export function cell(left: number, top: number, size: number, key = "Q2"): Region {
+export function cell(left: number, top: number, size: number, key = "bearing-rms"): Region {
   return { key, bounds: { left, top, right: left + size, bottom: top + size } };
 }

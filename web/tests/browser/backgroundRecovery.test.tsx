@@ -11,14 +11,14 @@ import { savedPages } from "./savedPages";
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 
-async function exercise(hidden = false) {
+async function recoveryFixture(hidden = false) {
   const f = await savedPages();
   await f.seed("other", ["Other"]);
-  const lesson = documentPage("lesson");
-  const base = await f.seed("lesson", ["Before"], hidden ? toggleLayer(lesson, "notes") : lesson);
-  const { owner } = await f.store.claim("lesson");
+  const report = documentPage("report");
+  const base = await f.seed("report", ["Before"], hidden ? toggleLayer(report, "notes") : report);
+  const { owner } = await f.store.claim("report");
   const save = {
-    title: "Worksheet",
+    title: "Bearing vibration",
     base,
     writeId: "append",
     token: owner!.token,
@@ -28,7 +28,7 @@ async function exercise(hidden = false) {
   await f.store.save(save);
   await owner!.release();
   await transact(f.db, ["preferences"], "readwrite", (table) =>
-    request(table("preferences").put("lesson", "last")),
+    request(table("preferences").put("report", "last")),
   );
   return { ...f, save };
 }
@@ -40,9 +40,9 @@ function original(db: IDBDatabase) {
     "readonly",
     async (table) =>
       Promise.all([
-        request(table("catalogue").get("lesson")),
+        request(table("catalogue").get("report")),
         ...(["revisions", "items", ...documentStores] as const).map((name) =>
-          request(table(name).getAll(pageRange("lesson"))),
+          request(table(name).getAll(pageRange("report"))),
         ),
       ]),
   );
@@ -51,9 +51,9 @@ function original(db: IDBDatabase) {
 test.each(["missing", "corrupt"])(
   "a %s saved diagram reserves its space in protected notes and permits recovering only a complete predecessor",
   async (damage) => {
-    const { db, library, store, save } = await exercise();
+    const { db, library, store, save } = await recoveryFixture();
     await transact(db, ["images"], "readwrite", async (table) => {
-      const key = ["lesson", "last", "chart"];
+      const key = ["report", "last", "chart"];
       const images = table("images");
       if (damage === "missing") images.delete(key);
       else {
@@ -64,7 +64,7 @@ test.each(["missing", "corrupt"])(
     });
     const before = await original(db);
     await render(<LibraryEditor library={library} />);
-    await expect.element(button("Pages, Worksheet")).toBeVisible();
+    await expect.element(button("Pages, Bearing vibration")).toBeVisible();
     await expect.element(page.getByText(/Diagram unavailable in revision 4/)).toBeVisible();
     expect(button("Edit a copy").query()).toBeNull();
     const active = library.active!;
@@ -82,11 +82,11 @@ test.each(["missing", "corrupt"])(
     active.rename("unsafe");
     library.flush();
     expect(active.dirty).toBe(false);
-    await expect(store.copy("lesson", "invalid")).rejects.toMatchObject({ reason: "damaged" });
+    await expect(store.copy("report", "invalid")).rejects.toMatchObject({ reason: "damaged" });
     await expect(
       savePage(db, { ...save, base: active.base, page: active.state.page }),
     ).rejects.toMatchObject({ reason: "damaged" });
-    await button("Pages, Worksheet").click();
+    await button("Pages, Bearing vibration").click();
     await button("Recover as a copy").click();
     await expect.element(button("Pages, Before (recovered)")).toBeVisible();
     await expect.poll(() => library.unsafe).toBe(false);
@@ -103,9 +103,9 @@ test.each(["missing", "corrupt"])(
 test.each(["absent", "invalid", "unscalable"])(
   "an %s reference layout exposes only validated saved coordinates",
   async (damage) => {
-    const { db, library, save } = await exercise();
+    const { db, library, save } = await recoveryFixture();
     await transact(db, ["backgrounds"], "readwrite", async (table) => {
-      const key = ["lesson", "one"];
+      const key = ["report", "one"];
       const backgrounds = table("backgrounds");
       if (damage === "absent") backgrounds.delete(key);
       else {
@@ -125,7 +125,7 @@ test.each(["absent", "invalid", "unscalable"])(
     await expect.element(page.getByText(/alignment cannot be verified/)).toBeVisible();
     expect(library.active?.readOnly).toBe(true);
     expect(library.active?.state.page).toEqual({ ...save.page, background: { kind: "white" } });
-    await button("Pages, Worksheet").click();
+    await button("Pages, Bearing vibration").click();
     await expect.element(page.getByText(/No readable previous version/)).toBeVisible();
     expect(await original(db)).toEqual(before);
   },
@@ -134,9 +134,9 @@ test.each(["absent", "invalid", "unscalable"])(
 test.each(["layout", "drawing", "ordinal", "binding", "foreign image", "hidden geometry"])(
   "reject %s damage without opening a partially validated page",
   async (damage) => {
-    const { db, library } = await exercise(true);
+    const { db, library } = await recoveryFixture(true);
     await transact(db, ["backgrounds", "images", "items"], "readwrite", async (table) => {
-      const key = ["lesson", "one"];
+      const key = ["report", "one"];
       const row = await request(table("backgrounds").get(key));
       const images = table("images");
       const items = table("items");
@@ -149,13 +149,13 @@ test.each(["layout", "drawing", "ordinal", "binding", "foreign image", "hidden g
         images.put(image, [...key, "chart"]);
       }
       if (damage === "binding" || damage === "hidden geometry") {
-        const itemKey = (await request(items.getAllKeys(pageRange("lesson"))))[0]!;
+        const itemKey = (await request(items.getAllKeys(pageRange("report"))))[0]!;
         const item = await request(items.get(itemKey));
         if (damage === "binding") item.binding.key = "missing";
         else {
           if (item.kind === "text") item.bounds.top = NaN;
           else item.points[0].y = Infinity;
-          table("backgrounds").delete(["lesson", "last"]);
+          table("backgrounds").delete(["report", "last"]);
         }
         items.put(item, itemKey);
       }
@@ -164,7 +164,7 @@ test.each(["layout", "drawing", "ordinal", "binding", "foreign image", "hidden g
     const before = await original(db);
     await library.start();
     expect(library.active?.id).toBe("other");
-    expect(library.unreadable.get("lesson")?.message).toContain(
+    expect(library.unreadable.get("report")?.message).toContain(
       ["layout", "drawing"].includes(damage) ? "different version" : "damaged",
     );
     expect(await original(db)).toEqual(before);

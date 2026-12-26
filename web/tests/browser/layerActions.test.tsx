@@ -114,14 +114,16 @@ test("Enter renames a locked layer without selecting it and updates every contro
   const input = editor.getByRole("textbox", { name: "Layer name" });
   await expect.element(input).toHaveFocus();
   await expect.element(input).toHaveValue("Layer 1");
-  await input.fill("  Lecture notes  ");
+  await input.fill("  Test observations  ");
   await userEvent.keyboard("{Enter}");
   await expect.element(input).not.toBeInTheDocument();
-  const row = editor.getByRole("button", { name: "Lecture notes", exact: true });
+  const row = editor.getByRole("button", { name: "Test observations", exact: true });
   await expect.element(row).toHaveAccessibleDescription("Locked");
   await expect.element(row).toHaveAttribute("aria-pressed", "false");
-  await expect.element(editor.getByRole("button", { name: "Hide Lecture notes" })).toBeVisible();
-  await expect.element(actionsFor("Lecture notes")).toHaveFocus();
+  await expect
+    .element(editor.getByRole("button", { name: "Hide Test observations" }))
+    .toBeVisible();
+  await expect.element(actionsFor("Test observations")).toHaveFocus();
   await expect.element(actionsFor("Layer 1")).not.toBeInTheDocument();
   await expect.element(editor.getByTestId("lower")).toBeVisible();
 });

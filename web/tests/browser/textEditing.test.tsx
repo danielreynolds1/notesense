@@ -119,9 +119,9 @@ test("Text opens the highest box on the edit layer underneath newer ink without 
   await button("Done").click();
   expect(ids()).toEqual(["behind", "label", "highlight", "above"]);
   expect(labels()[1]).toHaveTextContent("Replacement");
-  expect(labels()[0]).toHaveTextContent("AnswerFirstLast line");
+  expect(labels()[0]).toHaveTextContent("SignalFirstLast line");
   await button("Undo").click();
-  expect(labels()[1]).toHaveTextContent("AnswerFirstLast line");
+  expect(labels()[1]).toHaveTextContent("SignalFirstLast line");
 });
 
 test("format a retained range by keyboard and pointer, keep changes on Escape and restore a whole session", async () => {

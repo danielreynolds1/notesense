@@ -11,7 +11,7 @@ const chooser = () => page.getByRole("combobox", { name: "Background revision" }
 
 async function open(reader = false) {
   const f = await savedPages();
-  const original = await f.seed("a", ["Algebra"], documentPage("a"));
+  const original = await f.seed("a", ["Bearing vibration"], documentPage("a"));
   const owner = reader ? (await f.store.claim("a")).owner : null;
   await render(<LibraryEditor library={f.library} />);
   await expect.element(chooser()).toBeVisible();
@@ -19,9 +19,9 @@ async function open(reader = false) {
   expect(active.readOnly).toBe(reader);
   expect((chooser().element() as HTMLSelectElement).value).toBe("three");
   expect([...chooser().element().querySelectorAll("option")].map((o) => o.textContent)).toEqual([
-    "1 · Lesson.html",
-    "2 · Lesson.html",
-    "3 · Lesson.html",
+    "1 · Report.html",
+    "2 · Report.html",
+    "3 · Report.html",
   ]);
   return { ...f, original, active, owner };
 }
@@ -90,7 +90,7 @@ test("a reader can inspect any edition without taking editing rights", async () 
     await chooser().selectOptions("one");
     expect(active.state.revisionId).toBe("one");
     expect(button("Pen").query()).toBeNull();
-    await button("Pages, Algebra").click();
+    await button("Pages, Bearing vibration").click();
     expect(button("Import background revision").query()).toBeNull();
     expect((await store.read("a")).entry).toEqual(original.entry);
   } finally {
@@ -100,9 +100,9 @@ test("a reader can inspect any edition without taking editing rights", async () 
 
 test("revisiting an edition dismisses a pending import and ignores its old confirmation", async () => {
   const { active, library, original, store } = await open();
-  await button("Pages, Algebra").click();
+  await button("Pages, Bearing vibration").click();
   await button("Import background revision").click();
-  await page.getByLabelText("Document file").upload(new File(["# Another lesson"], "other.md"));
+  await page.getByLabelText("Document file").upload(new File(["# Another report"], "other.md"));
   await expect.element(button("Add revision")).toBeEnabled();
   const confirm = button("Add revision").element() as HTMLButtonElement;
   library.dispatch(library.activation, { type: "view/revision", id: "one" });

@@ -13,27 +13,27 @@ import { syntheticPointer } from "./fixtures/pointer";
 const chooser = () => page.getByRole("combobox", { name: "Background revision" });
 const warning = () => button("1 unanchored note");
 const markers = () => document.querySelectorAll("[data-missing-anchor]");
-const target = { key: "Q2", reference: "first" };
+const target = { key: "bearing-rms", reference: "first" };
 
 async function open() {
   const f = await savedPages();
   const first = createPage(
     "a",
-    "answers",
-    revision("first", [cell(0, 30, 100), cell(0, 300, 100, "Q3")]),
+    "findings",
+    revision("first", [cell(0, 30, 100), cell(0, 300, 100, "vibration-trace")]),
   );
-  const answer = translateItem({ ...labelA, binding: target }, { x: 4000, y: 4000 });
-  const answers = updateLayer(first, "answers", (l) => ({
+  const observation = translateItem({ ...labelA, binding: target }, { x: 4000, y: 4000 });
+  const findings = updateLayer(first, "findings", (l) => ({
     ...l,
-    name: "Answers",
+    name: "Findings",
     locked: true,
-    items: [answer],
+    items: [observation],
   }));
-  const withDraft = updateLayer(appendLayer(answers, "draft"), "draft", (l) => ({
+  const withDraft = updateLayer(appendLayer(findings, "draft"), "draft", (l) => ({
     ...l,
     name: "Draft",
     visible: false,
-    items: [{ ...sketch, binding: { ...target, key: "Q3" } }],
+    items: [{ ...sketch, binding: { ...target, key: "vibration-trace" } }],
   }));
   const withMargin = updateLayer(appendLayer(withDraft, "margin"), "margin", (l) => ({
     ...l,
@@ -43,11 +43,11 @@ async function open() {
   const original = await f.seed("a", ["Test"], appendRevision(withMargin, revision("missing")));
   await render(<LibraryEditor library={f.library} />);
   await expect.element(warning()).toBeVisible();
-  return { ...f, original, active: f.library.active!, answer };
+  return { ...f, original, active: f.library.active!, observation };
 }
 
-test("locate an off-screen locked answer by name while leaving hidden notes, Fit, history and the save alone", async () => {
-  const { active, store, original, answer } = await open();
+test("locate an off-screen locked observation by name while leaving hidden notes, Fit, history and the save alone", async () => {
+  const { active, store, original, observation } = await open();
   expect(markers()).toHaveLength(0);
   expect(
     page.getByText("1 unanchored note", { exact: true }).element().getAttribute("aria-live"),
@@ -60,12 +60,12 @@ test("locate an off-screen locked answer by name while leaving hidden notes, Fit
   await userEvent.keyboard("{Escape}");
   await expect.element(warning()).toHaveFocus();
   await warning().click();
-  await button("Locate Q2, Answers · Text 1").click();
-  const { left, right, top, bottom } = answer.bounds;
+  await button("Locate bearing-rms, Findings · Text 1").click();
+  const { left, right, top, bottom } = observation.bounds;
   expect(active.state.view.centre).toEqual({ x: (left + right) / 2, y: (top + bottom) / 2 });
   expect(active.state.view.zoom).toBe(1);
   expect(markers()).toHaveLength(1);
-  expect(markers()[0]?.textContent).toBe("Q2");
+  expect(markers()[0]?.textContent).toBe("bearing-rms");
   expect(getComputedStyle(markers()[0]!).pointerEvents).toBe("none");
   const rect = canvas().element().getBoundingClientRect();
   const label = markers()[0]!.lastElementChild!.getBoundingClientRect();
@@ -93,8 +93,8 @@ test("hidden matches are never counted and missing notes neither block drawing n
   await button("Show Draft").click();
   await expect.element(button("2 unanchored notes")).toBeVisible();
   expect(markers()).toHaveLength(1);
-  expect(markers()[0]?.textContent).toBe("Q3");
-  await button("Hide Answers").click();
+  expect(markers()[0]?.textContent).toBe("vibration-trace");
+  await button("Hide Findings").click();
   await expect.element(warning()).toBeVisible();
   await expect.poll(() => library.unsafe).toBe(false);
   vi.spyOn(store, "save").mockRejectedValueOnce(new Error("Out of space"));
@@ -105,7 +105,7 @@ test("hidden matches are never counted and missing notes neither block drawing n
   await expect.element(button("Save details, Save failed")).toBeVisible();
   expect(active.state.page.layers.at(-1)!.items).toHaveLength(2);
   await warning().click();
-  await button("Locate Q3, Draft · Stroke 1").click();
+  await button("Locate vibration-trace, Draft · Stroke 1").click();
   await expect.element(button("Save details, Save failed")).toBeVisible();
   await chooser().selectOptions("first");
   expect(warning().query()).toBeNull();

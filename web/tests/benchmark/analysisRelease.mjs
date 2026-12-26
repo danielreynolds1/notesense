@@ -425,7 +425,7 @@ export async function analysisRelease() {
     const results = await visit(
       profile,
       async (app, tab) => {
-        const white = await app.analysis("Algebra");
+        const white = await app.analysis("Shaft alignment");
         const report = await annotate(app, tab, html, "Bearing vibration", "Check the chart");
         const correction = await annotate(
           app,
@@ -464,13 +464,13 @@ export async function analysisRelease() {
       await openPage(tab, "Visible report");
       await passive(tab, app);
       assert.deepEqual((await app.analysis("Visible report")).editions, results.inert);
-      await openPage(tab, "Algebra");
+      await openPage(tab, "Shaft alignment");
       assert.equal(await chooser(tab).count(), 0);
       assert.equal(await canvas(tab).locator("canvas").count(), 0);
       await button(tab, "Fit visible notes").click();
       await tab.getByText("X 40", { exact: true }).waitFor();
       await tab.getByText("Y 45", { exact: true }).waitFor();
-      const white = await app.analysis("Algebra");
+      const white = await app.analysis("Shaft alignment");
       assert.deepEqual(white.items, results.white.items);
       assert.deepEqual(white.entry, results.white.entry);
       assert.deepEqual(white.editions, []);

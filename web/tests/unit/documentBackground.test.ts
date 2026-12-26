@@ -4,7 +4,7 @@ import { frame } from "../../src/model/placement";
 import { decodePage, encodePage, encodeItem } from "../../src/storage/document";
 import { documentPage, illustrated } from "../fixtures/documentPage";
 
-const named = { title: "Growth", page: toggleLayer(documentPage(), "notes") };
+const named = { title: "Bearing vibration", page: toggleLayer(documentPage(), "notes") };
 const full = encodePage(named, encodeItem);
 test("format 2 preserves hidden items once, complete editions, original bytes and fallback", () => {
   expect(full.formatVersion).toBe(2);
@@ -42,7 +42,7 @@ test("reject replacement records, lossy conversions and unsafe drawing instructi
           ...r.layout,
           bounds: narrow,
           drawings: [{ ...r.layout.drawings[0], bounds: narrow }],
-          regions: [{ key: "Q2", bounds: narrow }],
+          regions: [{ key: "bearing-rms", bounds: narrow }],
         },
       },
     ],
@@ -95,9 +95,9 @@ test("document, text and layout versions are independent and white pages cannot 
     decodePage(withBox({ ...stroke, points: [{ x: Number.MAX_VALUE, y: 100 }] })),
   ).toThrow(/damaged/);
   expect(() =>
-    decodePage(withBox({ ...box, binding: { key: "Q2", reference: "missing" } })),
+    decodePage(withBox({ ...box, binding: { key: "bearing-rms", reference: "missing" } })),
   ).toThrow(/damaged/);
   expect(() =>
-    decodePage(withBox({ ...box, binding: { key: "Q2", reference: "one", extra: true } })),
+    decodePage(withBox({ ...box, binding: { key: "bearing-rms", reference: "one", extra: true } })),
   ).toThrow(/different version/);
 });

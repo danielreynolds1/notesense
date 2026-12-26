@@ -11,9 +11,9 @@ const button = (name: string | RegExp) => page.getByRole("button", { name, exact
 const pages = () => button(/^Pages, /);
 const search = () => page.getByRole("searchbox", { name: "Search pages" });
 const current = () => page.getByRole("status", { name: "Save status" });
-const a = saved({ ...mixedPage(), id: "a-shared" }, "Algebra", 3);
-const b = saved(createPage("b-shared", "layer"), "Algebra", 3);
-const c = saved(createPage("c", "c1"), "Biology", 1);
+const a = saved({ ...mixedPage(), id: "a-shared" }, "Bearing vibration", 3);
+const b = saved(createPage("b-shared", "layer"), "Bearing vibration", 3);
+const c = saved(createPage("c", "c1"), "Thermal survey", 1);
 
 async function setup() {
   const fixture = memory(a, b, c);
@@ -27,29 +27,29 @@ test("filter duplicate titles, open by identity, rename, cancel and create throu
   const { library, records } = await setup();
   await pages().click();
   await expect.element(search()).toHaveFocus();
-  await search().fill("GEB");
+  await search().fill("VIB");
   const results = page.getByRole("list", { name: "Recent pages" }).getByRole("listitem");
   expect(results.elements()).toHaveLength(2);
   expect(results.elements()[0]?.textContent).toContain("#a-shared");
   expect(results.elements()[1]?.textContent).toContain("#b-shared");
   await search().fill("");
   expect(results.elements()).toHaveLength(3);
-  await button(/Algebra.*#b-shared/).click();
+  await button(/Bearing vibration.*#b-shared/).click();
   await expect.poll(() => library.active?.id).toBe("b-shared");
   await expect.element(page.getByRole("application")).toHaveFocus();
   await pages().click();
   await button("Rename page").click();
   const title = page.getByRole("textbox", { name: "Page title" });
-  await title.fill("  Week 2  ");
+  await title.fill("  Run 2  ");
   await button("Rename").click();
-  await expect.poll(() => records.get("b-shared")?.title).toBe("Week 2");
+  await expect.poll(() => records.get("b-shared")?.title).toBe("Run 2");
   await button("Rename page").click();
   await title.fill("  ");
   await expect.element(button("Rename")).toBeDisabled();
   await button("Cancel").click();
-  expect(library.active?.title).toBe("Week 2");
+  expect(library.active?.title).toBe("Run 2");
   expect(results.elements()[0]?.querySelector('[aria-current="page"]')?.textContent).toMatch(
-    /^Week 2.*Current$/,
+    /^Run 2.*Current$/,
   );
   await button("New page").click();
   await expect.element(button("Pages, Untitled page")).toBeVisible();
@@ -107,7 +107,7 @@ test("failed background work, later Retry and save details are visible and annou
   await button("Add layer").click();
   await expect.element(current()).toHaveTextContent("Saving");
   await pages().click();
-  await button(/Biology/).click();
+  await button(/Thermal survey/).click();
   await expect.element(button("Save details, Saved locally, 1 saving")).toBeVisible();
   pending.reject(new DOMException("Full", "QuotaExceededError"));
   await expect.element(button("Save details, Saved locally, 1 unsaved")).toBeVisible();
@@ -116,7 +116,7 @@ test("failed background work, later Retry and save details are visible and annou
   await button(/Save details/).click();
   await expect.element(page.getByText(/Clearing site data can remove both/)).toBeVisible();
   await expect.element(page.getByText(/storage is full/)).toBeVisible();
-  await button("Retry saving Algebra").click();
+  await button("Retry saving Bearing vibration").click();
   await expect.poll(() => library.unsafe).toBe(false);
   await button("Close pages").click();
   await expect.element(button("Save details, Saved locally")).toBeVisible();

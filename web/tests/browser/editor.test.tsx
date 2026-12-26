@@ -182,12 +182,12 @@ test("the layer panel sits beside wide pages and below narrow ones", async () =>
 
 test("keyboard page search owns shortcuts and returns focus to the title or chosen canvas", async () => {
   const { library } = memory(
-    saved(createPage("a", "one"), "Algebra", 2),
-    saved(createPage("b", "two"), "Biology"),
+    saved(createPage("a", "one"), "Bearing vibration", 2),
+    saved(createPage("b", "two"), "Thermal survey"),
   );
   onTestFinished(() => library.close());
   const ui = await render(<LibraryEditor library={library} />);
-  const title = ui.getByRole("button", { name: "Pages, Algebra" });
+  const title = ui.getByRole("button", { name: "Pages, Bearing vibration" });
   await ui.getByRole("button", { name: "Add layer" }).click();
   (title.element() as HTMLElement).focus();
   await userEvent.keyboard("{Enter}");
@@ -199,15 +199,15 @@ test("keyboard page search owns shortcuts and returns focus to the title or chos
   await userEvent.keyboard("{Escape}");
   await expect.element(title).toHaveFocus();
   await expect.element(title).toHaveAttribute("aria-expanded", "false");
-  await userEvent.keyboard("{Enter}iOL{Enter}");
+  await userEvent.keyboard("{Enter}eRM{Enter}");
   await expect.element(ui.getByRole("application")).toHaveFocus();
   expect(library.active?.id).toBe("b");
 });
 
 test("the searchable title and live warning stay reachable by touch at each header and panel breakpoint", async () => {
-  const longTitle = "Biology " + "longtitle".repeat(24);
+  const longTitle = "Thermal survey " + "longtitle".repeat(24);
   const { library, store } = memory(
-    saved(createPage("a", "one"), "Algebra", 2),
+    saved(createPage("a", "one"), "Bearing vibration", 2),
     saved(createPage("b", "two"), longTitle),
   );
   onTestFinished(() => library.close());
@@ -244,7 +244,7 @@ test("the searchable title and live warning stay reachable by touch at each head
     const dialog = ui.getByRole("dialog");
     await expect.element(dialog).toBeVisible();
     expect(dialog.element().scrollWidth).toBe(dialog.element().clientWidth);
-    await ui.getByRole("button", { name: "Retry saving Algebra" }).click();
+    await ui.getByRole("button", { name: "Retry saving Bearing vibration" }).click();
     await expect.poll(() => library.unsafe).toBe(false);
     await userEvent.keyboard("{Escape}");
     await expect

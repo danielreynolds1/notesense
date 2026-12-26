@@ -8,7 +8,7 @@ import { claimPage, renewalMs } from "../../src/storage/writers";
 import { mixedPage } from "../fixtures/mixed";
 import { testDatabase } from "./database";
 
-const place = { selectedLayerId: "answers", centre: { x: 4, y: 5 }, zoom: 1.25 };
+const place = { selectedLayerId: "findings", centre: { x: 4, y: 5 }, zoom: 1.25 };
 
 test("rights renew every ten seconds and remain with inactive pages until they are safe", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });

@@ -10,15 +10,15 @@ import {
 
 const layers = [
   { id: "a", name: "Notes" },
-  { id: "b", name: "Answers" },
+  { id: "b", name: "Findings" },
 ];
 
 test("a layer can change case and keep meaningful internal spaces", () => {
   expect(validateLayerName(layers, "a", "  NOTES  ")).toEqual({ valid: true, name: "NOTES" });
-  expect(validateLayerName(layers, "a", "  Week  2   ")).toEqual({ valid: true, name: "Week  2" });
+  expect(validateLayerName(layers, "a", "  Run  2   ")).toEqual({ valid: true, name: "Run  2" });
 });
 
-test.each(["", "   ", " \t ", " Background ", "BACKGROUND", " AnSwErS "])(
+test.each(["", "   ", " \t ", " Background ", "BACKGROUND", " FiNdInGs "])(
   "rejects an empty, reserved or already used name %j",
   (name) => expect(validateLayerName(layers, "a", name).valid).toBe(false),
 );

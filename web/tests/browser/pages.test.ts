@@ -14,13 +14,20 @@ async function fixture() {
   await transact(db, ["writers"], "readwrite", (table) =>
     request(table("writers").add(writer, page.id)),
   );
-  const create: Save = { base: null, token, page, title: "Algebra", editedAt: 100, writeId: "one" };
+  const create: Save = {
+    base: null,
+    token,
+    page,
+    title: "Bearing vibration",
+    editedAt: 100,
+    writeId: "one",
+  };
   const first = await savePage(db, create);
   const second: Save = {
     ...create,
     base: first,
     writeId: "two",
-    title: "Biology",
+    title: "Thermal survey",
     editedAt: 200,
     page: appendStroke(page, "notes", { ...line, id: "extra" }),
   };
@@ -37,7 +44,7 @@ test("incremental commits publish complete, consistently ordered pages and reuse
   const added = await savePage(db, second);
   expect(await keys(db, "items")).toHaveLength(5);
   expect(await keys(db, "items")).toContainEqual([id, "notes", "extra", 2]);
-  const hidden = toggleLayer(second.page, "answers");
+  const hidden = toggleLayer(second.page, "findings");
   const writing = savePage(db, { ...second, base: added, page: hidden, writeId: "three" });
   const read = readPage(db, id);
   const saved = await writing;
@@ -51,7 +58,7 @@ test("incremental commits publish complete, consistently ordered pages and reuse
   expect(reopened.page).toEqual(hidden);
   expect((await readPage(db, id, "previous")).page).toEqual(added.page);
   expect((await listPages(db))[0]).toMatchObject({
-    title: "Biology",
+    title: "Thermal survey",
     editedAt: 200,
     previousTime: added.entry.savedAt,
   });
@@ -131,7 +138,7 @@ test("a missing item or an invalid layer reference protects the head independent
   await expect(readPage(db, id)).rejects.toMatchObject({ reason: "damaged" });
   expect((await readPage(db, id, "previous")).page).toEqual(first.page);
   await transact(db, ["items"], "readwrite", (table) =>
-    request(table("items").put({ ...line, id: "extra" }, [id, "answers", "extra", 2])),
+    request(table("items").put({ ...line, id: "extra" }, [id, "findings", "extra", 2])),
   );
   await expect(readPage(db, id)).rejects.toMatchObject({ reason: "damaged" });
 });
