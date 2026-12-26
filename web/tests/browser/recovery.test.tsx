@@ -80,7 +80,8 @@ function original(db: IDBDatabase, id: string) {
 }
 
 test("newer and damaged pages stay protected alongside healthy notes and independent recovery", async () => {
-  const { library, db, seed } = await savedPages();
+  // Tied timestamps force the damaged neighbour to be visited before Healthy.
+  const { library, db, seed } = await savedPages(() => 100);
   await seed("newer", ["Previous", "Future"]);
   await seed("damaged", ["Damaged"]);
   await seed("healthy", ["Healthy"]);

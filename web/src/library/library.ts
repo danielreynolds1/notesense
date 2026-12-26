@@ -187,7 +187,9 @@ export class Library {
     const preferredRow = rows.find((row) => row.id === preferred);
     if (preferredRow) rows.unshift(...rows.splice(rows.indexOf(preferredRow), 1));
     for (const row of rows) {
-      if (await this.visit(row.id, intent)) return;
+      // Keep the explanation for the requested page. Later failures in the
+      // same search are still reported on their individual catalogue rows.
+      if (await this.visit(row.id, intent, row === rows[0])) return;
       if (this.intent !== intent || this.closed) return;
     }
     if (!this.closed && this.intent === intent) this.blank(false);
@@ -258,11 +260,11 @@ export class Library {
     return this.visit(id, ++this.intent);
   }
 
-  private async visit(id: string, intent: number) {
+  private async visit(id: string, intent: number, report = true) {
     const prior = this.sessions.get(id);
     const invalid = this.invalid.get(id);
     if (invalid && !prior?.dirty) {
-      this.notice = invalid.title + " — " + this.unreadable.get(id)?.message;
+      if (report) this.notice = invalid.title + " — " + this.unreadable.get(id)?.message;
       this.changed();
       return false;
     }
@@ -311,7 +313,7 @@ export class Library {
           if (this.intent !== intent || this.closed) return false;
           this.unreadable.set(id, { message, recoverable });
         }
-        this.notice = (this.catalogue.get(id)?.title ?? "Page") + " — " + message;
+        if (report) this.notice = (this.catalogue.get(id)?.title ?? "Page") + " — " + message;
         this.changed();
       }
       return false;
