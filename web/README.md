@@ -57,6 +57,16 @@ For **Account**, the second line describes the service separately.
 
 Check background problems under **Account sync** even if the active page is synced. The service retries temporary failures with increasing delays up to 30 seconds. Devices check for changes on return to the editor, on reconnect and every 15 seconds while visible. Open a listed page while online to make it available offline.
 
+## Find a page by its words
+
+Open the page title and enter **Dolphin** or **olph**. Both find **Dolphins** and **bottlenosedolphin**, ignoring case. Each page appears once, newest edit first. **Next pages** and **Previous pages** move through results in groups of 20. Enter opens the first current result. Escape closes the list and leaves the page unchanged.
+
+- **Account** online searches titles, finished typed notes and readable text in the newest published HTML or Markdown worksheet. Check the match label and excerpt. Opening a worksheet match shows that edition, even if you were reading an older one. Browsing older editions leaves search unchanged.
+- **This browser** always searches titles on this device. No search is sent. The account also uses known titles while offline. A page marked **Needs connection** has no local content to open. If a request fails, reconnect and choose **Retry search**.
+- While changes await sync, you can find the page by its latest local title. Its body matches return after publication. Drafts, older editions, Trash, handwriting and text inside images are excluded. Punctuation is literal. A change of bold or a visual line wrap can split a word on screen without breaking a match. Separate boxes, cells and explicit line breaks stay separate.
+
+Try naming a page **Dolphins**, typing **bottlenosedolphin** twice on **Wildlife** and importing a worksheet with **Dolphin** in a cell under a different title. Once all three are synced, either example query finds three pages in the connected account. Disconnect and the same query finds only **Dolphins**. Repeat in **This browser** and only the title matches, online or offline.
+
 ## Recover competing account changes
 
 If two devices edit the same page, the first version accepted stays in the account. This applies even when each device wrote on a different layer. Open **Pages**, then **Review conflict** under **Account sync**. Compare the titles, timestamps and version identifiers. Reconnect if the account version is still being checked.

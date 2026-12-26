@@ -178,3 +178,23 @@ export async function refreshSync(page) {
   await button(page, "Retry sync").click();
   await done;
 }
+
+export async function textNote(page, value) {
+  await button(page, "Text").click();
+  await page.getByRole("application").click();
+  await page.locator(".ProseMirror").waitFor();
+  await page.keyboard.insertText(value);
+  await page.keyboard.press("Escape");
+  await saved(page);
+}
+export async function query(page, value, online = true) {
+  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
+  await page.getByRole("searchbox").fill(value);
+  const result = page.locator(
+    'ul[aria-label="Recent pages"][data-search-state="' + (online ? "online" : "local") + '"]',
+  );
+  await result.waitFor({ state: "attached" });
+  return result
+    .locator("li")
+    .evaluateAll((nodes) => nodes.map((el) => [el.dataset.pageId, el.dataset.field]));
+}

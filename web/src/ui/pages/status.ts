@@ -38,18 +38,40 @@ export function feedback(library: Library, active: Session) {
   };
 }
 
-export function detail(row: Row, rows: Row[]) {
+// Calculate ambiguity once per catalogue. Only colliding suffixes require
+// the full stable ID, even if thousands of pages have the same title.
+export function identifiers(rows: readonly Row[]) {
+  const titles = new Map<string, string | string[]>();
+  for (const { title, id } of rows) {
+    const seen = titles.get(title);
+    if (!seen) titles.set(title, id);
+    else if (typeof seen === "string") titles.set(title, [seen, id]);
+    else seen.push(id);
+  }
+  const result = new Map<string, string>();
+  for (const ids of titles.values()) {
+    if (typeof ids === "string") continue;
+    const suffixes = new Set<string>(),
+      repeated = new Set<string>();
+    for (const id of ids) {
+      const short = id.slice(-6);
+      if (suffixes.has(short)) repeated.add(short);
+      suffixes.add(short);
+    }
+    for (const id of ids) {
+      const short = id.slice(-6);
+      result.set(id, repeated.has(short) ? id : short);
+    }
+  }
+  return result;
+}
+
+export function detail(row: Row, ids: ReadonlyMap<string, string>) {
   if (!Number.isFinite(row.editedAt)) return "Unknown edit time · #" + row.id.slice(-6);
-  const peers = rows.filter((other) => other.title === row.title && other.id !== row.id);
-  let length = 6;
-  while (
-    length < row.id.length &&
-    peers.some((other) => other.id.slice(-length) === row.id.slice(-length))
-  )
-    length++;
+  const suffix = ids.get(row.id);
   const date = new Date(row.editedAt).toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   });
-  return peers.length ? date + " · #" + row.id.slice(-length) : date;
+  return suffix ? date + " · #" + suffix : date;
 }

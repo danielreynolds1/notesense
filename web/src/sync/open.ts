@@ -14,12 +14,13 @@ export async function refreshPage(
   id: string,
   valid: () => boolean,
   background = false,
+  version?: string,
 ) {
   const { library } = view;
   const store = library.store;
   const cached = library.catalogue.get(id);
   if (!store || !valid()) return false;
-  if (view.waiting(id)) return !!cached;
+  if (view.waiting(id)) return !version && !!cached;
   function recovered() {
     if (library.notice === view.downloads.get(id)) library.notice = null;
     view.downloads.delete(id);
@@ -32,6 +33,7 @@ export async function refreshPage(
     }
     return false;
   };
+  if (!client && version) return unavailable("Reconnect and search again to check this match.");
   if (!client)
     return (
       !!cached || unavailable("Connect to download this page. It is not saved on this device.")
@@ -52,7 +54,7 @@ export async function refreshPage(
         !current.saving &&
         !current.dirty &&
         (!writer || (current.rights === writer && writer.current()))));
-  if (!allowed()) return !!cached;
+  if (!allowed()) return !version && !!cached;
   let acquired: Ownership | null = null;
   try {
     const { base, queue } = await transact(
@@ -64,11 +66,11 @@ export async function refreshPage(
         queue: await pending(table, id),
       }),
     );
-    if (queue || !allowed()) return !!cached;
-    if (cached && (!base || base.epoch !== client.account.epoch)) return !!cached;
+    if (queue || !allowed()) return !version && !!cached;
+    if (cached && (!base || base.epoch !== client.account.epoch)) return !version && !!cached;
     const known = view.active(id);
     if (background && known && known.version === base?.head.version) return true;
-    const head = await headOf(client, id);
+    const head = await headOf(client, id, version);
     if (!allowed()) return false;
     if (base && head.version === base.head.version && base.writeId === cached?.writeId) {
       recovered();
@@ -117,6 +119,12 @@ export async function refreshPage(
     return true;
   } catch (error) {
     if (!valid() || !client.current()) return false;
+    if (version) {
+      library.remote?.wake();
+      library.notice = "Could not verify this result. The page may have changed. Retry the search.";
+      library.changed();
+      return false;
+    }
     if (error instanceof ServiceError && error.code === "missing") {
       library.remote?.wake();
       return unavailable("This page is no longer active. Refresh the account to check Trash.");

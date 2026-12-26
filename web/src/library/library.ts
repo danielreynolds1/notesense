@@ -1,6 +1,9 @@
 import type { Known } from "../sync/pull";
 import { applyLifecycle } from "../sync/retention";
 import { resolveConflict, type Decision } from "../sync/resolve";
+import { orderPages } from "../sync/search";
+import { fold } from "../sync/fold";
+import type { Hit } from "../sync/protocol";
 import type { AccountSync } from "../sync/account";
 import type { EditorAction } from "../editor/reducer";
 import type { Preview } from "../importer/client";
@@ -45,6 +48,7 @@ export class Library {
   private finishText: (() => void) | null = null;
   private listeners = new Set<() => void>();
   private version = 0;
+  catalogueVersion = 0;
   private intent = 0;
   private importVisit = 0;
   private boot: Promise<void> | undefined;
@@ -152,6 +156,7 @@ export class Library {
   }
 
   private replaceRows(rows: CatalogueRow[]) {
+    this.catalogueVersion++;
     for (const id of this.invalid.keys()) this.unreadable.delete(id);
     this.invalid.clear();
     this.catalogue.clear();
@@ -212,10 +217,9 @@ export class Library {
       if (session.dirty || session === this.active) rows.set(session.id, session);
     }
     this.remote?.merge(rows, this.catalogue);
-    const search = query.trim().toLowerCase();
-    return [...rows.values()]
-      .filter((row) => row.title.toLowerCase().includes(search))
-      .sort(recent);
+    const search = fold(query.trim());
+    const sorted = [...rows.values()].sort(this.owner ? orderPages : recent);
+    return search ? sorted.filter((row) => fold(row.title).includes(search)) : sorted;
   }
 
   private async fallback(preferred?: string) {
@@ -292,13 +296,21 @@ export class Library {
     if (save) session.commit();
   }
 
-  async open(id: string) {
+  async open(id: string, match?: Hit) {
     if (this.managing) return false;
     const intent = ++this.intent;
     const current = this.visitGuard();
-    if (this.remote && !(await this.remote.open(id, current))) return false;
+    if (match && (!this.remote || id !== match.id || this.remote.waiting(id))) return false;
+    if (this.remote && !(await this.remote.open(id, current, match?.version))) return false;
     if (this.closed || intent !== this.intent) return false;
-    return this.visit(id, intent);
+    if (!(await this.visit(id, intent))) return false;
+    if (
+      match?.edition &&
+      this.active?.id === id &&
+      editions(this.active.state.page.background).at(-1)?.id === match.edition
+    )
+      this.dispatch(this.activation, { type: "view/revision", id: match.edition });
+    return true;
   }
 
   private async visit(id: string, intent: number, report = true) {

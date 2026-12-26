@@ -93,12 +93,12 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 12. Show current search results in the page list
 
-- [ ] 12.1 Connect the [active library](specs/page-library/spec.md) to online search with a short input delay, cancellation and request identity. Browser-test reverse reply order, dismissal, owner changes, rapid edits, empty input and Enter before a current response.
-- [ ] 12.2 Reconcile pending local titles, suppress removed and superseded results, refill batches and prevent duplicate IDs. Test a pending rename, repeated title, unsent body edit, acknowledgement and restoration across a page boundary.
-- [ ] 12.3 Preserve local title substring matching for browser-only, offline and failed requests. Test no network search in local mode, loss of connection mid-query, unavailable content with zero title matches and Retry after reconnection.
-- [ ] 12.4 Bound rendered rows, precompute duplicate identifiers and support continuation with stable focus. Test the 50,000-entry catalogue and traverse 51 tied results by keyboard without omissions, repeated IDs or canvas shortcuts.
-- [ ] 12.5 Display the source, readable context, availability and current coverage. Open the correct page and matching worksheet edition, leaving browsing preferences alone when no result is chosen. Test hostile excerpts, edition replacement, screen-reader announcements, Escape, touch and 320 CSS pixel layout.
-- [ ] 12.6 Explain which text is searchable, the newest edition rule and offline and pending limits in the user guide. Verify the documented “Dolphin” and “olph” examples in both libraries with and without connectivity.
+- [x] 12.1 Connect the [active library](specs/page-library/spec.md) to online search with a short input delay, cancellation and request identity. Browser-test reverse reply order, dismissal, owner changes, rapid edits, empty input and Enter before a current response.
+- [x] 12.2 Reconcile pending local titles, suppress removed and superseded results, refill batches and prevent duplicate IDs. Test a pending rename, repeated title, unsent body edit, acknowledgement and restoration across a page boundary.
+- [x] 12.3 Preserve local title substring matching for browser-only, offline and failed requests. Test no network search in local mode, loss of connection mid-query, unavailable content with zero title matches and Retry after reconnection.
+- [x] 12.4 Bound rendered rows, precompute duplicate identifiers and support continuation with stable focus. Test the 50,000-entry catalogue and traverse 51 tied results by keyboard without omissions, repeated IDs or canvas shortcuts.
+- [x] 12.5 Display the source, readable context, availability and current coverage. Open the correct page and matching worksheet edition, leaving browsing preferences alone when no result is chosen. Test hostile excerpts, edition replacement, screen-reader announcements, Escape, touch and 320 CSS pixel layout.
+- [x] 12.6 Explain which text is searchable, the newest edition rule and offline and pending limits in the user guide. Verify the documented “Dolphin” and “olph” examples in both libraries with and without connectivity.
 
 ## 13. Measure from input to visible results
 

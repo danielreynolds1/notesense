@@ -1,11 +1,7 @@
-import { caseFold } from "unicode-case-folding";
+import { fold } from "../../web/src/sync/fold";
 import { ensure } from "./contract";
+export { fold };
 
-export function fold(text: string) {
-  return /^\p{ASCII}*$/u.test(text)
-    ? text.toLowerCase()
-    : caseFold(text.normalize("NFC")).normalize("NFC");
-}
 export function queryText(text: unknown) {
   ensure(typeof text === "string" && text.trim() && !text.includes("\0"));
   return fold(text.trim());

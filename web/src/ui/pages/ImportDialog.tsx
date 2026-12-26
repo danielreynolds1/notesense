@@ -6,7 +6,7 @@ import { Disclosure } from "./AccountCopy";
 import { useWorkspace } from "../workspace";
 import { ActionButton } from "../ActionButton";
 import { DocumentPreview } from "./DocumentPreview";
-import { detail } from "./status";
+import { detail, identifiers } from "./status";
 
 type Props = {
   library: Library;
@@ -114,7 +114,7 @@ export function ImportDialog({ library, active, destination, cancel, accepted }:
           {append ? (
             <>
               <p>
-                <strong>{active.title}</strong> · {detail(active, library.rows())}
+                <strong>{active.title}</strong> · {detail(active, identifiers(library.rows()))}
               </p>
               <p>
                 Revision {background.revisions.length + 1} · All revisions use the same notes. Edits

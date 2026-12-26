@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { usePageSearch } from "./usePageSearch";
+import type { ResultRow } from "../../sync/search";
+import { useLayoutEffect, useEffect, useId, useRef, useState } from "react";
 import type { ImportDestination, Library } from "../../library/library";
 import type { Session } from "../../library/session";
 import { retention } from "../../storage/trash";
@@ -9,7 +11,7 @@ import { SyncDetails } from "./SyncDetails";
 import { LibraryPicker } from "./LibraryPicker";
 import { AccountTrash } from "./AccountTrash";
 import { PageActions } from "./PageActions";
-import { detail, status } from "./status";
+import { detail, identifiers, status } from "./status";
 
 type Props = { library: Library; active: Session; details: boolean; close: () => void };
 const field =
@@ -95,15 +97,20 @@ function PageWarnings({ library, active }: Pick<Props, "library" | "active">) {
 }
 
 export function PagePanel({ library, active, details, close }: Props) {
-  const [query, search] = useState("");
+  const search = usePageSearch(library);
+  const storage = library.owner
+    ? "Finished edits save locally. Wait for Synced before relying on another device. Clearing browser data can erase pending work."
+    : localOnly;
+  const list = useRef<HTMLUListElement>(null);
+  const focusAfter = useRef<object | null>(null);
   const [draft, rename] = useState<string | null>(null);
   const [destination, setDestination] = useState<ImportDestination | null>(null);
   const titleId = useId();
   const renameButton = useRef<HTMLButtonElement>(null);
   const visit = library.activation;
-  const rows = library.rows();
-  const filtered = library.rows(query);
+  const filtered = search.rows;
   const trash = library.remote ? [] : library.trash.rows();
+  const trashIds = identifiers(trash);
   useEffect(() => {
     void library.refresh();
   }, [library]);
@@ -113,11 +120,24 @@ export function PagePanel({ library, active, details, close }: Props) {
     requestAnimationFrame(() => renameButton.current?.focus());
   }
 
-  function choose(id: string) {
-    if (visit !== library.activation) return;
-    if (id === active.id && !active.readOnly) close();
-    else void library.open(id);
+  function choose(row: ResultRow) {
+    if (visit !== library.activation || search.busy) return;
+    if (!row.match && row.id === active.id && !active.readOnly) close();
+    else
+      void library.open(row.id, row.match).then((opened) => {
+        if (opened) close();
+        else if (row.match && visit === library.activation) search.setQuery(search.input.value);
+      });
   }
+  function paginate(index: number) {
+    focusAfter.current = search.scope;
+    search.go(index);
+  }
+  useLayoutEffect(() => {
+    if (!focusAfter.current || search.busy) return;
+    if (focusAfter.current === search.scope) list.current?.querySelector("button")?.focus();
+    focusAfter.current = null;
+  }, [search.index, search.scope, search.busy]);
 
   return (
     <dialog
@@ -174,7 +194,7 @@ export function PagePanel({ library, active, details, close }: Props) {
             <p className="mb-1 font-medium">
               {active.title} · {status(active)}
             </p>
-            <p className="text-xs leading-5 text-muted">{localOnly}</p>
+            <p className="text-xs leading-5 text-muted">{storage}</p>
           </div>
         )}
         <SyncDetails library={library} active={active} />
@@ -183,27 +203,73 @@ export function PagePanel({ library, active, details, close }: Props) {
           className={field}
           type="search"
           aria-label="Search pages"
-          placeholder="Search pages"
-          value={query}
-          onChange={(e) => search(e.currentTarget.value)}
+          aria-describedby={titleId + "-coverage"}
+          placeholder={
+            library.remote?.client ? "Search titles, notes and lessons" : "Search page titles"
+          }
+          value={search.input.value}
+          onChange={(event) => search.setQuery(event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === "Escape") {
               event.preventDefault();
               close();
-              return;
             }
-            if (event.key === "Enter" && !event.nativeEvent.isComposing && filtered[0])
-              choose(filtered[0].id);
+            if (event.key === "Enter") {
+              event.preventDefault();
+              if (!search.busy && filtered[0] && event.currentTarget.value === search.input.value)
+                choose(filtered[0]);
+            }
           }}
         />
-        <ul aria-label="Recent pages" className="flex flex-col gap-1">
-          {filtered.slice(0, 50).map((row) => {
+        <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-readout">
+          <p id={titleId + "-coverage"}>
+            {search.coverage}
+            {library.remote &&
+              search.changes > 0 &&
+              " Pending changes appear by title only until synced."}
+          </p>
+          <output aria-live="polite" aria-atomic="true" aria-label="Page results">
+            {search.busy
+              ? "Searching…"
+              : filtered.length
+                ? "Showing " +
+                  (search.offset + 1) +
+                  "–" +
+                  (search.offset + filtered.length) +
+                  (search.more ? " · More pages available" : "")
+                : search.failed || (search.query && library.remote && !library.remote.client)
+                  ? "No matching titles on this device"
+                  : "No matching pages"}
+          </output>
+          {search.failed && (
+            <ActionButton variant="text" onClick={() => search.setQuery(search.input.value)}>
+              Retry search
+            </ActionButton>
+          )}
+          {!search.query && !filtered.some((row) => row.id === active.id) && (
+            <ActionButton variant="text" onClick={() => paginate(search.currentPage())}>
+              Show current page
+            </ActionButton>
+          )}
+        </div>
+        <ul
+          ref={list}
+          aria-label="Recent pages"
+          aria-busy={search.busy}
+          data-search-generation={search.input.serial}
+          data-search-state={search.busy ? "loading" : search.connected ? "online" : "local"}
+          className="flex flex-col gap-1"
+        >
+          {filtered.map((row) => {
             const current = row.id === active.id;
             const session = library.sessions.get(row.id);
             const problem = library.unreadable.get(row.id);
             return (
               <li
                 key={row.id}
+                data-page-id={row.id}
+                data-field={row.match?.field ?? "title"}
                 className={`rounded-xl border ${current ? "border-selection-line bg-selection" : "border-transparent hover:bg-panel"}`}
               >
                 <div className="flex items-center gap-1 pr-1">
@@ -211,7 +277,7 @@ export function PagePanel({ library, active, details, close }: Props) {
                     type="button"
                     aria-current={current ? "page" : undefined}
                     className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent"
-                    onClick={() => choose(row.id)}
+                    onClick={() => choose(row)}
                   >
                     <Icon
                       name="page"
@@ -219,8 +285,22 @@ export function PagePanel({ library, active, details, close }: Props) {
                     />
                     <span className="min-w-0">
                       <span className="block font-medium">{row.title}</span>
+                      {search.query && (
+                        <span className="block text-xs leading-5 text-readout">
+                          {row.match?.field === "worksheet"
+                            ? "Worksheet · Edition " + row.match.edition
+                            : row.match?.field === "note"
+                              ? "Typed note"
+                              : row.pending
+                                ? "Pending title"
+                                : "Title"}
+                          {row.match && row.match.field !== "title" && (
+                            <span className="block whitespace-pre-wrap">{row.match.excerpt}</span>
+                          )}
+                        </span>
+                      )}
                       <span className="block text-xs leading-5 text-muted">
-                        {detail(row, rows)}
+                        {detail(row, search.ids)}
                       </span>
                       <span className="block text-xs text-selection-ink">
                         {library.owner &&
@@ -262,7 +342,7 @@ export function PagePanel({ library, active, details, close }: Props) {
                   </div>
                 )}
                 {current && draft === null && (
-                  <PageActions active={active} library={library} detail={detail(row, rows)} />
+                  <PageActions active={active} library={library} detail={detail(row, search.ids)} />
                 )}
                 {current && draft !== null && (
                   <form
@@ -297,7 +377,24 @@ export function PagePanel({ library, active, details, close }: Props) {
             );
           })}
         </ul>
-        {!filtered.length && <p className="p-3 text-center text-muted">No matching pages</p>}
+        {(search.more || search.index > 0) && (
+          <nav aria-label="Page results" className="flex flex-wrap justify-between gap-2">
+            <ActionButton
+              variant="text"
+              disabled={!search.index || search.busy}
+              onClick={() => paginate(search.index - 1)}
+            >
+              Previous pages
+            </ActionButton>
+            <ActionButton
+              variant="text"
+              disabled={!search.more || search.busy}
+              onClick={() => paginate(search.index + 1)}
+            >
+              Next pages
+            </ActionButton>
+          </nav>
+        )}
         {library.remote ? (
           <AccountTrash sync={library.remote} />
         ) : (
@@ -315,7 +412,7 @@ export function PagePanel({ library, active, details, close }: Props) {
                 <li key={row.id} className="flex items-center justify-between gap-2 px-3 py-2">
                   <div className="min-w-0">
                     <p className="font-medium">{row.title}</p>
-                    <p className="text-xs text-muted">{detail(row, trash)}</p>
+                    <p className="text-xs text-muted">{detail(row, trashIds)}</p>
                     <p className="text-xs text-muted">
                       Expires {new Date(row.deletedAt! + retention).toLocaleString()}
                     </p>
@@ -334,7 +431,7 @@ export function PagePanel({ library, active, details, close }: Props) {
           </details>
         )}
         {!details && (
-          <p className="border-t border-line pt-3 text-xs leading-5 text-muted">{localOnly}</p>
+          <p className="border-t border-line pt-3 text-xs leading-5 text-muted">{storage}</p>
         )}
       </div>
     </dialog>

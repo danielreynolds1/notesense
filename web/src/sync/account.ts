@@ -101,11 +101,11 @@ export class AccountSync extends AccountView {
       })
       .catch(() => this.failed());
   }
-  async open(id: string, valid: () => boolean) {
+  async open(id: string, valid: () => boolean, version?: string) {
     await this.load();
     this.opening.add(id);
     try {
-      return await refreshPage(this, this.client, id, valid);
+      return await refreshPage(this, this.client, id, valid, false, version);
     } finally {
       this.opening.delete(id);
     }
