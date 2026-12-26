@@ -9,6 +9,7 @@ await build({
     "tests/*.test.ts",
     "tests/service.ts",
     "tests/workload.ts",
+    "tests/elastic.ts",
     "tests/measure.ts",
     "tests/permissions.ts",
     "tests/readers.ts",

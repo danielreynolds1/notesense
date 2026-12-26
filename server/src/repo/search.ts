@@ -19,14 +19,19 @@ export type Candidates = (
   cancel?: Int32Array,
 ) => Promise<string[] | null>;
 type Matched = Head & { source: string; display: string; normal: string; field: Hit["field"] };
-const audience = "LEFT JOIN layers l ON l.page=f.page AND l.id=f.layer";
-const eligible = `(f.layer IS NULL OR (${visible}))`;
+// Most fragments are reports. Probe the exact layer only for note hits.
+// A denormalised copy of audience or author could go stale on removal.
+const eligible = `(f.layer IS NULL OR (SELECT ${visible} FROM layers l
+  WHERE l.page=f.page COLLATE "default" AND l.id=f.layer))`;
 const priority = "CASE f.field WHEN 'title' THEN 0 WHEN 'note' THEN 1 ELSE 2 END,f.source,f.part";
 const at = "greatest(p.edited_at,m.edited_at)";
 const columns = "f.field,f.source,f.display,f.normal";
+// Keep the indexed matches as the driving side. With thousands of newer
+// denied matches a flattened join can otherwise hash every page per keystroke.
 const candidateSql = (predicate: string) => `SELECT * FROM (
  SELECT DISTINCT ON (p.id) ${headFields},${columns}
- FROM fragments f JOIN pages p ON p.id=f.page ${personalJoin} ${audience}
+ FROM fragments f JOIN LATERAL
+   (SELECT * FROM pages WHERE id=f.page OFFSET 0) p ON true ${personalJoin}
  WHERE ${predicate} AND ${eligible} AND ${allowed}
    AND (${at}<$3 OR (${at}=$3 AND p.id>$4))
  ORDER BY p.id,${priority}
@@ -37,7 +42,7 @@ const secondarySql = candidateSql("f.page=ANY($6::text[]) AND strpos(f.normal,$5
 // join finds the best eligible fragment per page without a client round trip per row.
 export const scanSql = `SELECT h.*,best.* FROM (${recentSql}) AS h
  LEFT JOIN LATERAL (
-   SELECT ${columns} FROM fragments f ${audience}
+   SELECT ${columns} FROM fragments f
    WHERE f.page=h.id AND ${eligible} AND strpos(f.normal,$6)>0
    ORDER BY ${priority} LIMIT 1
  ) AS best ON true ORDER BY h."editedAt" DESC,h.id`;
