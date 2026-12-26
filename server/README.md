@@ -46,7 +46,7 @@ Sign-in starts with a same-origin POST to `/api/v1/sign-in`. Navigate to the ret
 
 Read `GET /api/v1/session` for the active account. Every private call requires X-Owner and X-Context matching that session. Send the same origin and X-CSRF on POST, PUT, PATCH and DELETE. End the session with `POST /api/v1/sign-out`. A stale tab must stop sending and discard responses when its account or session changes. See the [session](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) guidance.
 
-For a local rehearsal run `pnpm run build && node --test dist/tests/auth.test.js` in `server/`. The tests start a disposable loopback issuer, sign in two owners, restart the service, revoke and expire sessions, and check malformed callbacks. Only test code allows HTTP discovery. To exercise writing without a provider run `pnpm run build && pnpm run test:release` in `web/`.
+For a local rehearsal run `pnpm run build && node --test dist/tests/auth.test.js` in `server/`. The tests start a disposable loopback issuer, sign in two owners, restart the service, revoke and expire sessions, and check malformed callbacks. Only test code allows HTTP discovery. To exercise standalone writing run `pnpm run build && node tests/benchmark/release.mjs` in `web/`. The full `pnpm run test:release` command also runs the connected scenarios with the loopback issuer and the timed search gate.
 
 ## Upload and read a worksheet
 
@@ -80,6 +80,14 @@ The service starts the 720-hour recovery period on accepting removal. It refuses
 From `server/` run `pnpm run bench:index`. Allow at least 4 GiB of free local disk. The benchmark creates fresh disposable databases, verifies the expected page IDs against a direct scan and removes the files on exit. On macOS install Python 3 for the per-process disk I/O sample. Linux uses the process I/O counters. Unsupported platforms report null for disk reads.
 
 The fixed seed mixes common words and generated syllables across four editable note boxes per page. It includes illustrated and dense pages, table cells, repeated titles and older editions. The full-size check first finds four pages, then publishes a replacement Markdown worksheet and verifies three pages for both “Dolphin” and “olph”. It records the covering tables with the SQLite authorizer, query plan, response and disk bytes, index and whole-word baseline sizes, update and rebuild durations, and nearest-rank times across 200 warm trials per case. Physical read counts may be zero when data is resident. The benchmark measures the database and result construction. Use the editor release test to assess network and paint.
+
+## Scale and sharing
+
+This release serves private libraries. An authenticated owner has one SQLite library, including the text index and the page versions it describes. The control database maps identities to owners. The worker pool serialises writes per owner, and read connections can search during a write. The release measurement covers a single 50,000-page library on local SSD. It establishes no capacity for concurrent classes, multiple servers or shared editing.
+
+If people share entire classes or teams, a possible next step is a library per shared workspace with explicit memberships. Keep one authoritative page and one index entry per matching page. A search across a few workspaces can merge their ordered batches by edit time and stable library and page IDs. Track the cursor in each source and check membership on every operation, including file access, continuation and sync. Revocation also needs an explicit policy for previously downloaded copies.
+
+For many individually shared pages across unrelated owners, opening every owner's database per keystroke would multiply work and exhaust the bounded handle pool. Evaluate a shared permissions-aware index or a multi-user database with page grants. Apply permissions before ranking or returning any title, excerpt or count. Measure both read-heavy classes and simultaneous edits to one busy class, including write queue time, index freshness and removal of access. Simultaneous editing of the same page also needs a collaboration policy beyond the current conflict copy.
 
 ## Back up, recover and roll back
 
