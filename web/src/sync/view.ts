@@ -1,7 +1,7 @@
 import type { Library, Row } from "../library/library";
 import type { Entry } from "../storage/catalogue";
 import { request, transact } from "../storage/database";
-import { pending, type Pending } from "./queue";
+import { pending, readBase, type Pending } from "./queue";
 import type { Known } from "./pull";
 import type { Head } from "./protocol";
 
@@ -17,6 +17,7 @@ export type Conflict = {
 
 export class AccountView {
   readonly heads = new Map<string, Known>();
+  readonly confirmed = new Map<string, { version: string; writeId: string; epoch: string }>();
   readonly queues = new Map<string, Pending>();
   readonly changing = new Set<string>();
   readonly conflicts = new Map<string, Conflict>();
@@ -58,16 +59,24 @@ export class AccountView {
     this.invalidate();
   }
   async read(id: string) {
-    const { head, queue, conflict } = await transact(
+    const { head, queue, conflict, base } = await transact(
       this.db,
-      ["heads", "pending", "conflicts"],
+      ["heads", "pending", "conflicts", "pins"],
       "readonly",
       async (table) => ({
+        base: await readBase(table, id),
         head: await request<Known | undefined>(table("heads").get(id)),
         queue: await pending(table, id),
         conflict: await request<Conflict | undefined>(table("conflicts").get(id)),
       }),
     );
+    if (base)
+      this.confirmed.set(id, {
+        version: base.head.version,
+        writeId: base.writeId,
+        epoch: base.epoch,
+      });
+    else this.confirmed.delete(id);
     if (head) this.heads.set(id, head);
     else this.heads.delete(id);
     if (queue) this.queues.set(id, queue);

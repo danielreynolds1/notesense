@@ -46,6 +46,7 @@ export class AccountSync extends AccountView {
     }));
   }
   connect(client: Client | null) {
+    if (this.stopped) return;
     if (this.client !== client) {
       this.round.abort();
       this.round = new AbortController();
@@ -82,6 +83,14 @@ export class AccountSync extends AccountView {
     await this.library.refresh();
     if (id && this.queues.has(id)) this.wake();
     else await this.updateActive();
+  }
+  observe(id: string) {
+    if (this.stopped) return;
+    void this.read(id)
+      .then(() => {
+        if (this.active(id)?.version !== this.confirmed.get(id)?.version) this.wake();
+      })
+      .catch(() => this.failed());
   }
   async open(id: string, valid: () => boolean) {
     await this.load();

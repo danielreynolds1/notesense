@@ -16,7 +16,10 @@ export function PageHeader({ library, active }: Props) {
   const sync = syncStatus(library, active, workspace?.offline);
   const other =
     library.remote && [...library.remote.failures.keys()].some((id) => id !== active.id);
-  const summary = sync + (other ? " · Other sync failed" : "");
+  const waiting =
+    library.remote && [...library.remote.queues.keys()].some((id) => id !== active.id);
+  const summary =
+    sync + (other ? " · Other sync failed" : waiting ? " · Other changes pending" : "");
   return (
     <>
       <h1 className="min-w-0 border-l border-line pl-3 text-base font-medium stacked:pl-1 stacked:text-sm">
@@ -71,7 +74,7 @@ export function PageHeader({ library, active }: Props) {
           aria-atomic="true"
           className={
             sync
-              ? "inline-flex max-w-40 flex-col items-end text-right leading-tight stacked:max-w-32"
+              ? "inline-flex max-w-40 flex-col items-end text-right leading-tight whitespace-normal stacked:max-w-32"
               : "inline-flex items-center gap-1.5"
           }
         >

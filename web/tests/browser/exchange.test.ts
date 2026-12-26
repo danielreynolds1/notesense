@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test, vi } from "vitest";
+import { retryDelay } from "../../src/sync/account";
 import { Client } from "../../src/sync/client";
 import { lead, LostLease } from "../../src/sync/leader";
 import { pull } from "../../src/sync/pull";
@@ -200,4 +201,10 @@ test("an interrupted catalogue resumes at its slice, replays concurrent removals
     absent: true,
   });
   expect(fetch.mock.calls.every(([url]) => /\/pages\?|\/changes\?/.test(String(url)))).toBe(true);
+});
+
+test("a transient failure retries with a bounded exponential delay", () => {
+  expect([0, 1, 2, 3, 4, 5, 6, 100].map(retryDelay)).toEqual([
+    1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000,
+  ]);
 });

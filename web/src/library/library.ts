@@ -387,6 +387,7 @@ export class Library {
       }
     }
     this.rememberActive(session);
+    if (session.base) this.remote?.observe(session.id);
     this.changed();
   }
 
@@ -396,7 +397,18 @@ export class Library {
       this.importVisit++;
       this.finishText?.();
     }
+    const state = this.active?.state;
     this.active?.dispatch(action);
+    const current = this.active;
+    if (
+      this.remote &&
+      current &&
+      (state?.text || state?.activeEdit) &&
+      !current.state.activeEdit &&
+      !current.state.text &&
+      !current.dirty
+    )
+      this.remote.wake();
   }
 
   rename(visit: number, title: string) {

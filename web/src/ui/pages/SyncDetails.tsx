@@ -16,7 +16,14 @@ export function syncStatus(library: Library, session: Session, offline = false) 
   if (sync.waiting(id)) return "Pending sync";
   if (sync.error) return "Check sync";
   if (!session.base) return "Account";
-  if (!sync.active(id) || sync.loading) return "Checking sync";
+  const base = sync.confirmed.get(id);
+  if (
+    !base ||
+    base.epoch !== sync.client.account.epoch ||
+    base.writeId !== session.base.entry.writeId ||
+    base.version !== sync.active(id)?.version
+  )
+    return "Checking sync";
   return "Synced";
 }
 

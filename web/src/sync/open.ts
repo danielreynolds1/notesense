@@ -106,6 +106,11 @@ export async function refreshPage(
     );
     if (!ready()) return false;
     view.heads.set(id, head);
+    view.confirmed.set(id, {
+      version: head.version,
+      writeId: saved.entry.writeId,
+      epoch: client.account.epoch,
+    });
     recovered();
     library.received(saved);
     view.invalidate();

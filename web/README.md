@@ -39,6 +39,24 @@ Open the title and choose **Sign in** on a [connected installation](../server/RE
 4. If the session expires, the unlocked device can still edit its downloaded pages. Choose **Sign in again** as the same owner to resume transfers. A different login has its own library. **Sign out** locks the previous account in every tab and preserves unsent work. Offline sign-out finishes server revocation on reconnect.
 5. On shared computers use separate browser profiles. Anyone with profile or device access may be able to read local storage outside the editor. To reduce what stays on the device, finish your saves, close other account tabs, switch to **This browser** and open **Offline storage**. Choose **Remove downloads**. This keeps the title listing and skips pages in use, pending changes and unresolved conflicts. **Sign out** before leaving. Clearing site data can destroy unsent work and browser-only originals.
 
+### Read the two save indicators
+
+The first line describes the open page on this device. **Temporary page**, **Finish text to save**, **Saving**, **Saved locally**, **Save failed** and **Read-only** have the same meaning in both libraries. Open the indicator to see outstanding local saves on other pages. Keep the tab open for an unfinished or failed save.
+
+For **Account**, the second line describes the service separately.
+
+| Status                                   | What to do                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Pending sync or Syncing                  | Continue editing. The newest change or its files still need acknowledgement.                                                         |
+| Offline                                  | Keep this browser's site data. Reconnect to resume uploads and fetch changes.                                                        |
+| Checking sync                            | Wait while the device reconciles the saved page with the service.                                                                    |
+| Synced                                   | The service acknowledged this saved version and its required files.                                                                  |
+| Sign in to sync                          | Choose **Sign in again** as the same owner.                                                                                          |
+| Sync failed, Update failed or Check sync | Open the save indicator for the affected page and choose **Retry sync**. A failed download leaves the previous complete copy intact. |
+| Review conflict                          | Open the page list and review both versions before deciding what to keep.                                                            |
+
+Check background problems under **Account sync** even if the active page is synced. The service retries temporary failures with increasing delays up to 30 seconds. Devices check for changes on return to the editor, on reconnect and every 15 seconds while visible. Open a listed page while online to make it available offline.
+
 ## Review a local analysis and its corrections
 
 Use **Import document** to start a new page and **Import background revision** to correct the report on the current page. All revisions use the same notes. After each import, wait for **Saved locally**. The original file and your annotations stay in this browser.

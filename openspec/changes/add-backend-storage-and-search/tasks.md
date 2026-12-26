@@ -76,12 +76,12 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 10. Send changes and install remote versions safely
 
-- [ ] 10.1 Elect one fenced sender per account across tabs. Schedule committed work per page and resume on startup, sign-in, reconnect, foreground and Retry. Test takeover after closing a tab, expiry during upload and bounded retry after transient failures without delaying local saves.
-- [ ] 10.2 Send missing parts and incremental requests, replay uncertain submissions before restaging and acknowledge only the exact operation. Simulate a dropped response, restart after save 10, an intervening write by another device and duplicate late replies. Verify no lost successor or double publication.
+- [x] 10.1 Elect one fenced sender per account across tabs. Schedule committed work per page and resume on startup, sign-in, reconnect, foreground and Retry. Test takeover after closing a tab, expiry during upload and bounded retry after transient failures without delaying local saves.
+- [x] 10.2 Send missing parts and incremental requests, replay uncertain submissions before restaging and acknowledge only the exact operation. Simulate a dropped response, restart after save 10, an intervening write by another device and duplicate late replies. Verify no lost successor or double publication.
 - [x] 10.3 Pull changes on those events, before stale opens and every 15 seconds while visible. Commit progress with durable metadata or pending downloads. Test gaps, expired cursors, interruption and writes during initial listing. Confirm no removal inferred from partial data and no full-library asset downloads.
 - [x] 10.4 Distinguish catalogue-only entries from complete offline pages. Stage pinned reads, reuse unchanged objects and verify all retained editions before installation. Test truncated images, an unsupported version, a mid-read update and an offline open of an uncached page without an empty substitute.
 - [x] 10.5 Recheck owner, visit, writer, lifecycle and local save before installing. Test active composition, drawing, saving, A to B to A visits and a stale tab. Verify a clean replacement preserves valid local preferences and clears only [the replaced page's history](specs/page-history/spec.md), while acknowledgements preserve Redo.
-- [ ] 10.6 Present independent local and account outcomes, including background failures and actionable offline, sign-in, retry and pending states. Document status meanings and test announcements, focus, touch and keyboard at 320 CSS pixels against [editor presentation](specs/editor-presentation/spec.md).
+- [x] 10.6 Present independent local and account outcomes, including background failures and actionable offline, sign-in, retry and pending states. Document status meanings and test announcements, focus, touch and keyboard at 320 CSS pixels against [editor presentation](specs/editor-presentation/spec.md).
 
 ## 11. Resolve competing edits and removals
 
