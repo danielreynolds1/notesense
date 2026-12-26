@@ -46,6 +46,9 @@ export type Block = {
 export function block(kind: Block["kind"], children: Block[] = [], style: Style = {}): Block {
   return { kind, children, style };
 }
+export function isInline(node: Block) {
+  return ["text", "break", "inline", "image"].includes(node.kind);
+}
 export function literal(text: string, style: Style = {}): Block {
   return { ...block("text", [], style), text };
 }

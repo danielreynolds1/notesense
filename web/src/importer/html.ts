@@ -1,5 +1,14 @@
 import type { DefaultTreeAdapterTypes as HTML } from "parse5";
-import { block, Content, heading, literal, words, type Block, type Style } from "./content";
+import {
+  block,
+  Content,
+  heading,
+  isInline,
+  literal,
+  words,
+  type Block,
+  type Style,
+} from "./content";
 import { sourceStyle } from "./style";
 
 const removed = new Set(
@@ -166,7 +175,7 @@ export function htmlContent(root: HTML.Document) {
             ? "quote"
             : ["p", "pre", "caption"].includes(tag)
               ? "paragraph"
-              : targets.has(tag) || tag === "address"
+              : targets.has(tag) || tag === "address" || !parts.every(isInline)
                 ? "flow"
                 : "inline";
       node = block(kind, parts, style);

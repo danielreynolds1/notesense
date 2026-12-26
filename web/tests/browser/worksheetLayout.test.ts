@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { prepareDocument } from "../../src/importer/client";
 import type { Drawing } from "../../src/model/background";
+import { decodeBackground } from "../../src/storage/background";
 import lesson from "../fixtures/lesson.md?raw";
 import worksheet from "../fixtures/worksheet.html?raw";
 import alternateFont from "@fontsource/noto-sans-mono/files/noto-sans-mono-latin-400-normal.woff?inline";
@@ -36,6 +37,28 @@ test("a real worker freezes text positions, local outlines, emphasis and list nu
     ).size,
   ).toBe(3);
 });
+test("removing a surrounding link keeps its paragraphs, table, diagram and targets", async () => {
+  const body = worksheet.slice(worksheet.indexOf("<h1>"));
+  const { revision } = await read(
+    '<p>Start</p><a href="https://example.invalid/"><span>' + body + "</span></a>",
+  );
+  expect(revision.warnings.join()).toMatch(/link/);
+  expect(runs(revision.layout.drawings).some((run) => run.text === "highest")).toBe(true);
+  expect(revision.layout.regions.map((r) => r.key)).toContain("Q2");
+  expect(revision.layout.drawings.some((d) => d.kind === "image" && d.asset)).toBe(true);
+  expect(decodeBackground({ kind: "document", revisions: [revision] }, 2)).toBeDefined();
+});
+
+test("empty decorated blocks drop unusable regions and still yield a savable preview", async () => {
+  const { revision } = await read(
+    '<div data-id="gap" style="background:blue"></div><blockquote></blockquote><p>Answer</p>',
+  );
+  expect(revision.warnings.join()).toMatch(/usable area.*gap/);
+  expect(revision.layout.regions).toEqual([]);
+  expect(revision.layout.drawings.map((d) => d.kind)).toEqual(["run"]);
+  expect(decodeBackground({ kind: "document", revisions: [revision] }, 2)).toBeDefined();
+});
+
 test("Markdown blocks, replacement notices, long words and hard breaks", async () => {
   const { revision } = await read(lesson, "markdown");
   expect(revision.layout.regions.map((r) => r.key)).toEqual(["Q2"]);

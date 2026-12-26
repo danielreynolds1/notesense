@@ -152,7 +152,7 @@ function validateLayout(value: unknown, images: Set<string>): asserts value is L
   valid(used.size === images.size);
 }
 
-function validateRevision(value: unknown): asserts value is DocumentRevision {
+export function validateRevision(value: unknown): asserts value is DocumentRevision {
   const r = fields(value, ["id", "source", "warnings", "layout", "assets"]);
   identifier(r.id);
   const source = fields(r.source, ["name", "format", "bytes"]);

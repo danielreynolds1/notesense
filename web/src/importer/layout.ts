@@ -1,11 +1,12 @@
 import type { Drawing, Layout, Region } from "../model/background";
 import type { Bounds } from "../model/geometry";
-import { literal, type Block, type Content, type Style } from "./content";
+import { isInline, literal, type Block, type Content, type Style } from "./content";
 import { Lines, typography, type Output } from "./lines";
 import { dimension, requiredWidth, tableWidth } from "./table";
 import { Typesetter } from "./typography";
 
 function decorate(bounds: Bounds, style: Style, paint: Drawing[]) {
+  if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return;
   if (style.fill) paint.push({ kind: "rect", bounds, colour: style.fill });
   const t = style.border;
   if (!t) return;
@@ -88,7 +89,7 @@ export function layout(content: Content): Layout {
     let y = top;
     let lines = new Lines(output, left, y, width, parent);
     for (const node of nodes) {
-      if (["text", "break", "inline", "image"].includes(node.kind)) {
+      if (isInline(node)) {
         lines.add(node);
         continue;
       }
@@ -126,7 +127,7 @@ export function layout(content: Content): Layout {
         );
         const bounds = { left, top: start, right: left + span, bottom: y };
         close(bounds, style);
-        if (node.kind === "quote")
+        if (node.kind === "quote" && y > start)
           output.draw({ kind: "rect", bounds: { ...bounds, right: left + 3 }, colour: "#9a9db4" });
         if (paragraph) y += node.kind === "heading" ? 14 : 8;
         if (node.kind === "item") y += 3;

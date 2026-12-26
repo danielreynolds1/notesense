@@ -109,7 +109,7 @@ export class Typesetter {
       top: baseline - ascent,
       bottom: baseline + descent,
     };
-    if (style.fill) draw({ kind: "rect", colour: style.fill, bounds });
+    if (style.fill && width > 0) draw({ kind: "rect", colour: style.fill, bounds });
     draw({
       kind: "run",
       text,
@@ -120,7 +120,7 @@ export class Typesetter {
     });
     const rule = (top: number) =>
       draw({ kind: "rect", colour, bounds: { ...bounds, top, bottom: top + size / 16 } });
-    if (style.underline) rule(baseline + size * 0.12);
-    if (style.strike) rule(baseline - size * 0.3);
+    if (style.underline && width > 0) rule(baseline + size * 0.12);
+    if (style.strike && width > 0) rule(baseline - size * 0.3);
   }
 }
