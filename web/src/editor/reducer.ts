@@ -63,6 +63,7 @@ type ActiveEdit =
 export type EditorState = Readonly<{
   page: Page;
   revisionId: string | null;
+  revisionVisit: number;
   selectedLayerId: string;
   view: Viewport;
   fitPending: boolean;
@@ -114,6 +115,7 @@ export function initialiseEditor(page: Page): EditorState {
   return {
     page,
     revisionId: selectedRevision(page.background)?.id ?? null,
+    revisionVisit: 0,
     selectedLayerId: top.id,
     view: createViewport(),
     fitPending: false,
@@ -182,7 +184,15 @@ function transition(state: EditorState, action: EditorAction): EditorState {
           return state;
         revisionId = action.id;
       }
-      return { ...state, page, revisionId, activeEdit: null, selection: null, fitPending: false };
+      return {
+        ...state,
+        page,
+        revisionId,
+        revisionVisit: state.revisionVisit + 1,
+        activeEdit: null,
+        selection: null,
+        fitPending: false,
+      };
     }
     case "selection/start":
     case "selection/attach":

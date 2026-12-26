@@ -15,6 +15,7 @@ import { DeleteLayerDialog } from "./layers/DeleteLayerDialog";
 import { LayersPanel } from "./layers/LayersPanel";
 import { NavigationBar } from "./NavigationBar";
 import { newId } from "./newId";
+import { DocumentBar } from "./pages/DocumentBar";
 import { ReaderLayers } from "./pages/Reader";
 import { SelectionControls } from "./SelectionControls";
 import { TextToolbar } from "./text/TextToolbar";
@@ -73,7 +74,7 @@ export function EditorSurface({
   return (
     <main
       ref={history.root}
-      className="grid h-dvh grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)_auto] bg-white text-sm text-ink antialiased [grid-template-areas:'header_header'_'tools_tools'_'canvas_layers'_'nav_nav'] stacked:grid-cols-1 stacked:grid-rows-[auto_auto_minmax(0,1fr)_auto_min(224px,36dvh)] stacked:[grid-template-areas:'header'_'tools'_'canvas'_'nav'_'layers']"
+      className="grid h-dvh grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] bg-white text-sm text-ink antialiased [grid-template-areas:'header_header'_'tools_tools'_'document_document'_'canvas_layers'_'nav_nav'] stacked:grid-cols-1 stacked:grid-rows-[auto_auto_auto_minmax(0,1fr)_auto_min(224px,36dvh)] stacked:[grid-template-areas:'header'_'tools'_'document'_'canvas'_'nav'_'layers']"
       aria-label="NoteSense editor"
     >
       <header className="flex min-h-16 items-center gap-5 border-b border-line px-6 whitespace-nowrap [grid-area:header] stacked:min-h-14 stacked:gap-3 stacked:px-3 compact-header:gap-2 compact-header:px-2">
@@ -113,7 +114,13 @@ export function EditorSurface({
           ) : null}
         </ToolBar>
       )}
+      {page.background.kind === "document" && revisionId && (
+        <DocumentBar background={page.background} revisionId={revisionId} dispatch={dispatch} />
+      )}
+      {/* Unmount captured pointers and pending frames even for a round trip
+          back to the same revision in a single render. */}
       <PageViewport
+        key={state.revisionVisit}
         revision={selectedRevision(page.background, revisionId)}
         view={view}
         editing={editing.surface}

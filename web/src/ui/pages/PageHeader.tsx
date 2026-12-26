@@ -72,6 +72,7 @@ export function PageHeader({ library, active }: Props) {
       </button>
       {panel && (
         <PagePanel
+          key={active.state.revisionVisit}
           library={library}
           active={active}
           details={panel === "details"}
