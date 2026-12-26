@@ -116,6 +116,9 @@ export class Session {
       before.view.centre !== next.view.centre
     )
       this.scheduleView();
+    // Revision choices are discrete. Flush them before a quick restart can
+    // leave an earlier choice in storage. Camera drags still coalesce.
+    if (action.type === "view/revision" && !this.readOnly) this.flushView();
     if (before.page !== next.page) {
       if (this.readOnly) this.failure = new StalePage().message;
       this.commit();
@@ -217,11 +220,12 @@ export class Session {
 
   private acknowledge(snapshot: Snapshot, edit: number) {
     const first = !this.base;
+    const published = this.base?.page.background !== snapshot.page.background;
     this.base = snapshot;
     this.savedEdit = edit;
     this.uncertain = null;
     this.host.saved(this, first);
-    if (first) this.flushView();
+    if (published) this.flushView();
   }
 
   replace(snapshot: Snapshot) {

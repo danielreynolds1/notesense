@@ -105,3 +105,23 @@ test("retry recognises a committed append after a lost acknowledgement while ano
   );
   expect(store.save).toHaveBeenCalledTimes(2);
 });
+
+test("a revision choice flushes immediately and a pending preference coalesces to the last selection", async () => {
+  const { send, store, places, library } = await setup();
+  await settle();
+  store.remember.mockClear();
+  const slow = deferred<void>();
+  store.remember.mockReturnValueOnce(slow.promise);
+  send({ type: "view/revision", id: "one" });
+  expect(store.remember).toHaveBeenCalledOnce();
+  expect(store.remember.mock.calls[0]![3]).toMatchObject({ revisionId: "one" });
+  send({ type: "view/revision", id: "three" });
+  send({ type: "view/revision", id: "two" });
+  expect(store.remember).toHaveBeenCalledOnce();
+  slow.resolve();
+  await settle();
+  expect(store.remember).toHaveBeenCalledTimes(2);
+  expect(places.get("a")).toMatchObject({ revisionId: "two" });
+  expect(library.active?.state.revisionId).toBe("two");
+  expect(store.save).not.toHaveBeenCalled();
+});
