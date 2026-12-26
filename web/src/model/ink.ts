@@ -1,3 +1,4 @@
+import type { Attachment } from "./background";
 import {
   pointSegmentDistanceSquared,
   segmentDistanceSquared,
@@ -17,6 +18,7 @@ export type StrokePoints = readonly [Point, ...Point[]];
 export type Stroke = Readonly<{
   kind: "stroke";
   id: string;
+  binding?: Attachment;
   brush: Brush;
   points: StrokePoints;
   bounds: Bounds;

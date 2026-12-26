@@ -48,6 +48,8 @@ export function useTextSession(
     (action: EditorAction) => {
       if (
         action.type.startsWith("layer/") ||
+        action.type === "view/revision" ||
+        action.type === "background/append" ||
         action.type === "tool/select" ||
         action.type === "text/start"
       )

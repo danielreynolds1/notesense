@@ -20,9 +20,72 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 
 ### Recover a page
 
-- On a saved editable page, open its title and check the previous save time. Choose **Restore previous version** and confirm **Restore version**. The displaced version becomes the one previous save. A later successful edit replaces that recovery slot.
-- If a page is damaged or from an unsupported version, its row explains the problem. **Recover as a copy** opens a separate page when the previous version is readable. Damage to shared data can affect both versions.
+- On a saved editable page, open its title and check the previous save time. Choose **Restore previous version** and confirm **Restore version**. This restores the title and note layers and clears the page’s Undo history. Every published background revision remains available, even if you just imported it. The displaced save becomes the previous version. A later successful edit replaces that recovery slot.
+- **Read-only recovery** means the notes passed their own checks but a background resource failed. An unavailable diagram leaves a gap of exactly the saved size. If a layout is unavailable, the editor shows the notes at their stored coordinates on white. Alignment with the worksheet is uncertain. You can pan, zoom, use Fit and open other pages. No edits or autosaves can replace the original.
+- Open the title to see the problem in the page list. **Recover as a copy** opens the readable previous save under a new ID with just its own editions. Shared damage can affect both saves. Unsupported layouts, invalid references and damaged notes stay protected even on hidden layers. If neither save is readable, keep the site data and open another page. A newer release may be needed.
 - To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
+
+## Annotate a worksheet and revisit it
+
+1. Save the [HTML worksheet](tests/fixtures/worksheet.html) and [Markdown lesson](tests/fixtures/lesson.md) locally. Open the page title and choose **Import document**. Choose the HTML file, review the file name, proposed title and any warnings. Try **Actual size** and scroll across the diagram. **Cancel** leaves the library alone. **Create page** opens Growth in Pan and immediately saves the worksheet with an empty note layer.
+2. Use **Find document** to see the top and both edges of the worksheet. With **Pen**, draw a small tick inside the empty cell on the right. Choose **Select** and draw a rectangle around the whole tick. Choose **Attach to anchor**. Tap the Q2 highlight, or choose Q2 in **Anchor target** and press **Attach**. The tick stays in place. Each new note starts unattached.
+3. Choose **Hide Layer 1**. The empty cell is still there. Open the page title, choose **Import background revision** and select the Markdown file. Check the destination page and revision number. Review the changes and choose **Add revision**. The page title and hidden layer stay the same. **Import document** would create an independent page, even with an identical file.
+4. **Show Layer 1** and use **Find document**. The tick now follows the Markdown paragraph marked Q2. Switch between the numbered files in **Background revision**. The camera stays put. **Fit** finds visible notes, including those in the margins. **Reset** centres the page origin at 100%. Pan into the white space on either side to add a margin note.
+5. To try a missing match, save another copy of the lesson without the line `{#Q2}` and add it as a third revision. Open the **unanchored** warning and choose **Locate**. The marker shows which key is absent. Hidden layers do not contribute to the count. Return to a matching revision to clear the warning, or select the tick and use **Reassign anchor** or **Detach from anchor**. Changes to notes apply across editions.
+
+## Local document formats
+
+Use one UTF-8 file. The [HTML worksheet](tests/fixtures/worksheet.html) and [Markdown lesson](tests/fixtures/lesson.md) share a Q2 marker, a three-bar diagram and the phrase “highest value”. You can save either fixture locally and inspect the complete preview. OneNote-style HTML is a reference for the supported subset. No Microsoft account, API call or automated import service is involved.
+
+- HTML (`.html`, `.htm`) keeps normal flow, paragraphs, headings, breaks, lists, emphasis, rectangular tables, nested cells and images. Use positive px or percent widths, cell height, padding, solid borders and colours, left/centre/right alignment and px or pt text sizes. Independent positioning falls back to normal flow with a warning. Split merged cells before import.
+- Markdown (`.md`, `.markdown`) supports headings, paragraphs, lists, emphasis, quotations, pipe tables, code and embedded images. HTML and code appear literally. Links keep only their labels. Global CSS, scripts, forms and external resources cannot operate the editor.
+- Use a Base64 data URL with a matching PNG or JPEG media type. Missing, malformed, animated, unsupported or linked images produce warnings and a fixed gap with alternate text. Include dimensions when the gap matters. The default gap is 160 by 96 units.
+- Mark a supported HTML block, list item, image, table, row or cell with a unique `data-id`. In Markdown put `{#Q2}` on its own line immediately above a heading, paragraph, list, quote, image or table. No blank line may intervene. Escape the opening brace to keep the text. Keys match exactly, including case. Blank, duplicate, orphaned and oversized keys are reported and unavailable.
+
+Example answer cell in HTML
+
+```html
+<table>
+  <tr>
+    <td data-id="Q2" style="height: 120px"></td>
+  </tr>
+</table>
+```
+
+Matching Markdown paragraph
+
+```markdown
+{#Q2}
+Circle the **highest value**.
+```
+
+The importer checks these limits before offering a preview. If a document is too large, split it into shorter lessons or simplify its tables. If a single image or anchor fails a check, look for a placeholder or an unavailable target in the preview. After 100 notices the preview reports that further notices were omitted.
+
+| Part              | Limit                                                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File and parsing  | 16 MiB of UTF-8, 50,000 nodes, 64 levels of nesting, 30 seconds for preparation                                                                          |
+| Table and anchor  | 256 columns per table, 256 characters per anchor key                                                                                                     |
+| Layout            | 800 units of content width by default, up to 16,384 with explicit sizing, plus 32 units of padding on each side. Maximum total height of 5,000,000 units |
+| Type and linework | Text sizes from 4 to 144 px, 200,000 laid-out glyphs, 500,000 outline commands and 400,000 drawing records                                               |
+| Images            | 16,384 pixels per side, 16 million pixels per diagram and 32 million pixels across all diagrams                                                          |
+
+The importer bundles Latin faces of [Noto Sans](public/licences/noto-sans.txt) and [Noto Sans Mono](public/licences/noto-sans-mono.txt). It reports substituted fonts and missing characters.
+
+## How worksheet positions work
+
+The preview and the page paint the same saved layout. Line breaks, table bounds, diagrams and answer spaces stay where you approved them even on a phone or a system with different fonts. Zoom enlarges the stored outlines of the letters. The worksheet starts at Y = 0, centred horizontally between white margins that continue in every direction. Try circling “highest value” below the diagram in each example. Resize the window and reopen the page. The circle should still enclose those words.
+
+This guarantee applies within each edition. After an author changes the text, a question with the same key can move an answer to the new question area. It cannot guarantee that the same word is under a circle if that word moved within the question.
+
+Draw or type first, then use **Select** and **Attach to anchor**. Attaching, changing the anchor or detaching keeps the selection in place. Each action takes one Undo step. Editing, moving, erasing and deleting affect the same notes in every edition. Undo and Redo work from any edition and respect hidden and locked layers. Browsing and appending editions leave note history alone.
+
+Each stroke in a handwritten word follows its own position. If the cell doubles in width, strokes whose centres were 10 units apart horizontally end up 20 apart. The ink stays the same thickness. Detach a selection to keep its current page position or reassign it to a smaller region.
+
+A page has one set of notes. Each background edition keeps a layout in page units. Revision order always follows import order, including when you append an edition while reading an older one. It is independent of the order in which you visit them and of local saves.
+
+Each attached item stores its geometry, an exact source key and the edition used for its last placement edit. The editor uses the centre of the complete stroke or box to find its horizontal and vertical fractions in that region. It translates the item to those fractions in the displayed edition without changing its dimensions. A stroke centred at (150, 200) in a 200 by 200 cell starting at (100, 100) appears at (400, 500) when that cell starts at (300, 300) and doubles in size. A margin label at (350, 50) moves to (800, 200). Unattached notes keep their page coordinates.
+
+If Q2 puts an answer at Y = 200 in edition 1 and Y = 500 in edition 2, jumping directly to edition 3 without Q2 shows it at Y = 500 with a warning. Before the first matching edition the saved coordinates apply. Moving the answer 40 units in the 400-unit-wide fallback cell moves it 20 units in the earlier 200-unit-wide cell. Browsing alone never rewrites the saved points.
 
 ## Development
 
@@ -72,7 +135,7 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 
 The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. To zoom into a detail, point at it and turn the wheel. The detail stays under the cursor as the centre changes. The plus and minus buttons keep the centre fixed.
 
-The Layers panel lists the frontmost layer first. The white background is permanent and read-only.
+The Layers panel lists the frontmost layer first. The permanent read-only background includes the selected worksheet on imported pages and extends as white space in every direction.
 
 ## Drawing and highlighting
 
@@ -166,7 +229,9 @@ Run `pnpm run bench:selection` for the [mixed page benchmark](tests/benchmark/ru
 
 Run `pnpm run bench:storage` for the [IndexedDB comparison](tests/benchmark/storage.ts). It gives Chromium an isolated test origin and saves the same 3,025 strokes using two alternating full snapshots or incremental item records. After a warmup it repeats drawing, hiding or showing Review, erasing and reopening 20 times. The output counts payloads written and reports median and p95 milliseconds for synchronous submission, transaction completion or validated read, and delivery of a queued message. That last measure estimates event-loop availability during each operation. Every cycle checks the reopened document and the run checks retention of exactly two revisions.
 
-After `pnpm run build`, use `pnpm run test:release` to check the static app through a complete Chromium restart in a disposable profile. The [release test](tests/benchmark/release.mjs) covers mixed ink and text, two tabs, camera restoration and an injected quota failure. Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests/benchmark/runEditorStorage.mjs). It verifies item IDs and point counts after a burst of 120 taps, switching and reloading. Both commands serve the built files through Playwright request interception, leaving your normal profile untouched.
+After `pnpm run build`, use `pnpm run test:release` to check the static app through a complete Chromium restart in disposable profiles. The [release test](tests/benchmark/release.mjs) covers mixed ink and text, two tabs, camera restoration and an injected quota failure. The [worksheet sequence](tests/benchmark/worksheetRelease.mjs) runs offline with local app files. It imports both formats, removes temporary input files, checks annotation positions and images after restart, tests a hostile import and corrupts a diagram in the test profile.
+
+Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests/benchmark/runEditorStorage.mjs). It verifies item IDs and point counts after a burst of 120 taps, switching and reloading. Run `pnpm run bench:documents` for the [same dense strokes over two long worksheets](tests/benchmark/runDocuments.mjs). It measures import, revision switching, zoom, saving, retained heap and reload, and checks that note edits write no background records. These commands serve the built files through Playwright request interception, leaving your normal profile untouched.
 
 ## Updating dependencies
 
@@ -198,6 +263,12 @@ One tab at a time can edit each page. In another tab you can pan and zoom indepe
 
 ### Page document
 
+Opening the editor upgrades IndexedDB from schema 1 to 2 by adding the background and image stores. Existing white pages, preferences, Trash and both saves keep their keys and values. If blocked, finish saving and close other NoteSense tabs, then retry. **Earlier builds that request schema 1 cannot reopen this database after upgrade.** Use the current build again. Clearing browser data to downgrade would erase the library.
+
 [Format 1](src/storage/document.ts) wraps a title and the complete page in a versioned document. The white background sits below the back-to-front layer array. Each layer keeps its ID, name, visibility, lock and ordered items, even when hidden or far outside the view. Strokes store final page points and the original brush. Reading recomputes the painted bounds without smoothing again. Each [text box](src/model/text.ts) keeps its own layout version, bounds and editable structured content, including numbered lists, styled runs and line breaks.
 
-The format version describes how to read the document. Save revisions, local view preferences, active tools, selections, unfinished input and history are separate. [Round-trip tests](tests/unit/document.test.ts) cover the format example, a [mixed page](tests/fixtures/mixed.ts) and rejection of unfamiliar or damaged data before editing.
+Format 2 keeps the same note stack plus optional attachments and an ordered list of background IDs. Each [page-owned revision](src/storage/editions.ts) stores the original file bytes, approved layout, anchor rectangles, warnings and static images locally. The original can contain sensitive or invisible data, including markup omitted from the preview. Reopening reads the saved layout without executing or fetching source content. The local app files must still be available to start NoteSense.
+
+Each accepted edition uses more storage. A note edit reuses existing image and layout records. A copy gets independent records. Trash retains both saves and all page-owned resources for 30 days, then expiry removes only that page’s data. The selected background revision, camera, tools, selections, unfinished input and history are separate from saved content.
+
+The [upgrade](tests/browser/database.test.ts), [resource loss](tests/browser/backgroundRecovery.test.tsx) and [rollback and expiry](tests/browser/editionLifetime.test.tsx) tests use disposable databases. [Round-trip tests](tests/unit/document.test.ts) cover the format example, a [mixed page](tests/fixtures/mixed.ts) and rejection of unfamiliar or damaged data before editing.

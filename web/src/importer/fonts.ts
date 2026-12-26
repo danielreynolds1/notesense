@@ -1,0 +1,29 @@
+import { create, registerFormat, type Font } from "fontkit/core";
+import { WOFFFont } from "fontkit/formats/WOFFFont";
+import regular from "@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff?inline";
+import bold from "@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff?inline";
+import italic from "@fontsource/noto-sans/files/noto-sans-latin-400-italic.woff?inline";
+import boldItalic from "@fontsource/noto-sans/files/noto-sans-latin-700-italic.woff?inline";
+import mono from "@fontsource/noto-sans-mono/files/noto-sans-mono-latin-400-normal.woff?inline";
+
+registerFormat(WOFFFont);
+const faces = { regular, bold, italic, boldItalic, mono };
+export type Face = keyof typeof faces;
+const cache = new Map<Face, Font>();
+
+// Only bundled static files ever reach the font decoder. Inline them in the
+// importer chunk so input cannot trigger font requests.
+export function font(face: Face): Font {
+  let result = cache.get(face);
+  if (!result) {
+    const data = faces[face];
+    const bytes = Uint8Array.from(atob(data.slice(data.indexOf(",") + 1)), (ch) =>
+      ch.charCodeAt(0),
+    );
+    const loaded = create(bytes);
+    if (!("layout" in loaded)) throw new Error("Could not load worksheet typeface.");
+    result = loaded;
+    cache.set(face, result);
+  }
+  return result;
+}

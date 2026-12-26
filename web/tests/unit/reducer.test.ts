@@ -88,10 +88,10 @@ test("deleting the bottom selection falls back above, removing another layer kee
     const next = reduceEditor(before, { type: "layer/deleteConfirmed", id: "notes" });
     expect(next.selectedLayerId).toBe("hidden");
     expect(next.page.layers).toEqual([scatter.page.layers[1]]);
-    expect(next.fitPending).toBe(true);
+    expect(next.pendingFit).toBe("notes");
     expect(next.view).toBe(before.view);
     const measuredPage = reduceEditor(next, measured);
-    expect(measuredPage.fitPending).toBe(false);
+    expect(measuredPage.pendingFit).toBeNull();
     expect(measuredPage.view.centre).toEqual({ x: 0, y: 0 });
   }
 });
@@ -180,5 +180,5 @@ test("a pending fit is resolved using the current visibility at the first nonzer
   const result = reduceEditor(none, measured);
   expect(result.view.centre).toEqual({ x: 0, y: 0 });
   expect(result.view.zoom).toBe(1);
-  expect(result.fitPending).toBe(false);
+  expect(result.pendingFit).toBeNull();
 });

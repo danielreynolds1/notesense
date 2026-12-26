@@ -1,7 +1,9 @@
+import { selectedRevision, type DocumentRevision } from "../model/background";
 import type { Point, Size } from "../model/geometry";
 import { createStroke, type Brush, type StrokePoints } from "../model/ink";
 import {
   appendLayer,
+  appendRevision,
   appendStroke,
   eraseStrokes,
   moveLayer,
@@ -15,6 +17,7 @@ import {
 } from "../model/page";
 import {
   createViewport,
+  findDocument,
   fit,
   hasArea,
   pan,
@@ -31,7 +34,7 @@ import {
   type HistoryAction,
   type PageHistory,
 } from "./history";
-import { editTarget } from "./selectors";
+import { displayedPage, editTarget, missingAnchors } from "./selectors";
 import {
   selectionTransition,
   type Selection,
@@ -60,9 +63,11 @@ type ActiveEdit =
 
 export type EditorState = Readonly<{
   page: Page;
+  revisionId: string | null;
+  revisionVisit: number;
   selectedLayerId: string;
   view: Viewport;
-  fitPending: boolean;
+  pendingFit: "notes" | "document" | null;
   tools: Tools;
   history: PageHistory;
   activeEdit: ActiveEdit | null;
@@ -91,10 +96,19 @@ export type EditorAction =
   | SelectionAction
   | ToolAction
   | InkAction
+  | { type: "view/revision"; id: string }
+  | {
+      type: "background/append";
+      revision: DocumentRevision;
+      expected: Page["background"];
+      from: string;
+    }
   | { type: "layer/add"; id: string }
   | { type: "view/pan"; displacement: Point; start?: Viewport }
   | { type: "view/zoom"; direction: ZoomDirection; anchor?: Point }
   | { type: "view/reset" }
+  | { type: "view/document" }
+  | { type: "view/locate"; layerId: string; itemId: string }
   | { type: "view/resize"; size: Size }
   | { type: "view/fit" };
 
@@ -103,9 +117,11 @@ export function initialiseEditor(page: Page): EditorState {
   if (!top) throw new Error("A page needs at least one note layer");
   return {
     page,
+    revisionId: selectedRevision(page.background)?.id ?? null,
+    revisionVisit: 0,
     selectedLayerId: top.id,
     view: createViewport(),
-    fitPending: false,
+    pendingFit: null,
     tools: initialTools,
     history: { undo: [], redo: [] },
     activeEdit: null,
@@ -122,15 +138,28 @@ function withPage(
   return page === state.page ? state : { ...state, page, selectedLayerId };
 }
 
-function withView(state: EditorState, view: Viewport, fitPending = false): EditorState {
-  if (view === state.view && fitPending === state.fitPending) return state;
-  return { ...state, view, fitPending };
+function withView(
+  state: EditorState,
+  view: Viewport,
+  pendingFit: EditorState["pendingFit"] = null,
+): EditorState {
+  if (view === state.view && pendingFit === state.pendingFit) return state;
+  return { ...state, view, pendingFit };
 }
 
-function fitVisible(state: EditorState, view: Viewport): EditorState {
+function fitView(
+  state: EditorState,
+  view: Viewport,
+  target: EditorState["pendingFit"],
+): EditorState {
+  if (!target || (target === "document" && !state.revisionId)) return withView(state, view);
   // Wait for layout without retaining stale bounds if the user changes visibility.
-  if (!hasArea(view.size)) return withView(state, view, true);
-  return withView(state, fit(view, visibleBounds(state.page)));
+  if (!hasArea(view.size)) return withView(state, view, target);
+  if (target === "document") {
+    const revision = selectedRevision(state.page.background, state.revisionId);
+    return withView(state, revision ? findDocument(view, revision.layout.bounds) : view);
+  }
+  return withView(state, fit(view, visibleBounds(displayedPage(state))));
 }
 
 export function reduceEditor(state: EditorState, action: EditorAction): EditorState {
@@ -153,7 +182,36 @@ export function reduceEditor(state: EditorState, action: EditorAction): EditorSt
 
 function transition(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
+    case "view/revision":
+    case "background/append": {
+      if (state.text || !state.revisionId) return state;
+      let page = state.page;
+      let revisionId: string;
+      if (action.type === "background/append") {
+        if (action.from !== state.revisionId || action.expected !== page.background) return state;
+        page = appendRevision(page, action.revision);
+        if (page === state.page) return state;
+        revisionId = action.revision.id;
+      } else {
+        if (
+          action.id === state.revisionId ||
+          selectedRevision(page.background, action.id)?.id !== action.id
+        )
+          return state;
+        revisionId = action.id;
+      }
+      return {
+        ...state,
+        page,
+        revisionId,
+        revisionVisit: state.revisionVisit + 1,
+        activeEdit: null,
+        selection: null,
+        pendingFit: null,
+      };
+    }
     case "selection/start":
+    case "selection/attach":
     case "selection/set":
     case "selection/cancel":
     case "selection/move":
@@ -237,10 +295,20 @@ function transition(state: EditorState, action: EditorAction): EditorState {
     case "view/reset":
       return withView(state, reset(state.view));
     case "view/fit":
-      return fitVisible(state, state.view);
+      return fitView(state, state.view, "notes");
+    case "view/document":
+      return fitView(state, state.view, "document");
+    case "view/locate": {
+      const match = missingAnchors(state).find(
+        ({ layer, item }) => layer.id === action.layerId && item.id === action.itemId,
+      );
+      if (!match || !hasArea(state.view.size)) return state;
+      const placed = fit(state.view, match.item.bounds);
+      return withView(state, { ...placed, zoom: Math.min(state.view.zoom, placed.zoom) });
+    }
     case "view/resize": {
       const view = resize(state.view, action.size);
-      return state.fitPending ? fitVisible(state, view) : withView(state, view);
+      return fitView(state, view, state.pendingFit);
     }
   }
 }

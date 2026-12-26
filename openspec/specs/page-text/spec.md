@@ -71,7 +71,7 @@ The editor SHALL keep a single session open across caret moves and formatting co
 - **THEN** the removed box returns with its prior text, formatting, dimensions and layer position
 
 ### Requirement: Close text input before losing the target
-When a user action switches pages or hides, locks, deletes or deselects the editing layer, the editor SHALL finish accepted text on the original page and layer exactly once before the transition. Unconfirmed composition text and late input from a closed session SHALL never change any layer, even when the original target becomes editable again.
+When a user action switches pages, changes the displayed background revision or hides, locks, deletes or deselects the editing layer, the editor SHALL finish accepted text exactly once on the original page and layer using the original displayed layout before the transition. Unconfirmed composition text and late input from a closed session SHALL never change any layer, even when the original target becomes editable again.
 
 #### Scenario: Lock while composing
 - **GIVEN** the user has typed a confirmed word and is composing another on Answers
@@ -88,6 +88,12 @@ When a user action switches pages or hides, locks, deletes or deselects the edit
 - **WHEN** the user opens B and a delayed input event from A arrives
 - **THEN** the confirmed word finishes as one edit on A and becomes eligible for saving there
 - **AND** neither page receives the unconfirmed word or delayed input, even after returning to A
+
+#### Scenario: Change the layout while writing an attached answer
+- **GIVEN** an attached box is being edited in revision 1 and its anchor moves and doubles in width in revision 2
+- **WHEN** the user confirms a line, starts composing another and selects revision 2
+- **THEN** the first line finishes once using revision 1's position and the same updated box appears at its resolved position in revision 2
+- **AND** the unfinished composition and a late paste cannot affect either view, even after returning to revision 1
 
 ### Requirement: Save only finished text
 The editor SHALL exclude draft text and formatting from all page saves until the text session finishes. A browser visibility change or an earlier save completing SHALL never by itself finish the session. The saved document SHALL retain the previous committed box until a changed session finishes and is saved.

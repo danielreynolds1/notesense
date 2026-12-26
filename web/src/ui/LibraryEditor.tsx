@@ -39,6 +39,7 @@ export function LibraryEditor({ library }: { library: Library }) {
       reader={
         active.readOnly ? (
           <ReaderBar
+            recovery={active.base?.recovery}
             conflict={active.dirty}
             copy={() => void library.copy(active.id, activation)}
           />

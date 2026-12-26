@@ -1,3 +1,4 @@
+import type { Background, DocumentRevision } from "./background";
 import { union, type Bounds } from "./geometry";
 import type { Stroke } from "./ink";
 import { nextLayerName, validateLayerName } from "./layerNames";
@@ -15,7 +16,7 @@ export type NoteLayer = Readonly<{
 
 export type Page = Readonly<{
   id: string;
-  background: Readonly<{ kind: "white" }>;
+  background: Background;
   // Back to front, excluding the permanent background.
   layers: readonly NoteLayer[];
 }>;
@@ -29,11 +30,25 @@ function emptyLayer(id: string, layers: readonly NoteLayer[]): NoteLayer {
   return { id, name: nextLayerName(layers), visible: true, locked: false, items: [] };
 }
 
-export function createPage(pageId: string, firstLayerId: string): Page {
+export function createPage(pageId: string, firstLayerId: string, first?: DocumentRevision): Page {
   return {
     id: pageId,
-    background: { kind: "white" },
+    background: first ? { kind: "document", revisions: [first] } : { kind: "white" },
     layers: [emptyLayer(firstLayerId, [])],
+  };
+}
+
+export function appendRevision(page: Page, revision: DocumentRevision): Page {
+  const { background } = page;
+  if (
+    background.kind === "white" ||
+    !revision.id.trim() ||
+    background.revisions.some((existing) => existing.id === revision.id)
+  )
+    return page;
+  return {
+    ...page,
+    background: { kind: "document", revisions: [...background.revisions, revision] },
   };
 }
 

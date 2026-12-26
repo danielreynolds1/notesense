@@ -1,3 +1,6 @@
+import type { Background, DocumentRevision } from "../model/background";
+import { regions } from "../model/placement";
+import { decodeBackground, decodeBinding, validatePlacement } from "./background";
 import { createStroke, type Stroke } from "../model/ink";
 import { validateLayerName } from "../model/layerNames";
 import type { NoteItem, NoteLayer, Page } from "../model/page";
@@ -17,12 +20,12 @@ import {
 
 export type NamedPage = Readonly<{ title: string; page: Page }>;
 export type StoredItem = Omit<Stroke, "bounds"> | TextBox;
-export type PageDocument<T = StoredItem> = Readonly<{
-  formatVersion: 1;
+export type PageDocument<T = StoredItem, B = Background> = Readonly<{
+  formatVersion: 1 | 2;
   title: string;
   page: Readonly<{
     id: string;
-    background: Page["background"];
+    background: B;
     layers: readonly (Omit<NoteLayer, "items"> & { items: readonly T[] })[];
   }>;
 }>;
@@ -30,7 +33,7 @@ export type PageDocument<T = StoredItem> = Readonly<{
 export function encodeItem(item: NoteItem): StoredItem {
   if (item.kind === "text") return item;
   const { kind, id, brush, points } = item;
-  return { kind, id, brush, points };
+  return { kind, id, brush, points, ...(item.binding && { binding: item.binding }) };
 }
 
 // The same envelope describes a full document and a revision with payload references.
@@ -39,7 +42,7 @@ export function encodePage<T>(
   encode: (item: NoteItem, layerId: string) => T,
 ): PageDocument<T> {
   return {
-    formatVersion: 1,
+    formatVersion: page.background.kind === "white" ? 1 : 2,
     title,
     page: {
       id: page.id,
@@ -105,6 +108,12 @@ function point(value: unknown) {
 
 export function decodeItem(value: unknown): NoteItem {
   const item = record(value);
+  if (!Object.hasOwn(item, "binding")) return decodeGeometry(item);
+  const { binding, ...geometry } = item;
+  return { ...decodeGeometry(geometry), binding: decodeBinding(binding) };
+}
+
+function decodeGeometry(item: Record<string, unknown>): NoteItem {
   const id = identifier(item.id);
   if (item.kind === "text") return readBox(item, id);
   valid(typeof item.kind === "string");
@@ -140,13 +149,20 @@ export function decodeItem(value: unknown): NoteItem {
 export function decodePage(
   value: unknown,
   resolve: (value: unknown, layerId: string) => NoteItem = decodeItem,
+  verified: readonly DocumentRevision[] = [],
+  missing?: ReadonlySet<string>,
 ): NamedPage {
-  version(record(value).formatVersion);
+  const format = finite(record(value).formatVersion);
+  valid(Number.isSafeInteger(format) && format > 0);
+  supported(format === 1 || format === 2);
   const envelope = fields(value, ["formatVersion", "title", "page"]);
   const title = identifier(envelope.title);
   const source = fields(envelope.page, ["id", "background", "layers"]);
   const id = identifier(source.id);
-  supported(fields(source.background, ["kind"]).kind === "white");
+  const background = decodeBackground(source.background, format, verified, missing);
+  const editions = new Map(
+    background.kind === "document" ? background.revisions.map((r) => [r.id, r]) : [],
+  );
   const layers: NoteLayer[] = [];
   for (const raw of collection(source.layers)) {
     const row = fields(raw, ["id", "name", "visible", "locked", "items"]);
@@ -162,6 +178,15 @@ export function decodePage(
     const seen = new Set<string>();
     for (const ref of collection(row.items)) {
       const item = resolve(ref, layerId);
+      if (item.binding) {
+        supported(format === 2);
+        const reference = editions.get(item.binding.reference);
+        if (reference) {
+          const region = regions(reference).get(item.binding.key);
+          valid(region);
+          validatePlacement(item, region);
+        } else valid(missing?.has(item.binding.reference));
+      }
       valid(!seen.has(item.id));
       seen.add(item.id);
       items.push(item);
@@ -169,5 +194,10 @@ export function decodePage(
     layers.push({ id: layerId, name, visible, locked, items });
   }
   valid(layers.length);
-  return { title, page: { id, background: { kind: "white" }, layers } };
+  // A lost reference layout makes cross-edition placement unverifiable.
+  // The protected view uses the independently validated stored coordinates.
+  return {
+    title,
+    page: { id, background: missing?.size ? { kind: "white" } : background, layers },
+  };
 }

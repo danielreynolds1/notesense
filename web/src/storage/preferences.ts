@@ -2,7 +2,12 @@ import type { Point } from "../model/geometry";
 import { ownedEntry, requireCurrent } from "./catalogue";
 import { request, transact } from "./database";
 
-export type ViewPreference = Readonly<{ selectedLayerId: string; centre: Point; zoom: number }>;
+export type ViewPreference = Readonly<{
+  selectedLayerId: string;
+  centre: Point;
+  zoom: number;
+  revisionId?: string;
+}>;
 
 export function preference(db: IDBDatabase, id?: string): Promise<unknown> {
   return transact(db, ["preferences"], "readonly", (table) =>

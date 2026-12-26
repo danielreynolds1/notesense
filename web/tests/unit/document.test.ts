@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { initialiseEditor } from "../../src/editor/reducer";
-import { translateItem } from "../../src/model/itemEdits";
+import { translateItem } from "../../src/model/placement";
 import { visibleBounds } from "../../src/model/page";
 import {
   decodeItem,
@@ -131,7 +131,7 @@ test("a newer format or unknown field is preserved instead of silently normalise
   const [notes, answers] = example.page.layers;
   const box = answers.items[0];
   const paragraph = box.doc.content[0];
-  rejects({ ...example, formatVersion: 2, page: null }, "unsupported");
+  rejects({ ...example, formatVersion: 3, page: null }, "unsupported");
   rejects({ ...example, page: { ...example.page, background: { kind: "html" } } }, "unsupported");
   for (const item of [
     { ...box, version: 2 },

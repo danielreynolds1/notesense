@@ -73,6 +73,9 @@ export function PageActions({ library, active, detail }: Props) {
               : "Restore the save from " +
                 date +
                 "? The current page becomes the previous version and this page’s Undo and Redo history clears."}
+            {!confirm.remove &&
+              base.page.background.kind === "document" &&
+              " The previous title and notes return. All background revisions stay available."}
           </p>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <ActionButton

@@ -3,7 +3,24 @@ import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
 import { BackgroundRow, layerStatus } from "../layers/LayerRow";
 
-export function ReaderBar({ copy, conflict }: { copy: () => void; conflict: boolean }) {
+export function ReaderBar({
+  copy,
+  conflict,
+  recovery,
+}: {
+  copy: () => void;
+  conflict: boolean;
+  recovery: string | undefined;
+}) {
+  if (recovery)
+    return (
+      <p
+        role="alert"
+        className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950 [grid-area:tools] stacked:text-xs"
+      >
+        <strong>Read-only recovery.</strong> {recovery} See Pages for recovery options.
+      </p>
+    );
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line bg-panel px-6 py-2 text-sm text-readout [grid-area:tools] stacked:px-3 stacked:text-xs">
       <p>

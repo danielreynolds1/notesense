@@ -44,7 +44,11 @@ export class Session {
   releasing: Promise<void> | undefined;
   private edit = 0;
   private savedEdit = 0;
-  private uncertain: { writeId: string; edit: number } | null = null;
+  private uncertain: {
+    writeId: string;
+    edit: number;
+    background: EditorState["page"]["background"];
+  } | null = null;
   private viewTimer: ReturnType<typeof setTimeout> | undefined;
   private viewPending = false;
   private writingView = false;
@@ -57,6 +61,8 @@ export class Session {
   ) {
     this.id = named.page.id;
     this.state = initialiseEditor(named.page);
+    if (!base && this.state.revisionId)
+      this.state = reduceEditor(this.state, { type: "view/document" });
     this.title = named.title;
     this.editedAt = base?.entry.editedAt ?? host.now();
   }
@@ -90,6 +96,10 @@ export class Session {
     return true;
   }
 
+  canAppend() {
+    return this.canEdit() && (!this.base || !!this.rights);
+  }
+
   dispatch(action: EditorAction) {
     // If ownership just expired, settle only the already-open box into the
     // protected local session. The reducer still checks the text session ID.
@@ -101,10 +111,14 @@ export class Session {
     this.state = next;
     if (
       before.selectedLayerId !== next.selectedLayerId ||
+      before.revisionId !== next.revisionId ||
       before.view.zoom !== next.view.zoom ||
       before.view.centre !== next.view.centre
     )
       this.scheduleView();
+    // Revision choices are discrete. Flush them before a quick restart can
+    // leave an earlier choice in storage. Camera drags still coalesce.
+    if (action.type === "view/revision" && !this.readOnly) this.flushView();
     if (before.page !== next.page) {
       if (this.readOnly) this.failure = new StalePage().message;
       this.commit();
@@ -158,14 +172,27 @@ export class Session {
           head.generation === (this.base?.entry.generation ?? 1)
         ) {
           const snapshot = await store.read(this.id);
-          requireCurrent(sameVersion(snapshot.entry, head));
-          this.acknowledge(snapshot, attempt.edit);
+          requireCurrent(!snapshot.recovery && sameVersion(snapshot.entry, head));
+          // The matching write ID proves which immutable editions were saved.
+          // Restore their original identities after the structured clone.
+          const stored = snapshot.page.background;
+          const sent = attempt.background;
+          requireCurrent(stored.kind === sent.kind);
+          if (stored.kind === "document" && sent.kind === "document")
+            requireCurrent(
+              stored.revisions.length === sent.revisions.length &&
+                stored.revisions.every((r, i) => r.id === sent.revisions[i]?.id),
+            );
+          this.acknowledge(
+            { ...snapshot, page: { ...snapshot.page, background: sent } },
+            attempt.edit,
+          );
         } else requireCurrent(sameVersion(head, this.base?.entry));
       }
       if (!this.dirty || this.disposed) return;
       const edit = this.edit;
       const writeId = this.host.nextId();
-      this.uncertain = { edit, writeId };
+      this.uncertain = { edit, writeId, background: this.state.page.background };
       const result = await store.save({
         base: this.base,
         token: owner.token,
@@ -193,11 +220,12 @@ export class Session {
 
   private acknowledge(snapshot: Snapshot, edit: number) {
     const first = !this.base;
+    const published = this.base?.page.background !== snapshot.page.background;
     this.base = snapshot;
     this.savedEdit = edit;
     this.uncertain = null;
     this.host.saved(this, first);
-    if (first) this.flushView();
+    if (published) this.flushView();
   }
 
   replace(snapshot: Snapshot) {

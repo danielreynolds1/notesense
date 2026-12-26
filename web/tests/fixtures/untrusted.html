@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+  <head>
+    <meta http-equiv="refresh" content="0;url=/worksheet-canary/redirect" />
+    <base href="https://example.invalid/worksheet-canary/" />
+    <link rel="preload" href="/worksheet-canary/early" as="image" />
+    <link rel="stylesheet" href="/worksheet-canary/style" />
+    <style>
+      @import "/worksheet-canary/theme";
+      @font-face {
+        font-family: Imported;
+        src: url(/worksheet-canary/font);
+      }
+      button {
+        display: none !important;
+      }
+    </style>
+    <script>
+      localStorage.setItem("worksheet-canary", "changed");
+      fetch("/worksheet-canary/script");
+    </script>
+  </head>
+  <body onload="localStorage.setItem('worksheet-canary', 'changed')">
+    <h1>Visible lesson</h1>
+    <form action="/worksheet-canary/form"><button>Submit answers</button></form>
+    <p style="background: url(&quot;/worksheet-canary/pixel&quot;); color: blue">
+      <a href="/worksheet-canary/link" onclick="localStorage.setItem('worksheet-canary', 'changed')"
+        >Keep the link label</a
+      >
+    </p>
+    <img
+      src="/worksheet-canary/image"
+      alt="Missing"
+      onerror="localStorage.setItem('worksheet-canary', 'changed')"
+    />
+    <iframe src="/worksheet-canary/frame"></iframe>
+    <object data="/worksheet-canary/object"></object>
+    <svg onload="localStorage.setItem('worksheet-canary', 'changed')">
+      <image href="/worksheet-canary/nested" />
+    </svg>
+  </body>
+</html>

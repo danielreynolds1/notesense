@@ -1,4 +1,7 @@
-import { openDatabase } from "../../src/storage/database";
+import { openDatabase, pageRange, request, transact } from "../../src/storage/database";
+import { listPages } from "../../src/storage/catalogue";
+import { editions } from "../../src/storage/editions";
+import { union } from "../../src/model/geometry";
 import { readPage, savePage } from "../../src/storage/pages";
 import { preference } from "../../src/storage/preferences";
 import { claimPage } from "../../src/storage/writers";
@@ -46,4 +49,88 @@ async function inspect(id: string) {
     })),
   };
 }
-Object.assign(window, { seed, inspectPage: inspect });
+
+// The built importer supplied the first approved background. With its tab
+// closed, seed the exact stroke workload used by the white page benchmark.
+async function seedNotes(id: string) {
+  const data = await db;
+  const token = crypto.randomUUID();
+  const { owner } = await claimPage(data, id, token);
+  if (!owner) throw new Error("The worksheet is in use");
+  try {
+    const base = await readPage(data, id);
+    if (base.page.background.kind !== "document" || base.page.layers.some((l) => l.items.length))
+      throw new Error("Expected a new empty worksheet");
+    await savePage(data, {
+      base,
+      token,
+      title: base.title,
+      editedAt: Date.now(),
+      writeId: crypto.randomUUID(),
+      page: { ...base.page, layers: densePage().layers },
+    });
+  } finally {
+    await owner.release();
+  }
+}
+
+async function counts(id: string) {
+  const names = ["items", "images", "backgrounds", "revisions"] as const;
+  return transact(await db, [...names], "readonly", async (table) =>
+    Object.fromEntries(
+      await Promise.all(
+        names.map(async (name) => [name, await request(table(name).count(pageRange(id)))]),
+      ),
+    ),
+  );
+}
+
+// Compare the accepted layout to what is actually painted in the separate
+// editor tab. Never inject test state into the editor's React tree.
+async function inspectWorksheet(title: string) {
+  const data = await db;
+  const rows = (await listPages(data)).filter((row) => row.title === title);
+  if (rows.length !== 1) throw new Error("Expected one saved page named " + title);
+  const { page, entry, recovery } = await readPage(data, rows[0]!.id);
+  return {
+    entry,
+    recovery,
+    place: await preference(data, page.id),
+    items: page.layers.flatMap((l) =>
+      l.items.map(({ id, kind, bounds, binding }) => ({ id, kind, bounds, binding })),
+    ),
+    editions: editions(page.background).map(({ id, layout, source, assets }) => {
+      const words = layout.drawings.filter(
+        (d) => d.kind === "run" && ["highest", "value"].includes(d.text),
+      );
+      return {
+        id,
+        name: source.name,
+        bytes: source.bytes.length,
+        bounds: layout.bounds,
+        drawings: layout.drawings.length,
+        images: assets.map((image) => ({ id: image.id, bytes: image.bytes.length })),
+        chart: layout.drawings.find((d) => d.kind === "image")?.bounds,
+        phrase: words.length === 2 ? union(words.map((w) => w.bounds)) : null,
+        cell: layout.regions.find((r) => r.key === "Q2")?.bounds,
+      };
+    }),
+  };
+}
+
+Object.assign(window, {
+  seed,
+  seedNotes,
+  counts,
+  inspectPage: inspect,
+  inspectWorksheet,
+  damageDiagram: async (key: string[]) =>
+    transact(await db, ["images"], "readwrite", async (table) => {
+      const images = table("images");
+      const row = await request(images.get(key));
+      // Damage one byte in the PNG image data, leaving the header readable.
+      row.image.bytes[80] ^= 1;
+      await request(images.put(row, key));
+    }),
+  placeFor: async (id: string) => preference(await db, id),
+});

@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { Library } from "../../library/library";
+import type { ImportDestination, Library } from "../../library/library";
 import type { Session } from "../../library/session";
 import { retention } from "../../storage/trash";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
+import { ImportDialog } from "./ImportDialog";
 import { PageActions } from "./PageActions";
 import { detail, status } from "./status";
 
@@ -93,6 +94,7 @@ function PageWarnings({ library, active }: Pick<Props, "library" | "active">) {
 export function PagePanel({ library, active, details, close }: Props) {
   const [query, search] = useState("");
   const [draft, rename] = useState<string | null>(null);
+  const [destination, setDestination] = useState<ImportDestination | null>(null);
   const titleId = useId();
   const renameButton = useRef<HTMLButtonElement>(null);
   const visit = library.activation;
@@ -139,6 +141,30 @@ export function PagePanel({ library, active, details, close }: Props) {
             <Icon name="close" />
           </ActionButton>
         </div>
+        <div className="flex flex-wrap gap-1 rounded-lg bg-panel p-1 text-selection-ink">
+          <ActionButton variant="text" aria-haspopup="dialog" onClick={() => setDestination("new")}>
+            <Icon name="page" className="size-4" />
+            Import document
+          </ActionButton>
+          {active.state.page.background.kind === "document" && !active.readOnly && (
+            <ActionButton
+              variant="text"
+              aria-haspopup="dialog"
+              onClick={() => setDestination("revision")}
+            >
+              Import background revision
+            </ActionButton>
+          )}
+        </div>
+        {destination && (
+          <ImportDialog
+            destination={destination}
+            library={library}
+            active={active}
+            cancel={() => setDestination(null)}
+            accepted={close}
+          />
+        )}
         {details && (
           <div className="rounded-xl bg-panel p-3">
             <p className="mb-1 font-medium">

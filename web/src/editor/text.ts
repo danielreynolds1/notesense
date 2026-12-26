@@ -1,9 +1,11 @@
 import type { Point } from "../model/geometry";
+import { editBox } from "../model/itemEdits";
+import { frame } from "../model/placement";
 import { updateLayer } from "../model/page";
 import { textAt } from "../model/selection";
 import { initialTextWidth, type TextBox } from "../model/text";
 import type { EditorState } from "./reducer";
-import { editTarget } from "./selectors";
+import { displayTarget, editTarget } from "./selectors";
 
 export type TextSession = Readonly<{
   id: string;
@@ -26,9 +28,10 @@ export function textTransition(state: EditorState, action: TextAction): EditorSt
     if (state.text || action.layerId !== target.id) return state;
     const pointer = "at" in action;
     if (pointer && state.tools.selected !== "text") return state;
+    const shown = displayTarget(state)!;
     const item = pointer
-      ? textAt(target, action.at)
-      : target.items.find((item) => item.id === action.itemId);
+      ? textAt(shown, action.at)
+      : shown.items.find((item) => item.id === action.itemId);
     if (item && item.kind !== "text") return state;
     if (!pointer && (!item || state.selection?.ids.size !== 1 || !state.selection.ids.has(item.id)))
       return state;
@@ -42,7 +45,11 @@ export function textTransition(state: EditorState, action: TextAction): EditorSt
       id: action.id,
       layerId: target.id,
       itemId: item?.id ?? action.id,
-      original: item ?? null,
+      original: item
+        ? (target.items.find(
+            (value): value is TextBox => value.kind === "text" && value.id === item.id,
+          ) ?? null)
+        : null,
       position,
       width: item ? item.bounds.right - item.bounds.left : initialTextWidth,
       ...(pointer && item && { at: action.at }),
@@ -53,10 +60,13 @@ export function textTransition(state: EditorState, action: TextAction): EditorSt
   const { text } = state;
   if (!text || text.id !== action.id || text.layerId !== target.id) return state;
   const { original, itemId } = text;
-  const { box } = action;
-  if (box && box.id !== itemId) return state;
+  if (action.box && (action.box.id !== itemId || (!original && action.box.binding))) return state;
   const index = target.items.findIndex((item) => item.id === itemId);
   if ((target.items[index] ?? null) !== original) return state;
+  const box =
+    original && action.box
+      ? editBox(original, action.box, frame(state.page.background, state.revisionId))
+      : action.box;
   let page = state.page;
   if (box !== original) {
     const items = !box

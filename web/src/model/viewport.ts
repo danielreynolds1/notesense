@@ -77,12 +77,28 @@ export function hasArea(size: Size): boolean {
   return size.width > 0 && size.height > 0;
 }
 
+function edgeInset({ width, height }: Size) {
+  return Math.min(24, width / 4, height / 4);
+}
+
+// Width determines scale even if the worksheet continues far below the fold.
+export function findDocument(view: Viewport, bounds: Bounds): Viewport {
+  if (!hasArea(view.size)) return view;
+  const { width, height } = view.size;
+  const inset = edgeInset(view.size);
+  const zoom = (width - 2 * inset) / (bounds.right - bounds.left);
+  const x = bounds.left / 2 + bounds.right / 2;
+  const y = bounds.top + (height / 2 - inset) / zoom;
+  if (view.centre.x === x && view.centre.y === y && view.zoom === zoom) return view;
+  return { centre: { x, y }, zoom, size: view.size };
+}
+
 export function fit(view: Viewport, bounds: Bounds | null): Viewport {
   if (!bounds) return reset(view);
   if (!hasArea(view.size)) return view;
 
   const { width, height } = view.size;
-  const inset = Math.min(24, width / 4, height / 4);
+  const inset = edgeInset(view.size);
   const spanX = bounds.right - bounds.left;
   const spanY = bounds.bottom - bounds.top;
   // A line only constrains one axis. A single point keeps its natural scale.

@@ -1,7 +1,9 @@
 import type { EditorAction } from "../editor/reducer";
+import type { Preview } from "../importer/client";
 import { createPage } from "../model/page";
 import { requireCurrent, sameVersion, type CatalogueRow, type Entry } from "../storage/catalogue";
 import type { NamedPage } from "../storage/document";
+import { editions } from "../storage/editions";
 import type { PageStore } from "../storage/local";
 import type { Snapshot } from "../storage/pages";
 import { DocumentError } from "../storage/validation";
@@ -12,6 +14,12 @@ import { Trash } from "./trash";
 type Connect = (disconnected: () => void) => Promise<PageStore>;
 export type Row = Pick<Entry, "id" | "title" | "editedAt">;
 export const untitled = "Untitled page";
+export type ImportDestination = "new" | "revision";
+export type ImportAttempt = {
+  current: () => boolean;
+  cancel: () => void;
+  confirm: (preview: Preview) => boolean;
+};
 
 function recent(a: Row, b: Row) {
   return b.editedAt - a.editedAt || a.id.localeCompare(b.id);
@@ -33,6 +41,7 @@ export class Library {
   private listeners = new Set<() => void>();
   private version = 0;
   private intent = 0;
+  private importVisit = 0;
   private boot: Promise<void> | undefined;
   private connecting: Promise<void> | undefined;
   private lastWrite = Promise.resolve();
@@ -178,7 +187,9 @@ export class Library {
     const preferredRow = rows.find((row) => row.id === preferred);
     if (preferredRow) rows.unshift(...rows.splice(rows.indexOf(preferredRow), 1));
     for (const row of rows) {
-      if (await this.visit(row.id, intent)) return;
+      // Keep the explanation for the requested page. Later failures in the
+      // same search are still reported on their individual catalogue rows.
+      if (await this.visit(row.id, intent, row === rows[0])) return;
       if (this.intent !== intent || this.closed) return;
     }
     if (!this.closed && this.intent === intent) this.blank(false);
@@ -187,6 +198,49 @@ export class Library {
   create(title = untitled) {
     if (this.managing) return;
     this.blank(true, title.trim() || untitled);
+  }
+
+  // Preview is local to the picker. No page, lease or save exists until the
+  // current attempt is accepted. A completed autosave may change the head.
+  beginImport(destination: ImportDestination): ImportAttempt | undefined {
+    const { active, activation, intent } = this;
+    if (!active || this.closed || this.managing) return;
+    const { revisionId, page } = active.state;
+    const expected = page.background;
+    const token = ++this.importVisit;
+    const current = () =>
+      !this.closed &&
+      !this.managing &&
+      this.importVisit === token &&
+      this.activation === activation &&
+      this.intent === intent &&
+      this.active === active &&
+      active.state.page.background === expected &&
+      active.state.revisionId === revisionId &&
+      (destination === "new" || (!!revisionId && active.canAppend()));
+    const cancel = () => {
+      if (this.importVisit === token) this.importVisit++;
+    };
+    if (!current()) return;
+    return {
+      current,
+      cancel,
+      confirm: ({ revision, title }) => {
+        if (!current()) return false;
+        cancel();
+        if (destination === "new") {
+          this.newPage({
+            title: title.trim() || untitled,
+            page: createPage(this.nextId(), this.nextId(), revision),
+          });
+          return true;
+        }
+        if (!revisionId) return false;
+        this.finishText?.();
+        active.dispatch({ type: "background/append", revision, expected, from: revisionId });
+        return active.state.page.background !== expected;
+      },
+    };
   }
 
   private blank(explicit: boolean, title = untitled) {
@@ -206,11 +260,11 @@ export class Library {
     return this.visit(id, ++this.intent);
   }
 
-  private async visit(id: string, intent: number) {
+  private async visit(id: string, intent: number, report = true) {
     const prior = this.sessions.get(id);
     const invalid = this.invalid.get(id);
     if (invalid && !prior?.dirty) {
-      this.notice = invalid.title + " — " + this.unreadable.get(id)?.message;
+      if (report) this.notice = invalid.title + " — " + this.unreadable.get(id)?.message;
       this.changed();
       return false;
     }
@@ -231,44 +285,51 @@ export class Library {
       if (this.closed || intent !== this.intent) return false;
       const { entry } = access;
       requireCurrent(entry && entry.deletedAt === null);
-      const existing = prior && sameVersion(prior.base?.entry, entry);
+      const existing = prior && !prior.readOnly && sameVersion(prior.base?.entry, entry);
       const [loaded, place] = await Promise.all([
         existing ? null : store.read(id),
         store.preference(id).catch(() => null),
       ]);
+      const recovery = loaded?.recovery;
+      const recoverable = !!recovery && (await this.hasPrevious(store, id));
       if (this.closed || this.store !== store || intent !== this.intent) return false;
       const session = loaded ? new Session(this, loaded, loaded) : prior!;
       if (prior && session !== prior) void prior.dispose();
       if (session.viewFailed && owner && !session.readOnly) session.resetInput();
       else session.resetInput(place ?? null);
-      session.setOwner(owner);
-      owner = null;
+      session.setOwner(recovery ? null : owner);
+      if (!recovery) owner = null;
       this.sessions.set(id, session);
       this.catalogue.set(id, session.base!.entry);
-      this.unreadable.delete(id);
+      if (recovery) this.unreadable.set(id, { message: recovery, recoverable });
+      else this.unreadable.delete(id);
       this.activate(session);
       return true;
     } catch (error) {
       if (this.intent === intent && !this.closed) {
         const message = describe(error);
         if (error instanceof DocumentError) {
-          const previous = this.catalogue.get(id)?.previous;
-          const recoverable =
-            !!previous &&
-            (await store.read(id, "previous").then(
-              () => true,
-              () => false,
-            ));
+          const recoverable = await this.hasPrevious(store, id);
           if (this.intent !== intent || this.closed) return false;
           this.unreadable.set(id, { message, recoverable });
         }
-        this.notice = (this.catalogue.get(id)?.title ?? "Page") + " — " + message;
+        if (report) this.notice = (this.catalogue.get(id)?.title ?? "Page") + " — " + message;
         this.changed();
       }
       return false;
     } finally {
       await owner?.release().catch(() => {});
     }
+  }
+
+  private async hasPrevious(store: PageStore, id: string) {
+    return (
+      !!this.catalogue.get(id)?.previous &&
+      store.read(id, "previous").then(
+        () => true,
+        () => false,
+      )
+    );
   }
 
   private activate(session: Session) {
@@ -292,8 +353,12 @@ export class Library {
   }
 
   dispatch(visit: number, action: EditorAction) {
-    if (visit === this.activation && (!this.managing || action.type === "view/resize"))
-      this.active?.dispatch(action);
+    if (visit !== this.activation || (this.managing && action.type !== "view/resize")) return;
+    if (action.type === "view/revision" && this.active?.state.revisionId !== action.id) {
+      this.importVisit++;
+      this.finishText?.();
+    }
+    this.active?.dispatch(action);
   }
 
   rename(visit: number, title: string) {
@@ -411,8 +476,16 @@ export class Library {
     try {
       const prior = await store.read(session.id, "previous");
       requireCurrent(this.canManage(visit, base) && sameVersion(base.entry, prior.entry));
+      // Roll back notes and title, retaining the entire published sequence.
+      const { background } = base.page;
+      const current = editions(background);
+      requireCurrent(
+        !prior.recovery &&
+          prior.page.background.kind === background.kind &&
+          editions(prior.page.background).every((edition, i) => current[i]?.id === edition.id),
+      );
       const restored = await store.save({
-        page: prior.page,
+        page: { ...prior.page, background },
         title: prior.title,
         base,
         token: session.rights!.token,

@@ -95,7 +95,7 @@ The editor SHALL provide a reset action that centres the origin at 100% zoom wit
 - **AND** the selected layer is unchanged
 
 ### Requirement: Fit visible notes
-The editor SHALL provide a fit action that centres the combined bounds of all visible note items and scales the view to show them together. Fit SHALL include full committed text box dimensions and painted stroke bounds, including off-screen and locked items. Hidden layers, the unbounded background, selection outlines, handles, carets and uncommitted previews SHALL have no effect on the result.
+The editor SHALL provide a fit action that centres the combined bounds of all visible note items and scales the view to show them together. Fit SHALL include full committed text box dimensions and painted stroke bounds, at their displayed positions, including off-screen, locked and missing-anchor items. Hidden layers, backgrounds, warnings, selection outlines, handles, carets and uncommitted previews SHALL have no effect on the result.
 
 #### Scenario: Find notes on opposite sides of the origin
 - **GIVEN** visible items collectively span (-300, -100) to (100, 200) and a hidden layer contains a distant item
@@ -113,6 +113,12 @@ The editor SHALL provide a fit action that centres the combined bounds of all vi
 - **WHEN** the user pans away until both visible items are off screen and activates Fit
 - **THEN** the view centres on (40, 45) and the entire stroke and last line of the box fit inside it
 - **AND** the hidden item remains hidden and the lock stays in effect
+
+#### Scenario: Fit notes on a long document
+- **GIVEN** the current revision places a locked stroke and a missing-anchor box within combined bounds (20, 100) to (220, 300) on a much taller worksheet
+- **WHEN** the user invokes Fit
+- **THEN** the centre is (120, 200) and both items fit regardless of their positions in other revisions or the height of the document
+- **AND** after hiding both layers, Fit returns to the origin at 100% with the worksheet still present
 
 ### Requirement: Keep canvas gestures separate from editing
 Text entry, text range selection, item selection, movement and width resizing SHALL leave the view stationary. Arrow keys, Space, Enter and deletion keys in a text field SHALL retain their text behaviour. With the canvas focused and no active gesture, arrow keys SHALL resume panning. Pan and temporary pan on the canvas SHALL leave content unchanged.
@@ -143,7 +149,7 @@ Ink and text SHALL share page coordinates, fractional placement and layer order 
 - **AND** moving Review above Answers places its mark in front even when the box is selected or being edited
 
 ### Requirement: Remember the view separately for each page
-The editor SHALL remember each editable page's selected layer ID, centre in page units and zoom in this browser. Restoring preferences SHALL use the current viewport size and preserve layer visibility and locks. A read-only visit SHALL leave the writer's preferences alone. Missing or invalid preferences SHALL fall back safely without changing the saved document.
+The editor SHALL remember each editable page's selected layer ID, centre in page units, zoom and selected background revision where applicable in this browser. Restoring preferences SHALL use the current viewport size and preserve layer visibility and locks. A read-only visit SHALL leave the writer's preferences alone. Missing or invalid preferences SHALL fall back safely without changing the saved document.
 
 #### Scenario: Resume after a resize
 - **GIVEN** Notes is selected below a hidden, locked Answers layer at centre (-100, 0) and 125% zoom
@@ -158,3 +164,26 @@ The editor SHALL remember each editable page's selected layer ID, centre in page
 - **WHEN** the saved layer no longer exists and the saved view is missing or invalid
 - **THEN** the top note layer is selected without changing its protections and the view starts at (0, 0) and 100%
 - **AND** a valid saved view or selection remains usable independently if only the other is invalid
+
+#### Scenario: Resume a particular edition
+- **WHEN** the writer selects revision 2 of 3, changes zoom to 125% and reopens the page on a narrower screen after a reader browses revision 1
+- **THEN** revision 2 reopens at the writer's centre and zoom with the same layer selection
+- **AND** if the remembered revision is absent from a restored save, the latest available revision is used without discarding valid camera or layer preferences
+
+### Requirement: Find the selected document independently of notes
+Find document SHALL position the top of the selected background near the top of the usable viewport and fit its width with a small inset, regardless of document height or note visibility. A new document page SHALL start in that view once the viewport has an area. Changing the view SHALL keep the document and all note layers aligned. Reset SHALL continue to centre the origin at 100%.
+
+#### Scenario: Recover a distant worksheet
+- **GIVEN** a tall imported worksheet with no visible notes and a view panned far away
+- **WHEN** the user chooses Find document
+- **THEN** the heading and both outer edges of the first row are visible together and the document can continue below the viewport
+- **AND** layers remain unchanged and choosing Reset returns to (0, 0) at 100%
+
+#### Scenario: Move the whole annotated document
+- **WHEN** the user wheels over a circled phrase, pans to an image and resizes the canvas
+- **THEN** the document and notes follow the same projection, the resize preserves centre and zoom and no line break or table width changes
+- **AND** selecting a different revision keeps the camera in place until the user navigates
+
+#### Scenario: Use a blank page
+- **WHEN** a user opens a white page saved before document imports were available
+- **THEN** Find document is absent and pan, zoom, Fit, Reset and remembered positions behave as before
