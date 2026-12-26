@@ -115,7 +115,14 @@ export function EditorSurface({
         </ToolBar>
       )}
       {page.background.kind === "document" && revisionId && (
-        <DocumentBar background={page.background} revisionId={revisionId} dispatch={dispatch} />
+        <DocumentBar
+          background={page.background}
+          revisionId={revisionId}
+          dispatch={dispatch}
+          view={view}
+          selection={target && !state.activeEdit && !text ? state.selection : null}
+          items={selectedItems(target, state.selection)}
+        />
       )}
       {/* Unmount captured pointers and pending frames even for a round trip
           back to the same revision in a single render. */}
