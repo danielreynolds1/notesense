@@ -100,7 +100,7 @@ test.each(["missing", "corrupt"])(
   },
 );
 
-test.each(["absent", "invalid"])(
+test.each(["absent", "invalid", "unscalable"])(
   "an %s reference layout exposes only validated saved coordinates",
   async (damage) => {
     const { db, library, save } = await exercise();
@@ -110,7 +110,13 @@ test.each(["absent", "invalid"])(
       if (damage === "absent") backgrounds.delete(key);
       else {
         const row = await request(backgrounds.get(key));
-        row.edition.layout.drawings[1].glyphs[0][0] = 99;
+        if (damage === "unscalable") {
+          // Positive and finite, but even a one-unit offset overflows when
+          // converted to a fraction of this damaged reference cell.
+          const rect = row.edition.layout.regions[0].bounds;
+          rect.left = 0;
+          rect.right = Number.MIN_VALUE;
+        } else row.edition.layout.drawings[1].glyphs[0][0] = 99;
         backgrounds.put(row, key);
       }
     });

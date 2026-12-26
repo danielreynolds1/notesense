@@ -1,6 +1,6 @@
 import type { Background, DocumentRevision } from "../model/background";
 import { regions } from "../model/placement";
-import { decodeBackground, decodeBinding } from "./background";
+import { decodeBackground, decodeBinding, validatePlacement } from "./background";
 import { createStroke, type Stroke } from "../model/ink";
 import { validateLayerName } from "../model/layerNames";
 import type { NoteItem, NoteLayer, Page } from "../model/page";
@@ -181,11 +181,11 @@ export function decodePage(
       if (item.binding) {
         supported(format === 2);
         const reference = editions.get(item.binding.reference);
-        valid(
-          reference
-            ? regions(reference).has(item.binding.key)
-            : missing?.has(item.binding.reference),
-        );
+        if (reference) {
+          const region = regions(reference).get(item.binding.key);
+          valid(region);
+          validatePlacement(item, region);
+        } else valid(missing?.has(item.binding.reference));
       }
       valid(!seen.has(item.id));
       seen.add(item.id);

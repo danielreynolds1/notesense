@@ -6,6 +6,8 @@ import type {
   Illustration,
 } from "../model/background";
 import type { Bounds } from "../model/geometry";
+import type { NoteItem } from "../model/page";
+import { relativeCentre } from "../model/placement";
 import {
   maxImageBytes,
   pngSize,
@@ -88,12 +90,27 @@ function checkOutlines(value: unknown) {
   return paths.length;
 }
 
+const maxWidth = 16_384 + 2 * 32;
+const maxHeight = 5_000_000;
+
+// A note can sit beyond the sheet. Check its actual fractions once against
+// the largest possible target, including revisions appended in the future.
+export function validatePlacement(item: NoteItem, from: Bounds) {
+  const { x, y, u, v } = relativeCentre(item, from);
+  valid(Number.isFinite(Math.abs(u) * maxWidth + Math.abs(x)));
+  valid(Number.isFinite(Math.abs(v) * maxHeight + Math.abs(y)));
+}
+
 function validateLayout(value: unknown, images: Set<string>): asserts value is Layout {
   version(record(value).version);
   const layout = fields(value, ["version", "bounds", "drawings", "outlines", "regions"]);
   const area = bounds(layout.bounds);
   valid(
-    area.top === 0 && area.left === -area.right && area.right <= 8224 && area.bottom <= 5_000_000,
+    area.top === 0 &&
+      area.left === -area.right &&
+      Number.isFinite(maxWidth / area.right) &&
+      area.right <= maxWidth / 2 &&
+      area.bottom <= maxHeight,
   );
   const outlines = checkOutlines(layout.outlines);
   const keys = new Set<string>();
@@ -102,7 +119,11 @@ function validateLayout(value: unknown, images: Set<string>): asserts value is L
     const key = anchorKey(raw.key);
     valid(!keys.has(key) && keys.size < 50_000);
     keys.add(key);
-    bounds(raw.bounds, area);
+    const box = bounds(raw.bounds, area);
+    // A corrupt, subnormal extent can be positive but unusable even for
+    // coordinates inside the worksheet. Recover the notes without this layout.
+    valid(Number.isFinite((maxWidth / (box.right - box.left)) * maxWidth));
+    valid(Number.isFinite((maxHeight / (box.bottom - box.top)) * maxHeight));
   }
   const drawings = collection(layout.drawings);
   valid(drawings.length > 0 && drawings.length <= 400_000);

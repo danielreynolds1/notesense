@@ -17,15 +17,19 @@ export function translateItem(item: NoteItem, delta: Point): NoteItem {
   return { ...item, bounds, points: [move(first), ...rest.map(move)] };
 }
 
-// Translate each complete painted item around its own centre. Fractions outside
-// [0,1] deliberately preserve relationships to labels in the margin.
-export function placeItem(item: NoteItem, from: Bounds, to: Bounds): NoteItem {
-  if (from === to) return item;
+// Fractions outside [0,1] preserve relationships to labels in the margin.
+export function relativeCentre(item: NoteItem, from: Bounds) {
   const { left, right, top, bottom } = item.bounds;
   const x = left / 2 + right / 2;
   const y = top / 2 + bottom / 2;
   const u = (x - from.left) / (from.right - from.left);
   const v = (y - from.top) / (from.bottom - from.top);
+  return { x, y, u, v };
+}
+
+export function placeItem(item: NoteItem, from: Bounds, to: Bounds): NoteItem {
+  if (from === to) return item;
+  const { x, y, u, v } = relativeCentre(item, from);
   const dx = to.left + u * (to.right - to.left) - x;
   const dy = to.top + v * (to.bottom - to.top) - y;
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) throw new RangeError("Invalid anchor geometry");

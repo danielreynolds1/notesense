@@ -21,6 +21,7 @@ test("format 2 preserves hidden items once, complete editions, original bytes an
 });
 test("reject replacement records, lossy conversions and unsafe drawing instructions", () => {
   const r = illustrated();
+  const narrow = { left: -Number.MIN_VALUE, right: Number.MIN_VALUE, top: 0, bottom: 32 };
   const decode = (editions: unknown[]) =>
     decodePage({
       ...full,
@@ -34,6 +35,17 @@ test("reject replacement records, lossy conversions and unsafe drawing instructi
     [{ ...r, assets: [] }],
     [{ ...r, assets: [{ ...r.assets[0], bytes: new Uint8Array([1, 2]) }] }],
     [{ ...r, layout: { ...r.layout, version: 2 } }],
+    [
+      {
+        ...r,
+        layout: {
+          ...r.layout,
+          bounds: narrow,
+          drawings: [{ ...r.layout.drawings[0], bounds: narrow }],
+          regions: [{ key: "Q2", bounds: narrow }],
+        },
+      },
+    ],
     [{ ...r, layout: { ...r.layout, regions: [] } }],
     [{ ...r, layout: { ...r.layout, outlines: [[["url", 1, 2]]] } }],
     [{ ...r, layout: { ...r.layout, drawings: [{ kind: "html", bounds: r.layout.bounds }] } }],
@@ -78,6 +90,10 @@ test("document, text and layout versions are independent and white pages cannot 
     }),
   ).toThrow(/different version/);
   expect(() => decodePage(withBox({ ...box, version: 2 }))).toThrow(/different version/);
+  const stroke = layer.items[1]!;
+  expect(() =>
+    decodePage(withBox({ ...stroke, points: [{ x: Number.MAX_VALUE, y: 100 }] })),
+  ).toThrow(/damaged/);
   expect(() =>
     decodePage(withBox({ ...box, binding: { key: "Q2", reference: "missing" } })),
   ).toThrow(/damaged/);
