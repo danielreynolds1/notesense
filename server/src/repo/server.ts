@@ -6,11 +6,44 @@ import { identity, type Provider } from "./identity";
 import { openSocket, type OperatorOptions } from "./socket";
 import { RepositoryPool } from "./pool";
 import type { Settings } from "./operations";
-import { check, id, readRequest, commitRequest, refreshRequest } from "./contract";
+import { check, id, readRequest, commitRequest, refreshRequest, queryRequest } from "./contract";
 
 type Path = { Params: Record<string, string>; Querystring: Record<string, string> };
 function routes(app: FastifyInstance, pool: RepositoryPool) {
   const path = api + "/pages/:page";
+  app.post(api + "/search", async (req, reply) => {
+    const input = queryRequest(req.body);
+    if (!input.query.trim()) return pool.read("list", req.viewer, input.after);
+    const cancelled = new Int32Array(new SharedArrayBuffer(4));
+    const abort = () => Atomics.store(cancelled, 0, 1);
+    if (reply.raw.destroyed) abort();
+    reply.raw.once("close", abort);
+    try {
+      const start = performance.now();
+      const { result, queue, sqlite } = await pool.read(
+        "timedSearch",
+        req.viewer,
+        input,
+        cancelled,
+        start,
+      );
+      const spans = {
+        directory: req.directoryMs,
+        queue,
+        sqlite,
+        service: performance.now() - start + req.directoryMs,
+      };
+      reply.header(
+        "Server-Timing",
+        Object.entries(spans)
+          .map(([key, duration]) => key + ";dur=" + duration.toFixed(3))
+          .join(", "),
+      );
+      return result;
+    } finally {
+      reply.raw.off("close", abort);
+    }
+  });
   app.get<Path>(api + "/pages", (req) => pool.read("list", req.viewer, req.query.after));
   app.get<Path>(api + "/changes", (req) => pool.read("changes", req.viewer, req.query.since));
   app.get<Path>(path, async (req) => {

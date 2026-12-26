@@ -1,3 +1,4 @@
+import { timedSearch } from "./search";
 import { annotate } from "./edits";
 import type { Viewer } from "./access";
 import type { Commit } from "../../../web/src/repository/protocol";
@@ -9,6 +10,7 @@ export type Settings = { root: string; tenant: string; history: string; readOnly
 export function operations(settings: Settings) {
   return {
     read: {
+      timedSearch,
       list,
       inspect,
       changes,

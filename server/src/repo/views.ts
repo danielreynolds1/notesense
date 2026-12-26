@@ -192,23 +192,28 @@ export function windowOf<T extends Head>(
         : null,
   };
 }
+// Read the two disjoint ordered streams through their own recency indexes.
+// The outer merge sorts at most twice the requested window.
+export const recentSql = `SELECT * FROM (
+  SELECT * FROM (SELECT ${headFields} FROM pages p INDEXED BY recent ${personalJoin}
+   WHERE p.editedAt<=$time AND (p.editedAt<$time OR p.id>$last)
+   AND (m.editedAt IS NULL OR p.editedAt>=m.editedAt) AND ${allowed}
+   ORDER BY p.editedAt DESC,p.id LIMIT $limit)
+  UNION ALL
+  SELECT * FROM (SELECT ${headFields} FROM personal m INDEXED BY mine CROSS JOIN pages p ON p.id=m.page
+   WHERE m.author=$viewer AND m.editedAt<=$time AND (m.editedAt<$time OR m.page>$last)
+   AND m.editedAt>p.editedAt AND ${allowed}
+   ORDER BY m.editedAt DESC,m.page LIMIT $limit)
+ ) ORDER BY editedAt DESC,id LIMIT $limit`;
+export function recent(db: Store, v: Viewer, key: Position, limit: number) {
+  return db
+    .prepare(recentSql)
+    .all({ ...parameters(v), $last: key.id, $time: key.editedAt, $limit: limit }) as Head[];
+}
 export function list(db: Store, v: Viewer, after?: string) {
   return atomic(
     db,
-    () =>
-      windowOf(
-        db,
-        v,
-        "list",
-        after,
-        (key) =>
-          db
-            .prepare(`SELECT ${headFields} FROM pages p ${personalJoin}
-   WHERE ${allowed} AND (max(p.editedAt,coalesce(m.editedAt,0))<$time OR
-    (max(p.editedAt,coalesce(m.editedAt,0))=$time AND p.id>$last))
-   ORDER BY editedAt DESC,p.id LIMIT ${batchSize + 1}`)
-            .all({ ...parameters(v), $last: key.id, $time: key.editedAt }) as Head[],
-      ),
+    () => windowOf(db, v, "list", after, (key) => recent(db, v, key, batchSize + 1)),
     "read",
   );
 }

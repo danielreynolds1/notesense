@@ -35,6 +35,8 @@ export function excerpt(display: string, normalised: string, query: string) {
   }
   const left = pieces.containing(Math.max(0, start - 44))!.index;
   const last = pieces.containing(Math.min(display.length - 1, start + 112, end + 44))!;
-  const right = last.index + last.segment.length;
+  let right = last.index + last.segment.length;
+  if (right - left > 158) right = pieces.containing(left + 158)!.index;
+  if (right <= left) return "…";
   return (left ? "…" : "") + display.slice(left, right) + (right < display.length ? "…" : "");
 }
