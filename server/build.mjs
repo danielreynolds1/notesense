@@ -4,14 +4,20 @@ import manifest from "./package.json" with { type: "json" };
 
 rmSync("dist", { recursive: true, force: true });
 await build({
-  entryPoints: globSync(["src/{main,*.worker}.ts", "tests/*.test.ts", "tests/connected.ts"]),
+  entryPoints: globSync([
+    "src/{main,*.worker}.ts",
+    "tests/*.test.ts",
+    "tests/connected.ts",
+    "tests/workload.ts",
+    "tests/measure.ts",
+  ]),
   bundle: true,
-  loader: { ".html": "text", ".md": "text" },
+  loader: { ".html": "text", ".md": "text", ".woff": "dataurl" },
   platform: "node",
   target: "node26",
   format: "esm",
   outdir: "dist",
   outbase: ".",
   sourcemap: true,
-  external: [...Object.keys(manifest.dependencies), "jose"],
+  external: [...Object.keys(manifest.dependencies), "jose", "fontkit"],
 });

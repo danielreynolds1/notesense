@@ -1,3 +1,4 @@
+import { search } from "./search";
 import { list, changes } from "./catalogue";
 import { maintain } from "./maintenance";
 import { publish } from "./publication";
@@ -20,7 +21,7 @@ export function operations(root: string) {
           .map((row) => String(row.owner)),
     },
     write: { settings, identity, stage, publish, maintain },
-    read: { settings, identity, progress, list, changes, readPage, readItems, readObject },
+    read: { search, settings, identity, progress, list, changes, readPage, readItems, readObject },
   };
 }
 

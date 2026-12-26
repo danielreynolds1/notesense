@@ -9,6 +9,21 @@ type Call = { Params: Params; Querystring: Params };
 
 export function routes(app: FastifyInstance, pool: Pool, clock?: () => number) {
   const now = clock ?? Date.now;
+  app.post(api + "/search", async (req, reply) => {
+    const input = validate(() => {
+      const { query, after } = fields(req.body, ["query"], ["after"]);
+      ensure(typeof query === "string" && (after === undefined || typeof after === "string"));
+      return { query, ...(after !== undefined && { after }) };
+    });
+    const cancel = new Int32Array(new SharedArrayBuffer(4));
+    const stop = () => Atomics.store(cancel, 0, 1);
+    reply.raw.once("close", stop);
+    try {
+      return await pool.read(req.account.owner, "search", input, cancel);
+    } finally {
+      reply.raw.off("close", stop);
+    }
+  });
   app.get<Call>(api + "/pages", async (req) => {
     const { state = "active", after } = req.query;
     ensure(state === "active" || state === "trash");
