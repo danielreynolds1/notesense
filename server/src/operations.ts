@@ -1,3 +1,5 @@
+import { readPage, readItems, readObject } from "./pages";
+import { stage, progress } from "./uploads";
 import { sessions } from "./sessions";
 import { identity, provision, settings, type Db } from "./database";
 
@@ -14,8 +16,8 @@ export function operations(root: string) {
           .all()
           .map((row) => String(row.owner)),
     },
-    write: { settings, identity },
-    read: { settings, identity },
+    write: { settings, identity, stage },
+    read: { settings, identity, progress, readPage, readItems, readObject },
   };
 }
 

@@ -22,7 +22,13 @@ export function validate<T>(read: () => T) {
   } catch (error) {
     if (error instanceof DocumentError)
       throw new ServiceError(error.reason === "unsupported" ? "unsupported" : "invalid");
-    if (error instanceof RangeError || error instanceof SyntaxError)
+    if (
+      error instanceof RangeError ||
+      error instanceof SyntaxError ||
+      (error instanceof TypeError &&
+        "code" in error &&
+        error.code === "ERR_ENCODING_INVALID_ENCODED_DATA")
+    )
       throw new ServiceError("invalid");
     throw error;
   }

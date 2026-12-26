@@ -19,11 +19,11 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 3. Persist editable pages and reusable objects
 
-- [ ] 3.1 Store versioned page manifests, ordered layer and item references, immutable payloads, editions and page-owned assets. Round-trip white and illustrated pages through a database restart and compare identities, properties, layout and editability, excluding device and session state.
-- [ ] 3.2 Implement bounded resumable staging and authenticated progress reads. Test interruptions, identical and mismatched retries, integrity and size failures, quota limits, wrong owner or page, abandonment and restaging.
-- [ ] 3.3 Validate and pin complete object sets before publication. Test missing diagrams, invalid encodings, expired uploads, cross-page references and cancellation with no change to the prior readable version.
-- [ ] 3.4 Resolve creations, ordered deltas and replacement manifests against the exact base. Compare their resulting documents after insert, edit, reorder, erase and edition append. Assert one dot on the dense worksheet needs only its new payload and ordering and version data.
-- [ ] 3.5 Serve version-pinned page and inert object reads. Test a version change midway through a download, safe content headers and foreign identifiers. Document the resumable transfer example and replay it against an isolated account.
+- [x] 3.1 Store versioned page manifests, ordered layer and item references, immutable payloads, editions and page-owned assets. Round-trip white and illustrated pages through a database restart and compare identities, properties, layout and editability, excluding device and session state.
+- [x] 3.2 Implement bounded resumable staging and authenticated progress reads. Test interruptions, identical and mismatched retries, integrity and size failures, quota limits, wrong owner or page, abandonment and restaging.
+- [x] 3.3 Validate and pin complete object sets before publication. Test missing diagrams, invalid encodings, expired uploads, cross-page references and cancellation with no change to the prior readable version.
+- [x] 3.4 Resolve creations, ordered deltas and replacement manifests against the exact base. Compare their resulting documents after insert, edit, reorder, erase and edition append. Assert one dot on the dense worksheet needs only its new payload and ordering and version data.
+- [x] 3.5 Serve version-pinned page and inert object reads. Test a version change midway through a download, safe content headers and foreign identifiers. Document the resumable transfer example and replay it against an isolated account.
 
 ## 4. Derive and maintain searchable text
 

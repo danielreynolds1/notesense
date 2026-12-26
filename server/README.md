@@ -47,3 +47,14 @@ Sign-in starts with a same-origin POST to `/api/v1/sign-in`. Navigate to the ret
 Read `GET /api/v1/session` for the active account. Every private call requires X-Owner and X-Context matching that session. Send the same origin and X-CSRF on POST, PUT, PATCH and DELETE. End the session with `POST /api/v1/sign-out`. A stale tab must stop sending and discard responses when its account or session changes. See the [session](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) guidance.
 
 For a local rehearsal run `pnpm run build && node --test dist/tests/auth.test.js` in `server/`. The tests start a disposable loopback issuer, sign in two owners, restart the service, revoke and expire sessions, and check malformed callbacks. Only test code allows HTTP discovery. To exercise writing without a provider run `pnpm run build && pnpm run test:release` in `web/`.
+
+## Upload and read a worksheet
+
+Run `pnpm run build && node --test dist/tests/uploads.test.js dist/tests/reads.test.js` to replay this sequence against two disposable owners. All paths below start at `/api/v1` and use the account headers described above.
+
+1. Allocate a unique upload ID per source file, layout or image. Compute the length and SHA-256 of the exact bytes. Layouts use UTF-8 JSON. Use the accepted source bytes and the editor's validated PNG renditions for images.
+2. For a 262,148 byte source, PUT the first 262,144 bytes as `application/octet-stream` to `/uploads/object/parts/0?page=page&edition=edition&kind=source&bytes=262148&digest=<lowercase hex>`. Resume after a disconnect with `GET /uploads/object?page=page&edition=edition`. A partial response lists received zero-based part numbers. PUT the last four bytes to part 1 with the same metadata.
+3. An identical part can be retried. A conflicting retry is rejected. Wait for `complete` on every object before submitting the page mutation. An interrupted staging area expires after 24 hours, with 512 MiB and 50,000 objects reserved at most per account. An expired upload can be restaged after checking for an existing publication receipt.
+4. Fetch `GET /pages/page?manifest=1` for references or omit the flag to include editable item values. POST the returned version and up to 4,096 missing layer and item ID pairs to `/pages/page/items`. Use `GET /pages/page/objects/object?version=<version>` for a referenced object. On HTTP 412 discard the partial download and restart at the new head. Validate identities, checksums and document structure before installing the result.
+
+Only a published, active page grants access to its objects. The server serves them as inert attachments. Unpublished bytes never appear in catalogue or search results.

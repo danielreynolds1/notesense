@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import assets from "@fastify/static";
+import { routes } from "./routes";
 import { Pool } from "./pool";
 import { accountRoutes, authentication, type Provider } from "./auth";
 
@@ -22,6 +23,7 @@ export function createServer(options: Options) {
   app.register(async (scoped) => {
     scoped.addHook("onRequest", guard);
     accountRoutes(scoped, pool);
+    routes(scoped, pool, options.now ?? Date.now);
   });
   app.get("/api/v1/health", async () => ({ ready: true }));
   app.register(assets, { root: options.webRoot });
