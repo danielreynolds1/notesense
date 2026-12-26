@@ -1,4 +1,4 @@
-import { openDatabase, request, transact } from "../../src/storage/database";
+import { openDatabase, pageRange, request, transact } from "../../src/storage/database";
 import { listPages } from "../../src/storage/catalogue";
 import { editions } from "../../src/storage/editions";
 import { union } from "../../src/model/geometry";
@@ -49,6 +49,42 @@ async function inspect(id: string) {
     })),
   };
 }
+
+// The built importer supplied the first approved background. With its tab
+// closed, seed the exact stroke workload used by the white page benchmark.
+async function seedNotes(id: string) {
+  const data = await db;
+  const token = crypto.randomUUID();
+  const { owner } = await claimPage(data, id, token);
+  if (!owner) throw new Error("The worksheet is in use");
+  try {
+    const base = await readPage(data, id);
+    if (base.page.background.kind !== "document" || base.page.layers.some((l) => l.items.length))
+      throw new Error("Expected a new empty worksheet");
+    await savePage(data, {
+      base,
+      token,
+      title: base.title,
+      editedAt: Date.now(),
+      writeId: crypto.randomUUID(),
+      page: { ...base.page, layers: densePage().layers },
+    });
+  } finally {
+    await owner.release();
+  }
+}
+
+async function counts(id: string) {
+  const names = ["items", "images", "backgrounds", "revisions"] as const;
+  return transact(await db, [...names], "readonly", async (table) =>
+    Object.fromEntries(
+      await Promise.all(
+        names.map(async (name) => [name, await request(table(name).count(pageRange(id)))]),
+      ),
+    ),
+  );
+}
+
 // Compare the accepted layout to what is actually painted in the separate
 // editor tab. Never inject test state into the editor's React tree.
 async function inspectWorksheet(title: string) {
@@ -84,6 +120,8 @@ async function inspectWorksheet(title: string) {
 
 Object.assign(window, {
   seed,
+  seedNotes,
+  counts,
   inspectPage: inspect,
   inspectWorksheet,
   damageDiagram: async (key: string[]) =>
