@@ -59,7 +59,15 @@ Matching Markdown paragraph
 Circle the **highest value**.
 ```
 
-The importer limits a file to 16 MiB, 50,000 nodes, 64 levels, 256 table columns, 256 characters per key, 200,000 laid-out glyphs and 30 seconds of work. Each diagram may use up to 16 million pixels with a maximum side of 16,384 pixels. The total is 32 million pixels. Simplify a document that exceeds the limits. Review any omissions before acceptance.
+The importer checks these limits before offering a preview. If a document is too large, split it into shorter lessons or simplify its tables. If a single image or anchor fails a check, look for a placeholder or an unavailable target in the preview. After 100 notices the preview reports that further notices were omitted.
+
+| Part              | Limit                                                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File and parsing  | 16 MiB of UTF-8, 50,000 nodes, 64 levels of nesting, 30 seconds for preparation                                                                          |
+| Table and anchor  | 256 columns per table, 256 characters per anchor key                                                                                                     |
+| Layout            | 800 units of content width by default, up to 16,384 with explicit sizing, plus 32 units of padding on each side. Maximum total height of 5,000,000 units |
+| Type and linework | Text sizes from 4 to 144 px, 200,000 laid-out glyphs, 500,000 outline commands and 400,000 drawing records                                               |
+| Images            | 16,384 pixels per side, 16 million pixels per diagram and 32 million pixels across all diagrams                                                          |
 
 The importer bundles Latin faces of [Noto Sans](public/licences/noto-sans.txt) and [Noto Sans Mono](public/licences/noto-sans-mono.txt). It reports substituted fonts and missing characters.
 
@@ -127,7 +135,7 @@ Use Tailwind CSS v4 utilities in the React components. [The shared stylesheet](s
 
 The navigation bar shows the page coordinates under the centre of the view. X increases to the right and Y increases downwards. To zoom into a detail, point at it and turn the wheel. The detail stays under the cursor as the centre changes. The plus and minus buttons keep the centre fixed.
 
-The Layers panel lists the frontmost layer first. The white background is permanent and read-only.
+The Layers panel lists the frontmost layer first. The permanent read-only background includes the selected worksheet on imported pages and extends as white space in every direction.
 
 ## Drawing and highlighting
 
