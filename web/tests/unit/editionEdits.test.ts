@@ -13,7 +13,9 @@ import {
 } from "../../src/editor/selectors";
 import { eraserPath } from "../../src/model/eraser";
 import { enclosedIds, itemAt, textAt } from "../../src/model/selection";
-import { pair, three } from "../fixtures/editions";
+import { pair, three, trace100, trace200 } from "../fixtures/editions";
+import { appendRevision, createPage, updateLayer } from "../../src/model/page";
+import { createTextBox } from "../../src/model/text";
 import { labelA, sketch } from "../fixtures/sketches";
 import { revision } from "../fixtures/background";
 import { historyStep } from "../../src/editor/history";
@@ -65,7 +67,7 @@ test("the same translated layer drives clipping, taps, lasso, rectangle, text an
     expect(missingAnchors(state)).toHaveLength(id === "r3" ? 2 : 0);
   }
 });
-test("Fit includes locked fallback items, omits hidden layers and never uses the worksheet extent", () => {
+test("Fit includes locked fallback items, omits hidden layers and never uses the report extent", () => {
   const locked = act(
     ready,
     { type: "layer/lock", id: "notes", locked: true },
@@ -172,7 +174,63 @@ test("Undo restores canonical slots under a different edition and respects hidde
     revisions: [{ id: "r1" }, { id: "r2" }, { id: "r3" }, { id: "fourth" }],
   });
 });
-test("erase and delete target shared items, restored once with their original associations", () => {
+test("an observation first attached to the corrected graph can be edited on the earlier graph", () => {
+  const report = appendRevision(createPage("VIB-17", "notes", trace100), trace200);
+  const label = createTextBox(
+    "mount",
+    { left: 620, top: 176, right: 740, bottom: 224 },
+    {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          attrs: { align: "left" },
+          content: [
+            { type: "text", text: "Check" },
+            { type: "hard_break" },
+            { type: "text", text: "mount" },
+          ],
+        },
+      ],
+    },
+  );
+  const initial = initialiseEditor(updateLayer(report, "notes", (l) => ({ ...l, items: [label] })));
+  expect(initial.revisionId).toBe(trace200.id);
+  const selected = choose(initial, new Set([label.id]));
+  const attached = reduceEditor(selected, attach(selected, "vibration-trace"));
+  const earlier = reduceEditor(attached, visit(trace100.id));
+  const oldBounds = { left: 340, top: 76, right: 460, bottom: 124 };
+  expect(displayTarget(earlier)?.items).toEqual([
+    {
+      ...label,
+      bounds: oldBounds,
+      binding: { key: "vibration-trace", reference: trace200.id },
+    },
+  ]);
+  const edited = createTextBox(label.id, oldBounds, {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        attrs: { align: "left" },
+        content: [{ type: "text", text: "Mount secure" }],
+      },
+    ],
+  });
+  const later = act(
+    earlier,
+    { type: "tool/select", tool: "text" },
+    { type: "text/start", id: "edit", layerId: "notes", at: { x: 400, y: 100 } },
+    { type: "text/finish", id: "edit", box: edited },
+    visit(trace200.id),
+  );
+  expect(displayTarget(later)?.items).toMatchObject([{ ...label, doc: edited.doc }]);
+  expect(later.page.layers[0]?.items).toHaveLength(1);
+  const independent = initialiseEditor(createPage("another", "notes", trace200));
+  expect(displayTarget(independent)?.items).toEqual([]);
+});
+
+test("erasing or deleting affects every revision and Undo restores the original attachments once", () => {
   const cleared = act(
     ready,
     { type: "tool/select", tool: "eraser" },
@@ -180,6 +238,15 @@ test("erase and delete target shared items, restored once with their original as
     { type: "ink/erase", id: "erase", ids: new Set([sketch.id]) },
   );
   const deleted = act(choose(cleared, new Set([labelA.id])), { type: "selection/delete" });
+  for (const id of ["r1", "r2", "r3"]) {
+    expect(displayTarget(reduceEditor(cleared, visit(id)))?.items.map((item) => item.id)).toEqual([
+      labelA.id,
+      "arrow",
+    ]);
+    expect(displayTarget(reduceEditor(deleted, visit(id)))?.items.map((item) => item.id)).toEqual([
+      "arrow",
+    ]);
+  }
   expect(deleted.history.undo).toHaveLength(2);
   expect(missingAnchors(deleted)).toHaveLength(0);
   const back = act(deleted, visit("r1"), undo, undo);

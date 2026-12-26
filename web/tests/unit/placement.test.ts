@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { createStroke } from "../../src/model/ink";
 import { cell, revision } from "../fixtures/background";
+import { trace100, trace200 } from "../fixtures/editions";
 import { labelA, sketch } from "../fixtures/sketches";
 import { frame, regions, placeItem } from "../../src/model/placement";
 import type { DocumentBackground } from "../../src/model/background";
@@ -35,6 +36,43 @@ test("translate each item's centre with no change to dimensions or brush", () =>
   });
   expect(placeItem(stroke, a.bounds, a.bounds)).toBe(stroke);
   expect(() => placeItem(stroke, cell(0, 0, 0).bounds, b.bounds)).toThrow(RangeError);
+});
+
+test("a circle stays 60% across and 25% down a corrected trace, even when the time range doubles", () => {
+  const circle = createStroke("peak", sketch.brush, [
+    { x: 410, y: 100 },
+    { x: 407, y: 107 },
+    { x: 400, y: 110 },
+    { x: 393, y: 107 },
+    { x: 390, y: 100 },
+    { x: 393, y: 93 },
+    { x: 400, y: 90 },
+    { x: 407, y: 93 },
+    { x: 410, y: 100 },
+  ]);
+  const background: DocumentBackground = {
+    kind: "document",
+    revisions: [trace100, trace200, revision("omitted"), { ...trace100, id: "restored" }],
+  };
+  const mark = { ...circle, binding: { key: "vibration-trace", reference: trace100.id } };
+  const corrected = frame(background, trace200.id)!.resolve(mark);
+  expect(corrected.missing).toBe(false);
+  const { left, right, top, bottom } = corrected.item.bounds;
+  expect([(left + right) / 2, (top + bottom) / 2]).toEqual([680, 200]);
+  expect(corrected.item).toEqual({
+    ...mark,
+    bounds: { left: 668, top: 188, right: 692, bottom: 212 },
+    points: circle.points.map(({ x, y }) => ({ x: x + 280, y: y + 100 })),
+  });
+  expect(frame(background, "omitted")!.resolve(mark)).toEqual({ ...corrected, missing: true });
+  expect(frame(background, "restored")!.resolve(mark)).toMatchObject({
+    item: mark,
+    missing: false,
+  });
+  expect(frame(background, trace100.id)!.resolve(mark).item).toBe(mark);
+  for (const { id } of background.revisions) {
+    expect(frame(background, id)!.resolve(circle)).toEqual({ item: circle, missing: false });
+  }
 });
 
 const bindings = { key: "Q2", reference: "one" };
@@ -141,7 +179,7 @@ test("reflow and width changes keep the displayed top left and use the new centr
   expect(at(wider, "one")?.[1]?.bounds.left).toBe(175);
 });
 
-test("the separate strokes of a word spread out when the answer cell doubles in width", () => {
+test("the separate strokes of a word spread out when the measurement cell doubles in width", () => {
   const strokes = [150, 160].map((x) =>
     createStroke(String(x), sketch.brush, [
       { x, y: 180 },
