@@ -28,3 +28,22 @@ Open `http://127.0.0.1:3000/` locally. Check `GET /api/v1/health` for readiness.
 Startup checks for FTS5 trigram support. A control database maps owners to private files. All writers use WAL, full synchronous commits and foreign key enforcement. Reads use separate read-only connections. Set `NOTESENSE_WORKERS` to 2–16 (default 4). The pool bounds queued work and serialises writes per owner. Each worker retains at most eight handles and releases idle ones after about a minute. The service rejects newer schemas and a missing previously provisioned library. Stop and restore the verified data if that happens.
 
 Run `pnpm run check` in `server/` to test the two page formats, API preconditions, migration rollback, SQLite settings, owner isolation, restart and handle cleanup. Tests use disposable databases.
+
+## Enable private libraries
+
+Register one confidential web client with an [OpenID Connect provider](https://openid.net/specs/openid-connect-core-1_0.html). Enable authorisation code flow with [PKCE S256](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1.1), client secret basic authentication, signed ID tokens and the openid and profile scopes. Register exactly `https://notes.example.org/api/v1/callback` with your own host substituted. Use the provider's canonical issuer including its path. Provide these environment variables to the service.
+
+| Variable           | Meaning                                                                         |
+| ------------------ | ------------------------------------------------------------------------------- |
+| NOTESENSE_ORIGIN   | Public HTTPS origin, e.g. `https://notes.example.org`, without a trailing slash |
+| OIDC_ISSUER        | HTTPS issuer with discovery metadata and signing keys                           |
+| OIDC_CLIENT_ID     | Registered web client ID                                                        |
+| OIDC_CLIENT_SECRET | Secret injected by the service manager, kept off disk and out of the web build  |
+
+Omit all four to disable sign-in. Forward the original Origin header and cookies. Disable API and callback caching and request logging at the proxy. Keep query strings, cookies, authorisation codes, bodies and returned data out of diagnostics. The server reads enrolled notes and source files to store and index them. Protect the service, its host and all backups accordingly.
+
+Sign-in starts with a same-origin POST to `/api/v1/sign-in`. Navigate to the returned location. The single-use login cookie and state expire after five minutes. The service checks the callback, PKCE verifier, state, nonce, issuer, audience, expiry and signature. Issuer and subject identify the owner even if names or email addresses coincide. Successful authentication rotates a host-only Secure HttpOnly SameSite=Lax cookie valid for seven days. No provider tokens are sent to the editor.
+
+Read `GET /api/v1/session` for the active account. Every private call requires X-Owner and X-Context matching that session. Send the same origin and X-CSRF on POST, PUT, PATCH and DELETE. End the session with `POST /api/v1/sign-out`. A stale tab must stop sending and discard responses when its account or session changes. See the [session](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) guidance.
+
+For a local rehearsal run `pnpm run build && node --test dist/tests/auth.test.js` in `server/`. The tests start a disposable loopback issuer, sign in two owners, restart the service, revoke and expire sessions, and check malformed callbacks. Only test code allows HTTP discovery. To exercise writing without a provider run `pnpm run build && pnpm run test:release` in `web/`.

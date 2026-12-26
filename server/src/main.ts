@@ -1,8 +1,10 @@
+import { environment } from "./auth";
 import { resolve } from "node:path";
 import { createServer } from "./app";
 
 process.umask(0o077);
 const app = createServer({
+  provider: environment(process.env),
   webRoot: resolve("../web/dist"),
   data: resolve(process.env.NOTESENSE_DATA ?? "data"),
   workers: Number(process.env.NOTESENSE_WORKERS ?? 4),

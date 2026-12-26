@@ -11,12 +11,15 @@
     "check": "oxfmt --check . && oxlint --deny-warnings src tests && tsc --noEmit && pnpm run build && pnpm test"
   },
   "dependencies": {
+    "@fastify/cookie": "11.1.6",
     "@fastify/static": "11.0.0",
-    "fastify": "5.12.10"
+    "fastify": "5.12.10",
+    "openid-client": "6.9.1"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
     "esbuild": "0.28.2",
+    "jose": "6.3.1",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "typescript": "7.1.2"

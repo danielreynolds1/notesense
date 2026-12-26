@@ -10,6 +10,15 @@ export const controlSchema = [
     owner TEXT PRIMARY KEY, issuer TEXT NOT NULL, subject TEXT NOT NULL,
     ready INTEGER NOT NULL DEFAULT 0, UNIQUE(issuer, subject)
   ) STRICT;`,
+  `CREATE TABLE attempts (
+     hash TEXT PRIMARY KEY, state TEXT NOT NULL, nonce TEXT NOT NULL, verifier TEXT NOT NULL,
+     callback TEXT NOT NULL, expires INTEGER NOT NULL
+   ) STRICT;
+   CREATE TABLE sessions (
+     hash TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES accounts(owner), label TEXT NOT NULL,
+     epoch TEXT NOT NULL, context TEXT NOT NULL UNIQUE, csrf TEXT NOT NULL, expires INTEGER NOT NULL
+   ) STRICT;
+   CREATE INDEX session_expiry ON sessions(expires);`,
 ];
 export const librarySchema = [
   `CREATE TABLE library (owner TEXT PRIMARY KEY, epoch TEXT NOT NULL) STRICT;`,

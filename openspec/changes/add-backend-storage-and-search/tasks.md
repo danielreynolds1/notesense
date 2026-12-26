@@ -12,10 +12,10 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 2. Authenticate the owner and isolate account operations
 
-- [ ] 2.1 Add OpenID Connect sign-in with code flow, PKCE and issuer plus subject mapping. Exercise a test issuer with valid, expired, replayed and mismatched callbacks and two subjects sharing an email address.
-- [ ] 2.2 Add rotated revocable sessions, session context, protected cookies, origin and CSRF checks, sign-out and expiry. Test an old A tab under B's cookie, request forgery, revoked access and a service restart.
-- [ ] 2.3 Resolve storage exclusively from the authenticated owner and add reusable [isolation tests](specs/remote-pages/spec.md) for every account route as it lands. Assert consistent missing and foreign responses, private uncached data and logs free of credentials, queries and page material.
-- [ ] 2.4 Document the HTTPS origin, callback, provider settings, account mapping and server access to plaintext. Run the documented sign-in and sign-out flow with a local test provider and confirm anonymous local writing still works.
+- [x] 2.1 Add OpenID Connect sign-in with code flow, PKCE and issuer plus subject mapping. Exercise a test issuer with valid, expired, replayed and mismatched callbacks and two subjects sharing an email address.
+- [x] 2.2 Add rotated revocable sessions, session context, protected cookies, origin and CSRF checks, sign-out and expiry. Test an old A tab under B's cookie, request forgery, revoked access and a service restart.
+- [x] 2.3 Resolve storage exclusively from the authenticated owner and add reusable [isolation tests](specs/remote-pages/spec.md) for every account route as it lands. Assert consistent missing and foreign responses, private uncached data and logs free of credentials, queries and page material.
+- [x] 2.4 Document the HTTPS origin, callback, provider settings, account mapping and server access to plaintext. Run the documented sign-in and sign-out flow with a local test provider and confirm anonymous local writing still works.
 
 ## 3. Persist editable pages and reusable objects
 

@@ -4,7 +4,7 @@ import manifest from "./package.json" with { type: "json" };
 
 rmSync("dist", { recursive: true, force: true });
 await build({
-  entryPoints: globSync(["src/{main,*.worker}.ts", "tests/*.test.ts"]),
+  entryPoints: globSync(["src/{main,*.worker}.ts", "tests/*.test.ts", "tests/connected.ts"]),
   bundle: true,
   loader: { ".html": "text", ".md": "text" },
   platform: "node",
@@ -13,5 +13,5 @@ await build({
   outdir: "dist",
   outbase: ".",
   sourcemap: true,
-  external: Object.keys(manifest.dependencies),
+  external: [...Object.keys(manifest.dependencies), "jose"],
 });
