@@ -7,6 +7,7 @@ const app = createServer({
   provider: environment(process.env),
   webRoot: resolve("../web/dist"),
   data: resolve(process.env.NOTESENSE_DATA ?? "data"),
+  readOnly: process.env.NOTESENSE_READ_ONLY === "1",
   workers: Number(process.env.NOTESENSE_WORKERS ?? 4),
 });
 try {

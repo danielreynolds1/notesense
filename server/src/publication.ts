@@ -11,6 +11,7 @@ import {
 } from "../../web/src/sync/protocol";
 import { ensure } from "./contract";
 import { type Db, identity, transaction } from "./database";
+import { flush, remember } from "./history";
 import { extract } from "./extract";
 import { pin, verifyEdition } from "./objects";
 import { current, payloads, readManifest, storeRevision, type Current } from "./pages";
@@ -119,6 +120,7 @@ function install(
   const generation = (old?.generation ?? 1) + (work.kind === "content" ? 0 : 1);
   const expiresAt = work.kind === "trash" ? now + recoveryMs : null;
   const sequence = signal(db, id, generation, action, now, expiresAt);
+  if (action === "trash" || action === "restore") remember(db, sequence);
   const version = randomUUID();
   const editedAt = work.kind === "content" ? now : old!.editedAt;
   if (work.kind === "content") {
@@ -158,11 +160,12 @@ export async function publish(db: Db, request: Publication, time?: number): Prom
   // A matching receipt wins over the now-obsolete precondition and any
   // consumed upload IDs, even after a different device has advanced the page.
   const known = receipt(db, command, digest);
+  flush(db);
   if (known) return known;
   const start = time ?? Date.now();
   const previous = compare(db, command, start);
   const work = await prepare(db, request, previous, start);
-  return transaction(db, () => {
+  const outcome = transaction(db, () => {
     const now = time ?? Date.now();
     const replay = receipt(db, command, digest);
     if (replay) return replay;
@@ -177,4 +180,6 @@ export async function publish(db: Db, request: Publication, time?: number): Prom
     );
     return result;
   });
+  if (command.action === "trash" || command.action === "restore") flush(db);
+  return outcome;
 }

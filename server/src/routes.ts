@@ -7,7 +7,7 @@ import type { Pool } from "./pool";
 type Params = Record<string, string>;
 type Call = { Params: Params; Querystring: Params };
 
-export function routes(app: FastifyInstance, pool: Pool, clock?: () => number) {
+export function routes(app: FastifyInstance, pool: Pool, clock?: () => number, readOnly = false) {
   const now = clock ?? Date.now;
   app.post(api + "/search", async (req, reply) => {
     const input = validate(() => {
@@ -43,6 +43,7 @@ export function routes(app: FastifyInstance, pool: Pool, clock?: () => number) {
       url: api + "/pages/:id" + (action === "restore" ? "/restore" : ""),
       bodyLimit: 48 * 1024 * 1024,
       handler: async (req, reply) => {
+        ensure(!readOnly, "unavailable");
         const request = publication(action, req.params.id, req.headers, req.body);
         const result = await pool.write(req.account.owner, "publish", request, clock?.());
         reply.header("ETag", '"' + result.version + '"');
@@ -97,6 +98,7 @@ export function routes(app: FastifyInstance, pool: Pool, clock?: () => number) {
     (_request, body, done) => done(null, body),
   );
   app.put<Call>(api + "/uploads/:id/parts/:n", { bodyLimit: chunkBytes }, async (req) => {
+    ensure(!readOnly, "unavailable");
     ensure(req.body instanceof Uint8Array);
     const { page, edition, bytes, digest, kind } = req.query;
     ensure(kind === "source" || kind === "layout" || kind === "image");

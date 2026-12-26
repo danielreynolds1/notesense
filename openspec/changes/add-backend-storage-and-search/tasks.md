@@ -53,10 +53,10 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 7. Recover the service without reviving deleted pages
 
-- [ ] 7.1 Back up the control data and account databases with their binaries, receipt history and lifecycle checkpoints. Preserve later deletion and restoration records separately. Test a backup during publication and verify every recovered reference belongs to its owner and is readable.
-- [ ] 7.2 Restore into an isolated location, reconcile later lifecycle events and elapsed deadlines, check objects and rebuild the index before serving. Rehearse a snapshot preceding deletion, an intervening restore and an expired worksheet. Verify exact surviving IDs, assets and search results.
-- [ ] 7.3 Rotate the restore epoch, revoke old sessions and require fresh reconciliation. Test pre-restore cursors, receipts, queued changes and stale versions against the restored service, including refusal to reopen writes on failed validation.
-- [ ] 7.4 Document backup protection and retention, verification, recovery and rollback to a compatible reader. Follow the runbook against disposable data and confirm degraded operation preserves all surviving content.
+- [x] 7.1 Back up the control data and account databases with their binaries, receipt history and lifecycle checkpoints. Preserve later deletion and restoration records separately. Test a backup during publication and verify every recovered reference belongs to its owner and is readable.
+- [x] 7.2 Restore into an isolated location, reconcile later lifecycle events and elapsed deadlines, check objects and rebuild the index before serving. Rehearse a snapshot preceding deletion, an intervening restore and an expired worksheet. Verify exact surviving IDs, assets and search results.
+- [x] 7.3 Rotate the restore epoch, revoke old sessions and require fresh reconciliation. Test pre-restore cursors, receipts, queued changes and stale versions against the restored service, including refusal to reopen writes on failed validation.
+- [x] 7.4 Document backup protection and retention, verification, recovery and rollback to a compatible reader. Follow the runbook against disposable data and confirm degraded operation preserves all surviving content.
 
 ## 8. Separate account and browser storage
 

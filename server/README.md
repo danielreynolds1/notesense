@@ -80,3 +80,35 @@ The service starts the 720-hour recovery period on accepting removal. It refuses
 From `server/` run `pnpm run bench:index`. Allow at least 4 GiB of free local disk. The benchmark creates fresh disposable databases, verifies the expected page IDs against a direct scan and removes the files on exit. On macOS install Python 3 for the per-process disk I/O sample. Linux uses the process I/O counters. Unsupported platforms report null for disk reads.
 
 The fixed seed mixes common words and generated syllables across four editable note boxes per page. It includes illustrated and dense pages, table cells, repeated titles and older editions. The full-size check first finds four pages, then publishes a replacement Markdown worksheet and verifies three pages for both “Dolphin” and “olph”. It records the covering tables with the SQLite authorizer, query plan, response and disk bytes, index and whole-word baseline sizes, update and rebuild durations, and nearest-rank times across 200 warm trials per case. Physical read counts may be zero when data is resident. The benchmark measures the database and result construction. Use the editor release test to assess network and paint.
+
+## Back up, recover and roll back
+
+Use the service user with a private umask. Keep the data directory, backups and log off the web volume. Mount `$DATA/history` on separately protected, persistent local storage **before** provisioning accounts. Each lifecycle change commits a pending record with the page. The service records its position, page ID, generation, action and times in that owner's history file before acknowledging the request. A crash can leave the record pending. Restore access to the same volume and restart to finish the export. Never replace a missing log with an empty file.
+
+1. Choose new paths with existing, private parents. From `server/`, run the backup while the application is online. It takes a SQLite snapshot of the account registry, then a consistent snapshot per ready owner. New accounts and edits after those points may require device recovery. Both content slots, binary objects, mutation receipts and lifecycle positions are included. The tool reads every referenced asset, validates both page versions, checks integrity and records file digests. It publishes the destination only after success.
+
+   ```sh
+   umask 077
+   DATA=/srv/notesense/live
+   SNAPSHOT=/vault/notesense/2026-12-26
+   NEW_DATA=/srv/notesense/recovered
+   pnpm run build
+   pnpm run backup "$DATA" "$SNAPSHOT"
+   ```
+
+2. Encrypt backups and logs at rest and in transit. Restrict access to recovery operators. Preserve an independently replicated, current copy of the history volume and its lineage with the same protection. Retain history through the life of every usable snapshot, including changes after the newest backup. A digest detects accidental damage. Protect the inventory against replacement too. Set a bounded rotation policy, for example daily snapshots for 30 days. Destroy superseded copies and encryption keys under that policy. A snapshot can contain expired pages, session data, staged bytes and previous saves. Never serve it or expose raw files to users.
+
+3. For recovery, stop writers and automatic restarts. Confirm the history volume is current through the last accepted operation. If continuity is uncertain, keep remote access closed until the log can be reconciled. Preserve the failed data and logs. Point the command at a **new**, isolated location with enough space for an additional copy and index rebuild.
+
+   ```sh
+   pnpm run restore "$SNAPSHOT" "$DATA/history" "$NEW_DATA"
+   NOTESENSE_DATA="$NEW_DATA" NOTESENSE_READ_ONLY=1 PORT=3001 pnpm start
+   ```
+
+   Keep the usual issuer configuration and isolate this instance from public traffic. Restore validates the inventory, owner and journal sequence, applies subsequent lifecycle records and elapsed deadlines, drops incomplete staging, revokes sessions and login attempts, rotates epochs and versions and rederives anchors and the text index. A page created after the snapshot has no backed-up content. Its logged removal reserves its ID. Recover any newer independent work from devices under fresh IDs. Failed verification leaves no new destination. Do not start with a missing data path.
+
+4. Compare the reported counts, known active and Trash IDs, latest worksheet hits, downloaded image checksums and a second owner's isolation. The compatible reader rejects publication and upload, still permits sign-in and enforces expiry. Sign out of the test account and stop the reader. Protect the **recovered** history directory on a separate volume before promoting this copy. Keep the old log with the previous data. Restart one writer on the new directory without `NOTESENSE_READ_ONLY`, reauthenticate devices and reconcile pending work. Never copy a running SQLite file directly or serve both lineages.
+
+5. To roll back an application release, stop writes and start the last reader known to understand the on-disk version with `NOTESENSE_READ_ONLY=1`. If no compatible build is available, keep the service offline and use the standalone editor while performing isolated recovery. Do not downgrade a live schema, reset an account store or clear site data. Reconcile later edits before reopening writes.
+
+Rehearse on disposable data with `pnpm run build && node --test dist/tests/recovery.test.js`. This executes both CLI entry points, a concurrent writer, a failed lifecycle export, two owners, intervening restore and expiry, corruption checks, old credentials and a read-only restart.

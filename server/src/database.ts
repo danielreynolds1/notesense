@@ -1,3 +1,4 @@
+import { historySchema, flush } from "./history";
 import { pages, searchIndex, publicationLog } from "./schema";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
@@ -26,6 +27,7 @@ export const librarySchema = [
   pages,
   searchIndex,
   publicationLog,
+  historySchema,
 ];
 
 export function transaction<T>(db: Db, body: () => T, mode: "read" | "write" = "write"): T {
@@ -147,6 +149,7 @@ export function provision(db: Db, root: string, issuer: string, subject: string)
   ensure(typeof owner === "string", "unavailable");
   const library = openLibrary(root, owner, ready ? "write" : "create");
   try {
+    flush(library, true);
     if (!ready) db.prepare("UPDATE accounts SET ready=1 WHERE owner=?").run(owner);
     return identity(library);
   } finally {

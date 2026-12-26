@@ -1,4 +1,6 @@
 import Fastify from "fastify";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import assets from "@fastify/static";
 import { sweep } from "./maintenance";
 import { routes } from "./routes";
@@ -9,11 +11,14 @@ export type Options = {
   webRoot: string;
   data: string;
   workers?: number;
+  readOnly?: boolean;
   provider?: Provider | undefined;
   now?: () => number;
 };
 
 export function createServer(options: Options) {
+  if (["INCOMPLETE", "snapshot.json"].some((name) => existsSync(join(options.data, name))))
+    throw new Error("Restore and verify a snapshot before serving it");
   const app = Fastify({ logger: false, requestTimeout: 30_000 });
   const pool = new Pool(options.data, options.workers);
   const now = options.now ?? Date.now;
@@ -41,7 +46,7 @@ export function createServer(options: Options) {
   app.register(async (scoped) => {
     scoped.addHook("onRequest", guard);
     accountRoutes(scoped, pool);
-    routes(scoped, pool, options.now);
+    routes(scoped, pool, options.now, options.readOnly);
   });
   app.get("/api/v1/health", async () => ({ ready: true }));
   app.register(assets, { root: options.webRoot });

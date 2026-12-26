@@ -83,9 +83,15 @@ export async function issuer() {
 }
 
 export const origin = "https://notesense.test";
-export function service(data: string, idp: Awaited<ReturnType<typeof issuer>>, now = Date.now) {
+export function service(
+  data: string,
+  idp: Awaited<ReturnType<typeof issuer>>,
+  now = Date.now,
+  readOnly = false,
+) {
   return createServer({
     data,
+    readOnly,
     webRoot: resolve("../web/dist"),
     provider: { origin, connect: idp.connect },
     now,
