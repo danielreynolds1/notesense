@@ -14,6 +14,7 @@ import {
   session,
   signed,
   synced,
+  waitForStorage,
 } from "./fixture.mjs";
 
 function inspect(data, owner, read) {
@@ -56,18 +57,10 @@ test("close the submitting tab during a request, the surviving tab delivers its 
   const result = await takeover;
   assert.equal(result.status(), 200);
   assert.equal(result.request().headers()["x-mutation"], mutations[0]);
-  await peer.waitForFunction(async (name) => {
-    const db = await new Promise((resolve) => {
-      const r = indexedDB.open(name);
-      r.onsuccess = () => resolve(r.result);
-    });
-    const count = await new Promise((resolve) => {
-      const r = db.transaction("pending").objectStore("pending").count();
-      r.onsuccess = () => resolve(r.result);
-    });
-    db.close();
-    return count === 0;
-  }, name);
+  await waitForStorage(
+    async () => (await readRows(peer, name, "pending")).length === 0,
+    "the surviving tab to acknowledge the upload",
+  );
   assert.equal(mutations.length, 1);
   inspect(data, owner, (db) => {
     assert.equal(db.prepare("SELECT count(*) n FROM receipts").get().n, 2);

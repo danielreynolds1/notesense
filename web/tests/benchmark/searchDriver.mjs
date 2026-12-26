@@ -68,6 +68,8 @@ function arm({ query, id, inputDelay, paintDelay, continuation }) {
       before,
       generation,
       inputGeneration: target,
+      finalGeneration: Number(list.dataset.searchGeneration),
+      finalValue: input.value,
       continuation,
       obsolete,
       requests: requests.length,
@@ -163,8 +165,12 @@ export async function profile(page) {
       1,
       "The final query must go to the service exactly once",
     );
-    assertResults(sample, expected);
-    assert.equal(sample.obsolete, false);
+    try {
+      assertResults(sample, expected);
+      assert.equal(sample.obsolete, false);
+    } catch (cause) {
+      throw new Error("Unexpected trial " + JSON.stringify({ issued, sample }), { cause });
+    }
     assert.ok(
       sample.visible.slice(0, expected.length <= 4 ? expected.length : 1).every(Boolean),
       "Leading matches must be visible for " + query + " " + JSON.stringify(sample.visible),

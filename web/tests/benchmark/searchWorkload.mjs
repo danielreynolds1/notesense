@@ -8,7 +8,14 @@ import {
   verifyCases,
 } from "../../../server/dist/tests/workload.js";
 import { profileIndex } from "../../../server/dist/tests/measure.js";
-import { launch, session, signed, openPanel, refreshSync } from "../connected/fixture.mjs";
+import {
+  launch,
+  session,
+  signed,
+  openPanel,
+  refreshSync,
+  waitForStorage,
+} from "../connected/fixture.mjs";
 import { profile } from "./searchDriver.mjs";
 import { distribution, reference, summarize } from "./searchTrace.mjs";
 
@@ -32,31 +39,37 @@ export function step(db, query, page = 0) {
 }
 
 export async function completeCatalogue(page, name, count, version) {
-  await page.waitForFunction(
-    async ({ name, count, version }) => {
-      const get = (r) =>
-        new Promise((resolve, reject) => {
-          r.onsuccess = () => resolve(r.result);
-          r.onerror = () => reject(r.error);
-        });
-      if (!(await indexedDB.databases()).some((db) => db.name === name)) return false;
-      const db = await get(indexedDB.open(name));
-      try {
-        const tx = db.transaction(["sync", "heads"]);
-        const p = await get(tx.objectStore("sync").get("progress"));
-        if (
-          p?.phase !== "changes" ||
-          p.pass !== null ||
-          (await get(tx.objectStore("heads").count())) !== count + 2
-        )
-          return false;
-        return !version || (await get(tx.objectStore("heads").get("p00037")))?.version === version;
-      } finally {
-        db.close();
-      }
-    },
-    { name, count, version },
-    { timeout: 60000, polling: 100 },
+  await waitForStorage(
+    () =>
+      page.evaluate(
+        async ({ name, count, version }) => {
+          const get = (r) =>
+            new Promise((resolve, reject) => {
+              r.onsuccess = () => resolve(r.result);
+              r.onerror = () => reject(r.error);
+            });
+          if (!(await indexedDB.databases()).some((db) => db.name === name)) return false;
+          const db = await get(indexedDB.open(name));
+          try {
+            const tx = db.transaction(["sync", "heads"]);
+            const p = await get(tx.objectStore("sync").get("progress"));
+            if (
+              p?.phase !== "changes" ||
+              p.pass !== null ||
+              (await get(tx.objectStore("heads").count())) !== count + 2
+            )
+              return false;
+            return (
+              !version || (await get(tx.objectStore("heads").get("p00037")))?.version === version
+            );
+          } finally {
+            db.close();
+          }
+        },
+        { name, count, version },
+      ),
+    "all " + count + " active pages, both Trash entries and the latest sync cursor",
+    60000,
   );
 }
 

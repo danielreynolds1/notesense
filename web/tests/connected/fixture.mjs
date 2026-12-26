@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm, cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { connected } from "../../../server/dist/tests/connected.js";
 
@@ -80,6 +81,16 @@ export async function launch(t) {
       time += duration;
     },
   };
+}
+
+// Playwright's waitForFunction tests a returned promise for truthiness before
+// it resolves. Await each IndexedDB observation before deciding to move on.
+export async function waitForStorage(check, description, timeout = 6000) {
+  const deadline = performance.now() + timeout;
+  while (!(await check())) {
+    assert.ok(performance.now() < deadline, "Timed out waiting for " + description);
+    await delay(50);
+  }
 }
 
 export async function readRows(page, name, store) {
