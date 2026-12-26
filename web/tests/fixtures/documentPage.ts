@@ -3,22 +3,22 @@ import { attachItems } from "../../src/model/itemEdits";
 import { appendRevision, createPage, updateLayer } from "../../src/model/page";
 import { cell, revision } from "./background";
 import { labelA, sketch } from "./sketches";
-import worksheet from "./worksheet.html?raw";
+import htmlReport from "./bearing-vibration.html?raw";
 
 export function illustrated(id = "one"): DocumentRevision {
   const first = revision(id, [cell(30, 100, 120)]);
-  const binary = atob(worksheet.match(/base64,([^"]+)/)![1]!);
+  const binary = atob(htmlReport.match(/base64,([^"]+)/)![1]!);
   const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
   return {
     ...first,
-    source: { ...first.source, bytes: new TextEncoder().encode(worksheet) },
+    source: { ...first.source, bytes: new TextEncoder().encode(htmlReport) },
     layout: {
       ...first.layout,
       drawings: [
         {
           kind: "image",
           asset: "chart",
-          alt: "Three increasing bars",
+          alt: "Bearing velocity in mm/s over 100 s, peaking at 60 s",
           bounds: { left: 0, top: 10, right: 120, bottom: 82 },
         },
         {

@@ -56,11 +56,11 @@ async function seedNotes(id: string) {
   const data = await db;
   const token = crypto.randomUUID();
   const { owner } = await claimPage(data, id, token);
-  if (!owner) throw new Error("The worksheet is in use");
+  if (!owner) throw new Error("The report is in use");
   try {
     const base = await readPage(data, id);
     if (base.page.background.kind !== "document" || base.page.layers.some((l) => l.items.length))
-      throw new Error("Expected a new empty worksheet");
+      throw new Error("Expected a new empty report");
     await savePage(data, {
       base,
       token,
@@ -87,7 +87,7 @@ async function counts(id: string) {
 
 // Compare the accepted layout to what is actually painted in the separate
 // editor tab. Never inject test state into the editor's React tree.
-async function inspectWorksheet(title: string) {
+async function inspectAnalysis(title: string) {
   const data = await db;
   const rows = (await listPages(data)).filter((row) => row.title === title);
   if (rows.length !== 1) throw new Error("Expected one saved page named " + title);
@@ -100,8 +100,11 @@ async function inspectWorksheet(title: string) {
       l.items.map(({ id, kind, bounds, binding }) => ({ id, kind, bounds, binding })),
     ),
     editions: editions(page.background).map(({ id, layout, source, assets }) => {
-      const words = layout.drawings.filter(
-        (d) => d.kind === "run" && ["highest", "value"].includes(d.text),
+      // The heading also contains "vibration". Only the adjacent pair below
+      // the graph identifies the text the release test circles.
+      const words = layout.drawings.filter((d) => d.kind === "run").filter((d) => d.text.trim());
+      const peak = words.findIndex(
+        (word, i) => word.text === "peak" && words[i + 1]?.text === "vibration",
       );
       return {
         id,
@@ -111,8 +114,10 @@ async function inspectWorksheet(title: string) {
         drawings: layout.drawings.length,
         images: assets.map((image) => ({ id: image.id, bytes: image.bytes.length })),
         chart: layout.drawings.find((d) => d.kind === "image")?.bounds,
-        phrase: words.length === 2 ? union(words.map((w) => w.bounds)) : null,
-        cell: layout.regions.find((r) => r.key === "Q2")?.bounds,
+        phrase: peak < 0 ? null : union([words[peak]!.bounds, words[peak + 1]!.bounds]),
+        regions: layout.regions.length,
+        trace: layout.regions.find((r) => r.key === "vibration-trace")?.bounds,
+        cell: layout.regions.find((r) => r.key === "bearing-rms")?.bounds,
       };
     }),
   };
@@ -123,7 +128,7 @@ Object.assign(window, {
   seedNotes,
   counts,
   inspectPage: inspect,
-  inspectWorksheet,
+  inspectAnalysis,
   damageDiagram: async (key: string[]) =>
     transact(await db, ["images"], "readwrite", async (table) => {
       const images = table("images");

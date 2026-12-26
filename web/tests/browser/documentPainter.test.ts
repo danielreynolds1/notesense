@@ -1,14 +1,14 @@
 import { expect, test, vi } from "vitest";
 import { prepareDocument } from "../../src/importer/client";
 import { documentPainter } from "../../src/ui/viewport/documentPainter";
-import worksheet from "../fixtures/worksheet.html?raw";
+import htmlReport from "../fixtures/bearing-vibration.html?raw";
 import { project, type Viewport } from "../../src/model/viewport";
 import type { Bounds } from "../../src/model/geometry";
 
-const load = async (text = worksheet) =>
+const load = async (text = htmlReport) =>
   (
     await prepareDocument(
-      { name: "Growth.html", format: "html", bytes: new TextEncoder().encode(text) },
+      { name: "bearing-vibration.html", format: "html", bytes: new TextEncoder().encode(text) },
       new AbortController().signal,
     )
   ).revision;
@@ -22,7 +22,7 @@ function pixels(canvas: HTMLCanvasElement) {
 
 test("only visible vector marks are painted with the same projection at each zoom and pixel ratio", async () => {
   const doc = await load();
-  const phrase = doc.layout.drawings.find((d) => d.kind === "run" && d.text === "highest")!.bounds;
+  const phrase = doc.layout.drawings.find((d) => d.kind === "run" && d.text === "peak")!.bounds;
   const original = structuredClone(doc.layout);
   const painter = documentPainter(doc);
   const canvas = document.createElement("canvas");
@@ -67,7 +67,14 @@ test("decode only visible illustrations, retain geometry and release bitmaps on 
   const view = { centre: centre(diagram), size: { width: 80, height: 40 }, zoom: 1 };
   try {
     paint.paint(canvas, view, 1);
-    await expect.poll(() => pixels(canvas).some((n, i) => i % 4 === 1 && n === 166)).toBe(true);
+    // The blue trace distinguishes a decoded graph from an empty image rectangle.
+    await expect
+      .poll(() =>
+        pixels(canvas).some(
+          (blue, i, rgba) => i % 4 === 2 && blue > rgba[i - 2]! + 80 && rgba[i + 1]! > 128,
+        ),
+      )
+      .toBe(true);
     const before = canvas.toDataURL();
     paint.paint(canvas, view, 1);
     expect(canvas.toDataURL()).toBe(before);

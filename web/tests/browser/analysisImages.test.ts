@@ -3,16 +3,16 @@ import { prepareContent } from "../../src/importer/prepare";
 import { imageSize, resolveImages } from "../../src/importer/images";
 import { Content } from "../../src/importer/content";
 import { pngSize } from "../../src/model/illustration";
-import lesson from "../fixtures/lesson.md?raw";
-import worksheet from "../fixtures/worksheet.html?raw";
+import markdownReport from "../fixtures/bearing-vibration.md?raw";
+import htmlReport from "../fixtures/bearing-vibration.html?raw";
 
 const input = (s: string, format: "html" | "markdown" = "html") => ({
-  name: "Lesson",
+  name: "Analysis",
   format,
   bytes: new TextEncoder().encode(s),
 });
-const png = worksheet.match(/data:image\/png;base64,[^"]+/)?.[0] ?? "";
-const jpg = lesson.match(/data:image\/jpeg;base64,[^)]+/)?.[0] ?? "";
+const png = htmlReport.match(/data:image\/png;base64,[^"]+/)?.[0] ?? "";
+const jpg = markdownReport.match(/data:image\/jpeg;base64,[^)]+/)?.[0] ?? "";
 function alter(change: (view: DataView) => void) {
   const bytes = Uint8Array.from(atob(png.split(",")[1] ?? ""), (x) => x.charCodeAt(0));
   change(new DataView(bytes.buffer));
@@ -20,10 +20,12 @@ function alter(change: (view: DataView) => void) {
 }
 
 test("both formats yield only decoded static page-owned PNGs", async () => {
-  for (const source of [input(worksheet), input(lesson, "markdown")]) {
+  for (const source of [input(htmlReport), input(markdownReport, "markdown")]) {
     const { assets, content } = await prepareContent(source);
     expect(assets).toHaveLength(1);
-    expect(pngSize(assets[0]!.bytes)).toEqual({ width: 120, height: 72 });
+    expect(pngSize(assets[0]!.bytes)).toEqual(
+      source.format === "html" ? { width: 120, height: 72 } : { width: 800, height: 240 },
+    );
     expect(content.images).toEqual([]);
     expect(content.warnings.join()).not.toMatch(/placeholder/);
   }
@@ -42,14 +44,14 @@ test("malformed, active, external and oversized resources retain a fixed diagnos
     alter((v) => v.setUint32(41, 0)),
     alter((v) => v.setUint32(v.byteLength - 4, 0)),
     "data:image/svg+xml;base64,PHN2Zy8+",
-  ].map((source) => content.image(source, "Missing bar chart", { width: { px: 200 } }));
+  ].map((source) => content.image(source, "Missing vibration graph", { width: { px: 200 } }));
   const spy = vi.spyOn(globalThis, "createImageBitmap");
   try {
     expect(await resolveImages(content)).toEqual([]);
     expect(spy).not.toHaveBeenCalled();
     expect(content.warnings).toHaveLength(nodes.length);
     for (const n of nodes) {
-      expect(n.text).toBe("Missing bar chart");
+      expect(n.text).toBe("Missing vibration graph");
       expect(imageSize(n, 500)).toEqual({ width: 200, height: 96 });
       expect(imageSize(n, 100)).toEqual({ width: 100, height: 48 });
     }

@@ -1,10 +1,10 @@
 import { expect, test, vi } from "vitest";
 import { formatOf, maxSourceBytes, prepareDocument } from "../../src/importer/client";
 import { readSource } from "../../src/importer/read";
-import worksheet from "../fixtures/worksheet.html?raw";
+import htmlReport from "../fixtures/bearing-vibration.html?raw";
 import { htmlContent } from "../../src/importer/html";
 import { words, type Block } from "../../src/importer/content";
-import lesson from "../fixtures/lesson.md?raw";
+import markdownReport from "../fixtures/bearing-vibration.md?raw";
 import { markdownContent } from "../../src/importer/markdown";
 import guide from "../../README.md?raw";
 
@@ -42,8 +42,8 @@ test("isolated attempts dispose their worker on cancellation, failure and retry"
   worker.onerror();
   await expect(retry).rejects.toThrow(/failed/);
   const next = prepareDocument(source, new AbortController().signal, start);
-  worker.onmessage({ data: { error: "Missing lesson" } });
-  await expect(next).rejects.toThrow("Missing lesson");
+  worker.onmessage({ data: { error: "Missing report" } });
+  await expect(next).rejects.toThrow("Missing report");
   expect(worker.terminate).toHaveBeenCalledTimes(3);
   expect(worker.postMessage).toHaveBeenCalledTimes(3);
   expect(source).toEqual(input("<p>A</p>"));
@@ -57,12 +57,15 @@ function html(s: string) {
 function all(nodes: Block[]): Block[] {
   return nodes.flatMap((node) => [node, ...all(node.children)]);
 }
-test("retain source table sized cells, answer space, diagram, lists and formatting", () => {
-  const lesson = html(worksheet);
-  const blocks = all(lesson.blocks);
-  expect(lesson.title).toBe("Growth");
-  expect(lesson.warnings).toEqual([]);
-  expect(lesson.images[0]?.node.style).toEqual({ width: { px: 120 }, height: 72 });
+test("the HTML analysis retains the graph, measurement table, empty cell and formatting", () => {
+  const report = html(htmlReport);
+  const blocks = all(report.blocks);
+  expect(report.title).toBe("Bearing vibration");
+  expect(report.warnings).toEqual([]);
+  expect(report.images).toHaveLength(1);
+  expect(report.images[0]?.source.startsWith("data:image/png;base64,")).toBe(true);
+  expect(report.images[0]?.node.key).toBe("vibration-trace");
+  expect(report.images[0]?.node.style).toEqual({ width: { px: 120 }, height: 72 });
   expect(blocks.filter((x) => x.marker).map((x) => x.marker)).toEqual(["2.", "3."]);
   const cells = blocks.filter((x) => x.kind === "cell");
   expect(cells[0]?.style.width).toEqual({ percent: 40 });
@@ -71,9 +74,11 @@ test("retain source table sized cells, answer space, diagram, lists and formatti
     fill: "#deefff",
     align: "center",
   });
-  expect(cells[1]?.children[0]?.style.bold).toBe(true);
-  expect(cells[3]).toMatchObject({ key: "Q2", style: { height: 120 }, children: [] });
-  expect(cells.map((node) => words(node).trim())).toContain("Circle the highest value.");
+  expect(cells[1]?.children.filter((n) => n.style.bold).map(words)).toEqual(["RMS velocity"]);
+  expect(words(cells[1]!)).toContain("Drive end 2.8 mm/s");
+  expect(cells[3]).toMatchObject({ key: "bearing-rms", style: { height: 120 }, children: [] });
+  expect(words(cells[2]!).trim()).toBe("The peak vibration occurred at 60 s.");
+  expect(blocks.filter((n) => n.style.italic).map(words)).toContain("peak vibration");
 });
 test("keep nested flow including breaks, reject broken grids, diagnose discarded placement", () => {
   const c = html(
@@ -94,23 +99,28 @@ function md(s: string) {
   if (tree.format !== "markdown") throw Error();
   return markdownContent(tree.root);
 }
-test("the Markdown lesson shares only an explicit source ID with the HTML exercise", () => {
-  const source = md(lesson);
+test("the corrected Markdown report marks the same graph and measurement as the HTML report", () => {
+  const source = md(markdownReport);
   const nodes = all(source.blocks);
-  const id = all(html(worksheet).blocks).find((n) => n.kind === "cell" && n.key)?.key;
-  expect(id).toBe("Q2");
-  expect(source.title).toBe("Measuring growth");
-  expect(
-    nodes
-      .find((n) => n.key === id)
-      ?.children.map(words)
-      .join(""),
-  ).toBe("Circle the highest value.");
-  expect(nodes.some((n) => n.style.italic)).toBe(true);
+  const keys = (blocks: Block[]) => blocks.flatMap((n) => n.key ?? []);
+  expect(keys(nodes)).toEqual(["vibration-trace", "bearing-rms"]);
+  expect(keys(all(html(htmlReport).blocks))).toEqual(keys(nodes));
+  expect(source.title).toBe("Bearing vibration review");
+  const graph = nodes.find((n) => n.key === "vibration-trace")!;
+  expect(graph.kind).toBe("image");
+  expect(graph).toBe(source.images[0]!.node);
+  const measurement = nodes.find((n) => n.key === "bearing-rms")!;
+  expect(measurement.kind).toBe("paragraph");
+  expect(words(measurement)).toBe("The peak vibration occurred at 120 s.");
+  expect(nodes.filter((n) => n.style.italic).map(words)).toContain("peak vibration");
   expect(nodes.some((n) => n.kind === "table")).toBe(true);
   expect(nodes.some((n) => n.marker === "2.")).toBe(true);
-  expect(nodes.filter((n) => n.kind === "quote").map(words)).toEqual(["Remember the units."]);
-  expect(nodes.filter((n) => n.style.mono).map(words)).toContain("<b>Example</b>");
+  expect(nodes.filter((n) => n.kind === "quote").map(words)).toEqual([
+    "Both channels use the same velocity units.",
+  ]);
+  expect(nodes.filter((n) => n.style.mono).map(words)).toContain("<b>Sensor A</b>");
+  expect(nodes.map(words)).toContain("<span>Drive-end mount</span>");
+  expect(source.images).toHaveLength(1);
   expect(source.images[0]?.source.startsWith("data:image/jpeg;base64,")).toBe(true);
   expect(JSON.stringify(source.blocks)).not.toContain("example.invalid");
   expect(source.warnings.join(" ")).toMatch(/Raw HTML/);
@@ -145,10 +155,10 @@ test.each([
 });
 
 test("the two documented minimal examples declare one compatible region without diagnostics", () => {
-  const section = guide.split("## Local document formats")[1]!.split("## How worksheet")[0]!;
+  const section = guide.split("## Local document formats")[1]!.split("\n## ")[0]!;
   const examples = section.split("\x60\x60\x60");
   for (const result of [html(examples[1]!.slice(4)), md(examples[3]!.slice(8))]) {
-    expect(all(result.blocks).flatMap((n) => n.key ?? [])).toEqual(["Q2"]);
+    expect(all(result.blocks).flatMap((n) => n.key ?? [])).toEqual(["bearing-rms"]);
     expect(result.warnings).toEqual([]);
   }
 });

@@ -19,7 +19,7 @@ async function chooseFile(tab, path, append = false) {
   await tab.getByLabel("Document file").setInputFiles(path);
   await tab.getByRole("region", { name: "Document preview" }).waitFor();
   assert.ok(
-    (await tab.locator("dialog canvas").getAttribute("aria-label")).includes("highest value"),
+    (await tab.locator("dialog canvas").getAttribute("aria-label")).includes("peak vibration"),
   );
   await button(tab, append ? "Add revision" : "Create page").click();
   await saved(tab);
@@ -69,14 +69,14 @@ async function pixels(tab, view, bounds) {
     point(view, bounds.left, bounds.top),
     point(view, bounds.right, bounds.bottom),
   ];
-  // Use pixels fully inside the region. In the Markdown lesson the image
+  // Use pixels fully inside the region. In the Markdown correction the image
   // and the next line share a fractional edge at exactly the same Y.
   const left = Math.max(0, Math.ceil(x - view.rect.x)),
     top = Math.max(0, Math.ceil(y - view.rect.y));
   const width = Math.min(Math.floor(end - view.rect.x), view.rect.width) - left;
   const height = Math.min(Math.floor(bottom - view.rect.y), view.rect.height) - top;
   assert.ok(width > 0 && height > 0);
-  // Only the worksheet canvas is sampled. No SVG or editable text can
+  // Only the report canvas is sampled. No SVG or editable text can
   // contribute pixels and accidentally satisfy the diagram or word check.
   const handle = await tab.waitForFunction(
     ({ left, top, width, height }) => {
@@ -137,11 +137,14 @@ async function draw(tab, view, points) {
 
 async function annotate(app, tab, path, title, text) {
   await chooseFile(tab, path);
-  const initial = await app.worksheet(title);
+  const initial = await app.analysis(title);
   const [edition] = initial.editions;
   assert.equal(await chooser(tab).inputValue(), edition.id);
   assert.equal(initial.entry.current, 1);
   assert.equal(edition.images.length, 1);
+  assert.equal(edition.regions, 2);
+  assert.ok(edition.chart && edition.cell && edition.phrase);
+  assert.deepEqual(edition.trace, edition.chart);
   assert.ok(edition.phrase.top >= edition.chart.bottom);
   const view = await beside(tab, edition);
   const chart = await pixels(tab, view, edition.chart);
@@ -163,7 +166,7 @@ async function annotate(app, tab, path, title, text) {
   await tab.keyboard.insertText(text);
   await button(tab, "Done").click();
   await saved(tab);
-  const result = await app.worksheet(title);
+  const result = await app.analysis(title);
   const ids = result.items.map((i) => i.id);
   assert.equal(ids.length, 2);
   assert.ok(result.items.every((i) => !i.binding));
@@ -200,8 +203,8 @@ async function verify(tab, data) {
   await checkMargin(tab, edition, view, text);
 }
 
-async function attachAnswers(app, tab, sheet) {
-  const { x, y } = mid(sheet.edition.cell);
+async function attachTableMarks(app, tab, report) {
+  const { x, y } = mid(report.edition.cell);
   const view = await camera(tab, 0, 320);
   await button(tab, "Add layer").click();
   await saved(tab);
@@ -219,39 +222,45 @@ async function attachAnswers(app, tab, sheet) {
   await tab.mouse.up();
   assert.equal(await tab.locator("[data-selected-id]").count(), 2);
   await button(tab, "Attach to anchor").click();
-  await button(tab, "Attach to Q2").tap();
+  await button(tab, "Attach to bearing-rms").tap();
   await saved(tab);
   await button(tab, "Actions for Layer 2").click();
   await tab.getByRole("menuitem", { name: "Move down", exact: true }).click();
   await saved(tab);
-  const after = await app.worksheet(sheet.title);
-  const answers = after.items.filter((item) => item.binding);
-  assert.deepEqual(after.items.slice(0, 2), answers);
-  assert.equal(answers.length, 2);
-  for (const item of answers) {
-    assert.deepEqual(item.binding, { reference: sheet.edition.id, key: "Q2" });
+  const after = await app.analysis(report.title);
+  const tableMarks = after.items.filter((item) => item.binding);
+  assert.deepEqual(after.items.slice(0, 2), tableMarks);
+  assert.equal(tableMarks.length, 2);
+  for (const item of tableMarks) {
+    assert.deepEqual(item.binding, { reference: report.edition.id, key: "bearing-rms" });
   }
-  return answers;
+  return tableMarks;
 }
 
 // Calculate expected positions from each stroke centre, independently of
 // the editor placement code. Read the actual painted SVG in page units.
-async function checkEditions(app, tab, sheet, answers) {
-  const before = await app.worksheet(sheet.title);
+async function checkEditions(app, tab, report, tableMarks) {
+  const before = await app.analysis(report.title);
   assert.equal(before.editions.length, 3);
   assert.deepEqual(
     before.items.filter((item) => item.binding),
-    answers,
+    tableMarks,
   );
   const [first, second, third] = before.editions;
-  assert.deepEqual(first, sheet.edition);
+  assert.deepEqual(first, report.edition);
+  assert.ok(second.cell);
+  assert.equal(second.regions, 2);
+  assert.deepEqual(second.trace, second.chart);
+  assert.equal(third.regions, 1);
+  assert.deepEqual(third.trace, second.trace);
+  assert.deepEqual(third.phrase, second.phrase);
   assert.ok(!third.cell);
   await camera(tab, 0, 256);
   for (const revision of [first, third, second, first]) {
     await chooser(tab).selectOption(revision.id);
     const from = first.cell,
       to = revision.cell ?? second.cell;
-    for (const { id, bounds } of answers) {
+    for (const { id, bounds } of tableMarks) {
       const p = mid(bounds);
       const box = await tab.locator('[data-stroke-id="' + id + '"]').evaluate((path) => {
         const { x, y, width, height } = path.getBBox();
@@ -271,24 +280,24 @@ async function checkEditions(app, tab, sheet, answers) {
     assert.equal(await button(tab, "2 unanchored notes").count(), revision === third ? 1 : 0);
   }
   await app.remembered(before.entry.id, first.id);
-  const after = await app.worksheet(sheet.title);
+  const after = await app.analysis(report.title);
   assert.deepEqual(after.entry, before.entry);
   assert.deepEqual(after.items, before.items);
   return after.editions;
 }
 
 async function passive(tab, app) {
-  assert.equal(await tab.evaluate(() => localStorage.getItem("worksheet-canary")), "untouched");
+  assert.equal(await tab.evaluate(() => localStorage.getItem("analysis-canary")), "untouched");
   assert.equal(tab.url(), "https://notesense.test/");
   assert.equal(
-    await tab.locator('iframe,object,form[action],a[href*="worksheet-canary"]').count(),
+    await tab.locator('iframe,object,form[action],a[href*="analysis-canary"]').count(),
     0,
   );
   assert.deepEqual(app.blocked, []);
 }
 
 async function importUntrusted(tab, app, path) {
-  await tab.evaluate(() => localStorage.setItem("worksheet-canary", "untouched"));
+  await tab.evaluate(() => localStorage.setItem("analysis-canary", "untouched"));
   await button(tab, /^Pages, /).click();
   await button(tab, "Import document").click();
   await tab.getByLabel("Document file").setInputFiles(path);
@@ -305,30 +314,30 @@ async function importUntrusted(tab, app, path) {
   await button(tab, "Create page").click();
   await saved(tab);
   await passive(tab, app);
-  const original = await app.worksheet("Visible lesson");
+  const original = await app.analysis("Visible report");
   assert.equal(original.editions[0].images.length, 0);
   assert.ok(original.editions[0].chart);
   return original.editions;
 }
 
-async function checkReader(app, tab, sheet, answers) {
-  const before = await app.worksheet(sheet.title);
+async function checkReader(app, tab, report, tableMarks) {
+  const before = await app.analysis(report.title);
   const [first, , last] = before.editions;
   const reader = await app.open();
   try {
-    await button(reader, "Pages, Growth").waitFor();
+    await button(reader, "Pages, Bearing vibration").waitFor();
     await button(reader, "Save details, Read-only").waitFor();
     await chooser(reader).selectOption(last.id);
     await button(reader, "2 unanchored notes").click();
-    await button(reader, "Locate Q2, Layer 2 · Stroke 1").click();
+    await button(reader, "Locate bearing-rms, Layer 2 · Stroke 1").click();
     assert.equal(await button(reader, "Pen").count(), 0);
     assert.equal(await chooser(tab).inputValue(), first.id);
-    assert.equal((await app.worksheet(sheet.title)).place.revisionId, first.id);
+    assert.equal((await app.analysis(report.title)).place.revisionId, first.id);
     await button(reader, "Edit a copy").click();
-    const title = "Growth (copy)";
+    const title = "Bearing vibration (copy)";
     await button(reader, "Pages, " + title).waitFor();
     await saved(reader);
-    const copy = await app.worksheet(title);
+    const copy = await app.analysis(title);
     assert.notEqual(copy.entry.id, before.entry.id);
     assert.deepEqual(copy.editions, before.editions);
     assert.deepEqual(copy.items, before.items);
@@ -336,26 +345,26 @@ async function checkReader(app, tab, sheet, answers) {
     const view = await camera(reader, 0, 320);
     await button(reader, "Layer 2").click();
     await button(reader, "Eraser").click();
-    const at = mid(answers[0].bounds);
+    const at = mid(tableMarks[0].bounds);
     await reader.mouse.click(...point(view, at.x, at.y));
     await saved(reader);
-    const erased = await app.worksheet(title);
+    const erased = await app.analysis(title);
     assert.deepEqual(
       erased.items,
-      before.items.filter((item) => item.id !== answers[0].id),
+      before.items.filter((item) => item.id !== tableMarks[0].id),
     );
     assert.deepEqual(erased.editions, before.editions);
-    const original = await app.worksheet(sheet.title);
+    const original = await app.analysis(report.title);
     assert.deepEqual(original.entry, before.entry);
     assert.deepEqual(original.items, before.items);
-    await verify(reader, sheet);
+    await verify(reader, report);
   } finally {
     await reader.close();
   }
 }
 
-async function checkRecovery(app, tab, lesson) {
-  const before = await app.worksheet(lesson.title);
+async function checkRecovery(app, tab, correction) {
+  const before = await app.analysis(correction.title);
   const [edition] = before.editions;
   await app.damageDiagram([before.entry.id, edition.id, edition.images[0].id]);
   await tab.reload();
@@ -365,12 +374,12 @@ async function checkRecovery(app, tab, lesson) {
   assert.equal(await button(tab, "Pen").count(), 0);
   const view = await beside(tab, edition);
   assert.ok(
-    (await checkCircle(tab, edition, view)) === lesson.phrase,
+    (await checkCircle(tab, edition, view)) === correction.phrase,
     "The phrase below a lost diagram moved",
   );
-  await checkMargin(tab, edition, view, lesson.text);
+  await checkMargin(tab, edition, view, correction.text);
   await button(tab, "Find document").click();
-  const after = await app.worksheet(lesson.title);
+  const after = await app.analysis(correction.title);
   assert.equal(after.editions[0].images.length, 0);
   assert.deepEqual(after.editions[0].chart, edition.chart);
   assert.deepEqual(after.editions[0].phrase, edition.phrase);
@@ -401,32 +410,38 @@ async function visit(profile, run, seedWhite = false) {
   }
 }
 
-export async function worksheetRelease() {
+export async function analysisRelease() {
   const profile = await mkdtemp(join(tmpdir(), "notesense-documents-"));
   const files = await mkdtemp(join(tmpdir(), "notesense-inputs-"));
   try {
-    const html = join(files, "worksheet.html"),
-      md = join(files, "lesson.md");
-    await copyFile("tests/fixtures/worksheet.html", html);
-    await copyFile("tests/fixtures/lesson.md", md);
+    const html = join(files, "bearing-vibration.html"),
+      md = join(files, "bearing-vibration.md");
+    await copyFile("tests/fixtures/bearing-vibration.html", html);
+    await copyFile("tests/fixtures/bearing-vibration.md", md);
     const unmarked = join(files, "unmarked.md");
     const unsafe = join(files, "untrusted.html");
     await copyFile("tests/fixtures/untrusted.html", unsafe);
-    await writeFile(unmarked, (await readFile(md, "utf8")).replace("{#Q2}\n", ""));
+    await writeFile(unmarked, (await readFile(md, "utf8")).replace("{#bearing-rms}\n", ""));
     const results = await visit(
       profile,
       async (app, tab) => {
-        const white = await app.worksheet("Algebra");
-        const sheet = await annotate(app, tab, html, "Growth", "Check the chart");
-        const lesson = await annotate(app, tab, md, "Measuring growth", "Compare the units");
+        const white = await app.analysis("Algebra");
+        const report = await annotate(app, tab, html, "Bearing vibration", "Check the chart");
+        const correction = await annotate(
+          app,
+          tab,
+          md,
+          "Bearing vibration review",
+          "Compare the units",
+        );
         const inert = await importUntrusted(tab, app, unsafe);
-        await openPage(tab, sheet.title);
-        await verify(tab, sheet);
-        const answers = await attachAnswers(app, tab, sheet);
+        await openPage(tab, report.title);
+        await verify(tab, report);
+        const tableMarks = await attachTableMarks(app, tab, report);
         await chooseFile(tab, md, true);
         await chooseFile(tab, unmarked, true);
-        const editions = await checkEditions(app, tab, sheet, answers);
-        return { sheet, lesson, answers, editions, white, inert };
+        const editions = await checkEditions(app, tab, report, tableMarks);
+        return { report, correction, tableMarks, editions, white, inert };
       },
       true,
     );
@@ -435,27 +450,27 @@ export async function worksheetRelease() {
       "Annotated both local files at 125% and 800% and resized to 320 x 700. Closed Chromium and removed the input directory.",
     );
     await visit(profile, async (app, tab) => {
-      await button(tab, "Pages, Growth").waitFor();
-      assert.equal(await chooser(tab).inputValue(), results.sheet.edition.id);
+      await button(tab, "Pages, Bearing vibration").waitFor();
+      assert.equal(await chooser(tab).inputValue(), results.report.edition.id);
       assert.deepEqual(
-        await checkEditions(app, tab, results.sheet, results.answers),
+        await checkEditions(app, tab, results.report, results.tableMarks),
         results.editions,
       );
-      await verify(tab, results.sheet);
-      await checkReader(app, tab, results.sheet, results.answers);
-      await openPage(tab, results.lesson.title);
-      await verify(tab, results.lesson);
-      await checkRecovery(app, tab, results.lesson);
-      await openPage(tab, "Visible lesson");
+      await verify(tab, results.report);
+      await checkReader(app, tab, results.report, results.tableMarks);
+      await openPage(tab, results.correction.title);
+      await verify(tab, results.correction);
+      await checkRecovery(app, tab, results.correction);
+      await openPage(tab, "Visible report");
       await passive(tab, app);
-      assert.deepEqual((await app.worksheet("Visible lesson")).editions, results.inert);
+      assert.deepEqual((await app.analysis("Visible report")).editions, results.inert);
       await openPage(tab, "Algebra");
       assert.equal(await chooser(tab).count(), 0);
       assert.equal(await canvas(tab).locator("canvas").count(), 0);
       await button(tab, "Fit visible notes").click();
       await tab.getByText("X 40", { exact: true }).waitFor();
       await tab.getByText("Y 45", { exact: true }).waitFor();
-      const white = await app.worksheet("Algebra");
+      const white = await app.analysis("Algebra");
       assert.deepEqual(white.items, results.white.items);
       assert.deepEqual(white.entry, results.white.entry);
       assert.deepEqual(white.editions, []);

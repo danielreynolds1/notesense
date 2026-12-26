@@ -5,14 +5,14 @@ import { editions } from "../../src/storage/editions";
 import { LibraryEditor } from "../../src/ui/LibraryEditor";
 import { documentPage } from "../fixtures/documentPage";
 import { deferred, memory, saved, settle } from "../fixtures/library";
-import worksheet from "../fixtures/worksheet.html?raw";
-import lesson from "../fixtures/lesson.md?raw";
+import htmlReport from "../fixtures/bearing-vibration.html?raw";
+import markdownReport from "../fixtures/bearing-vibration.md?raw";
 import { savedPages } from "./savedPages";
 
 const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const picker = () => page.getByLabelText("Document file");
 const canvas = () => page.getByRole("application");
-const file = (name = "sample.html", content = worksheet) => new File([content], name);
+const file = (name = "sample.html", content = htmlReport) => new File([content], name);
 const append = "Import background revision";
 const create = "Import document";
 
@@ -27,7 +27,7 @@ async function review(title: string, destination: string, input: File) {
 test("preview the file and warnings, cancel and import the same file twice into independent saved pages", async () => {
   const { library, store } = await savedPages();
   await render(<LibraryEditor library={library} />);
-  const example = file("review.html", worksheet + '<p style="position:absolute">Margin</p>');
+  const example = file("review.html", htmlReport + '<p style="position:absolute">Margin</p>');
   await review("Untitled page", create, example);
   await expect.element(page.getByText(/review.html · Preview ready/)).toBeVisible();
   await expect.element(page.getByText("Positioned content uses normal text flow.")).toBeVisible();
@@ -44,40 +44,40 @@ test("preview the file and warnings, cancel and import the same file twice into 
   await expect.element(canvas()).toHaveFocus();
   await expect.poll(() => library.unsafe).toBe(false);
   const first = library.active!;
-  expect(first.title).toBe("Growth");
+  expect(first.title).toBe("Bearing vibration");
   expect(first.state.page.layers).toMatchObject([{ visible: true, locked: false, items: [] }]);
   expect(canvas().element().querySelector("canvas")?.getAttribute("aria-label")).toBe(prepared);
   expect((await store.read(first.id)).revision).toBe(1);
-  await review("Growth", create, example);
+  await review("Bearing vibration", create, example);
   await button("Create page").click();
   await expect.poll(() => library.unsafe).toBe(false);
   const second = library.active!;
   expect(first.id).not.toBe(second.id);
   expect(first.state.selectedLayerId).not.toBe(second.state.selectedLayerId);
   expect(first.state.revisionId).not.toBe(second.state.revisionId);
-  expect(library.rows("Growth")).toHaveLength(2);
+  expect(library.rows("Bearing vibration")).toHaveLength(2);
   const layers = second.state.page.layers;
-  await review("Growth", append, file("lesson.md", lesson));
+  await review("Bearing vibration", append, file("bearing-vibration.md", markdownReport));
   const dialog = page.getByRole("dialog", { name: append });
   expect(dialog.element().textContent).toContain("#" + second.id.slice(-6));
   expect(dialog.element().textContent).toContain(
     "Revision 2 · All revisions use the same notes. Edits appear on every revision. The page title stays the same.",
   );
   expect(dialog.element().textContent).toContain("The original file is saved in this browser.");
-  expect(dialog.element().textContent).toContain("lesson.md");
+  expect(dialog.element().textContent).toContain("bearing-vibration.md");
   await button("Add revision").click();
   await expect.element(canvas()).toHaveFocus();
   await expect.poll(() => library.unsafe).toBe(false);
   expect(library.active).toBe(second);
   await expect.element(button("Save details, Saved locally")).toBeVisible();
   expect(page.getByText(/^(Shared|Only me)$/).query()).toBeNull();
-  expect(second.title).toBe("Growth");
+  expect(second.title).toBe("Bearing vibration");
   expect(second.state.page.layers).toBe(layers);
   expect(editions((await store.read(second.id)).page.background)).toHaveLength(2);
   expect(editions((await store.read(first.id)).page.background)).toHaveLength(1);
   library.rename(library.activation, "Edited");
   await expect.poll(() => library.unsafe).toBe(false);
-  expect((await store.read(first.id)).title).toBe("Growth");
+  expect((await store.read(first.id)).title).toBe("Bearing vibration");
   await button("Pages, Edited").click();
   await button("New page").click();
   expect(library.active!.state.page.background.kind).toBe("white");
@@ -153,7 +153,7 @@ test.each(["replacement", "cancel", "owner", "revisit"])(
       await expect.element(page.getByText(/Preparing preview/)).toBeVisible();
       expect(read).toHaveBeenCalledOnce();
       if (cause === "replacement") {
-        await picker().upload(file("new.md", lesson));
+        await picker().upload(file("new.md", markdownReport));
         await expect.element(button("Add revision")).toBeEnabled();
       } else if (cause === "cancel") await button("Cancel").click();
       else if (cause === "owner") {
@@ -163,7 +163,7 @@ test.each(["replacement", "cancel", "owner", "revisit"])(
         await library.open("b");
         await library.open("a");
       }
-      pending.resolve(new TextEncoder().encode(worksheet).buffer);
+      pending.resolve(new TextEncoder().encode(htmlReport).buffer);
       await settle();
       if (cause === "replacement") {
         await expect.element(page.getByText(/new.md · Preview ready/)).toBeVisible();

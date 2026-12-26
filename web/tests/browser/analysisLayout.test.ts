@@ -2,32 +2,32 @@ import { expect, test } from "vitest";
 import { prepareDocument } from "../../src/importer/client";
 import type { Drawing } from "../../src/model/background";
 import { decodeBackground } from "../../src/storage/background";
-import lesson from "../fixtures/lesson.md?raw";
-import worksheet from "../fixtures/worksheet.html?raw";
+import markdownReport from "../fixtures/bearing-vibration.md?raw";
+import htmlReport from "../fixtures/bearing-vibration.html?raw";
 import alternateFont from "@fontsource/noto-sans-mono/files/noto-sans-mono-latin-400-normal.woff?inline";
 
 function read(text: string, format: "html" | "markdown" = "html") {
   return prepareDocument(
-    { format, name: "Growth.html", bytes: new TextEncoder().encode(text) },
+    { format, name: "bearing-vibration.html", bytes: new TextEncoder().encode(text) },
     new AbortController().signal,
   );
 }
 const runs = (drawings: readonly Drawing[]) => drawings.filter((d) => d.kind === "run");
 
 test("a real worker freezes text positions, local outlines, emphasis and list numbering", async () => {
-  const { revision, title } = await read(worksheet);
-  expect(title).toBe("Growth");
+  const { revision, title } = await read(htmlReport);
+  expect(title).toBe("Bearing vibration");
   expect(revision.warnings).toEqual([]);
   const data = revision.layout;
   const text = runs(data.drawings);
   expect(data.outlines.length).toBeLessThan(text.reduce((n, r) => n + r.glyphs.length, 0));
-  expect(text.find((r) => r.text === "Measuring")?.size).toBe(32);
-  expect(text.find((r) => r.text === "highest")?.bounds.left).toBeGreaterThan(-400);
+  expect(text.find((r) => r.text === "Bearing")?.size).toBe(32);
+  expect(text.find((r) => r.text === "peak")?.bounds.left).toBeGreaterThan(-400);
   expect(text.find((r) => r.text === "2.")).toBeDefined();
   expect(text.find((r) => r.text === "3.")).toBeDefined();
   expect(data.drawings.some((d) => d.kind === "image" && d.asset !== null)).toBe(true);
   const copy = structuredClone(data);
-  expect((await read(worksheet)).revision.layout).toEqual(copy);
+  expect((await read(htmlReport)).revision.layout).toEqual(copy);
   const bold = (await read("<p>Test <b>Test</b> <i>Test</i></p>")).revision.layout;
   expect(
     new Set(
@@ -38,20 +38,20 @@ test("a real worker freezes text positions, local outlines, emphasis and list nu
   ).toBe(3);
 });
 test("removing a surrounding link keeps its paragraphs, table, diagram and targets", async () => {
-  const body = worksheet.slice(worksheet.indexOf("<h1>"));
+  const body = htmlReport.slice(htmlReport.indexOf("<h1>"));
   const { revision } = await read(
     '<p>Start</p><a href="https://example.invalid/"><span>' + body + "</span></a>",
   );
   expect(revision.warnings.join()).toMatch(/link/);
-  expect(runs(revision.layout.drawings).some((run) => run.text === "highest")).toBe(true);
-  expect(revision.layout.regions.map((r) => r.key)).toContain("Q2");
+  expect(runs(revision.layout.drawings).some((run) => run.text === "peak")).toBe(true);
+  expect(revision.layout.regions.map((r) => r.key)).toEqual(["vibration-trace", "bearing-rms"]);
   expect(revision.layout.drawings.some((d) => d.kind === "image" && d.asset)).toBe(true);
   expect(decodeBackground({ kind: "document", revisions: [revision] }, 2)).toBeDefined();
 });
 
 test("empty decorated blocks drop unusable regions and still yield a savable preview", async () => {
   const { revision } = await read(
-    '<div data-id="gap" style="background:blue"></div><blockquote></blockquote><p>Answer</p>',
+    '<div data-id="gap" style="background:blue"></div><blockquote></blockquote><p>Measurement</p>',
   );
   expect(revision.warnings.join()).toMatch(/usable area.*gap/);
   expect(revision.layout.regions).toEqual([]);
@@ -60,8 +60,12 @@ test("empty decorated blocks drop unusable regions and still yield a savable pre
 });
 
 test("Markdown blocks, replacement notices, long words and hard breaks", async () => {
-  const { revision } = await read(lesson, "markdown");
-  expect(revision.layout.regions.map((r) => r.key)).toEqual(["Q2"]);
+  const { revision } = await read(markdownReport, "markdown");
+  expect(revision.layout.regions.map((r) => r.key)).toEqual(["vibration-trace", "bearing-rms"]);
+  const measurement = revision.layout.regions.find((r) => r.key === "bearing-rms")!.bounds;
+  const peak = runs(revision.layout.drawings).find((r) => r.text === "peak")!.bounds;
+  expect(peak.top).toBeGreaterThanOrEqual(measurement.top);
+  expect(peak.bottom).toBeLessThanOrEqual(measurement.bottom);
   expect(revision.assets).toHaveLength(1);
   expect(revision.warnings.join(" ")).toContain("Raw HTML");
   const source =
@@ -94,19 +98,19 @@ test("fresh workers use only bundled faces and a saved layout needs no font look
   }
   expect(structuredClone(saved)).toEqual(first.revision.layout);
 });
-test("preserve cell allotments, answer space and all nested anchor bounds", async () => {
-  const fixture = (await read(worksheet)).revision.layout;
-  const blank = fixture.regions.find((r) => r.key === "Q2")!.bounds;
+test("preserve cell allotments, empty cells and all nested anchor bounds", async () => {
+  const fixture = (await read(htmlReport)).revision.layout;
+  const blank = fixture.regions.find((r) => r.key === "bearing-rms")!.bounds;
   expect(blank.left).toBe(-80);
   expect(blank.right).toBe(400);
   expect(blank.bottom - blank.top).toBeCloseTo(120);
   const diagram = fixture.drawings.find((r) => r.kind === "image")!;
   expect(diagram.bounds.right - diagram.bounds.left).toBe(120);
   expect(diagram.bounds.bottom).toBeLessThan(blank.top);
-  const sheet = await read(
+  const nested = await read(
     '<table data-id="grid" width="600"><tr data-id="row"><td data-id="left" width="180"><p>First</p><table><tr><td data-id="inner">More</td></tr></table></td><td data-id="right"></td></tr></table>',
   );
-  const byKey = new Map(sheet.revision.layout.regions.map((r) => [r.key, r.bounds]));
+  const byKey = new Map(nested.revision.layout.regions.map((r) => [r.key, r.bounds]));
   const grid = byKey.get("grid")!,
     left = byKey.get("left")!,
     right = byKey.get("right")!,
@@ -120,7 +124,7 @@ test("preserve cell allotments, answer space and all nested anchor bounds", asyn
 });
 test("widen within limits, reserve declared gaps and reject impossible or excessive layouts", async () => {
   const oversized = await read(
-    '<img width="1300" height="800" data-id="diagram" src="./exercise.png"><p>After</p>',
+    '<img width="1300" height="800" data-id="diagram" src="./sensor.png"><p>After</p>',
   );
   expect(oversized.revision.layout.bounds.right).toBe(682);
   expect(oversized.revision.layout.regions[0]?.bounds.bottom).toBe(832);

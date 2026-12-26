@@ -5,8 +5,8 @@ import { appendRevision, createPage, updateLayer } from "../../src/model/page";
 import { LibraryEditor } from "../../src/ui/LibraryEditor";
 import { cell, revision } from "../fixtures/background";
 import { labelA } from "../fixtures/sketches";
-import worksheet from "../fixtures/worksheet.html?raw";
-import lesson from "../fixtures/lesson.md?raw";
+import htmlReport from "../fixtures/bearing-vibration.html?raw";
+import markdownReport from "../fixtures/bearing-vibration.md?raw";
 import { selectedRevision } from "../../src/model/background";
 import { frame } from "../../src/model/placement";
 import { button, canvas, selectLabel } from "./fixtures/selection";
@@ -33,13 +33,17 @@ test("document controls remain usable at toolbar, panel and phone breakpoints wi
   const size = [innerWidth, innerHeight] as const;
   try {
     const { seed, library } = await savedPages();
-    const key = "Question 2 " + "x".repeat(120);
+    const key = "Sensor A " + "x".repeat(120);
     const original = createPage("a", "notes", revision("one", [cell(-10, 10, 60, key)]));
     const withLabel = updateLayer(original, "notes", (layer) => ({
       ...layer,
       items: [{ ...labelA, binding: { key, reference: "one" } }],
     }));
-    await seed("a", ["Worksheet " + "y".repeat(160)], appendRevision(withLabel, revision("two")));
+    await seed(
+      "a",
+      ["Bearing vibration " + "y".repeat(160)],
+      appendRevision(withLabel, revision("two")),
+    );
     await render(<LibraryEditor library={library} />);
     await button("Select").click();
     const pen = syntheticPointer(canvas().element());
@@ -120,7 +124,7 @@ test("preview wide documents without scrolling the page and accept both destinat
     await button("Import document").click();
     const file = page.getByLabelText("Document file");
     const input = new File(
-      [worksheet + '<p style="position:absolute">Moved</p>'],
+      [htmlReport + '<p style="position:absolute">Moved</p>'],
       "long-name-".repeat(16) + ".html",
     );
     await file.upload(input);
@@ -147,7 +151,7 @@ test("preview wide documents without scrolling the page and accept both destinat
     await userEvent.keyboard("{Enter}");
     await expect.element(canvas()).toHaveFocus();
     expect(canvas().element().clientHeight).toBeGreaterThan(200);
-    await button("Pages, Growth").click();
+    await button("Pages, Bearing vibration").click();
     button("Import background revision").element().focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(file).toHaveFocus();
@@ -171,11 +175,11 @@ test("preview wide documents without scrolling the page and accept both destinat
   }
 });
 
-test("follow the worksheet walkthrough from the empty answer cell through two revisions", async () => {
+test("follow the report walkthrough from the empty measurement cell through two corrections", async () => {
   const { library, store } = await savedPages();
   await render(<LibraryEditor library={library} />);
   async function accept(content: string, name: string, first = false) {
-    await button(first ? "Pages, Untitled page" : "Pages, Growth").click();
+    await button(first ? "Pages, Untitled page" : "Pages, Bearing vibration").click();
     await button(first ? "Import document" : "Import background revision").click();
     await page.getByLabelText("Document file").upload(new File([content], name));
     const confirm = button(first ? "Create page" : "Add revision");
@@ -184,12 +188,12 @@ test("follow the worksheet walkthrough from the empty answer cell through two re
     await expect.element(canvas()).toHaveFocus();
     await expect.poll(() => library.unsafe).toBe(false);
   }
-  await accept(worksheet, "worksheet.html", true);
+  await accept(htmlReport, "bearing-vibration.html", true);
   const active = library.active!;
   const current = () => selectedRevision(active.state.page.background, active.state.revisionId)!;
-  const answer = () => current().layout.regions.find((r) => r.key === "Q2")!.bounds;
+  const measurement = () => current().layout.regions.find((r) => r.key === "bearing-rms")!.bounds;
   const position = () => {
-    const { left, right, top, bottom } = answer();
+    const { left, right, top, bottom } = measurement();
     const { centre, zoom } = active.state.view;
     return { x: ((left + right) / 2 - centre.x) * zoom, y: ((top + bottom) / 2 - centre.y) * zoom };
   };
@@ -204,13 +208,13 @@ test("follow the worksheet walkthrough from the empty answer cell through two re
   pen("pointerdown", x - 20, y - 20);
   pen("pointerup", x + 20, y + 20);
   await button("Attach to anchor").click();
-  await page.getByRole("combobox", { name: "Anchor target" }).selectOptions("Q2");
+  await page.getByRole("combobox", { name: "Anchor target" }).selectOptions("bearing-rms");
   await button("Attach").click();
   const note = active.state.page.layers[0]!.items[0]!;
-  expect(note.binding?.key).toBe("Q2");
+  expect(note.binding?.key).toBe("bearing-rms");
   await button("Hide Layer 1").click();
   expect(canvas().element().querySelector("[data-stroke-id]")).toBeNull();
-  await accept(lesson, "lesson.md");
+  await accept(markdownReport, "bearing-vibration.md");
   await button("Show Layer 1").click();
   await button("Find document").click();
   const resolve = () => frame(active.state.page.background, active.state.revisionId)!.resolve(note);
@@ -219,15 +223,16 @@ test("follow the worksheet walkthrough from the empty answer cell through two re
   expect(moved.item.bounds).not.toEqual(note.bounds);
   expect(
     Math.abs(
-      (moved.item.bounds.left + moved.item.bounds.right) / 2 - (answer().left + answer().right) / 2,
+      (moved.item.bounds.left + moved.item.bounds.right) / 2 -
+        (measurement().left + measurement().right) / 2,
     ),
   ).toBeLessThan(2);
-  await accept(lesson.replace("{#Q2}\n", ""), "unmarked.md");
+  await accept(markdownReport.replace("{#bearing-rms}\n", ""), "unmarked.md");
   await button("1 unanchored note").click();
-  await button("Locate Q2, Layer 1 · Stroke 1").click();
+  await button("Locate bearing-rms, Layer 1 · Stroke 1").click();
   expect(resolve().item.bounds).toEqual(moved.item.bounds);
   const head = (await store.read(active.id)).entry;
-  await chooser().selectOptions("1 · worksheet.html");
+  await chooser().selectOptions("1 · bearing-vibration.html");
   expect(resolve().item).toBe(note);
   expect(button("1 unanchored note").query()).toBeNull();
   expect((await store.read(active.id)).entry).toEqual(head);

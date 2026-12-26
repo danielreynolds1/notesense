@@ -6,13 +6,13 @@ import { environment, percentiles, round } from "./harness.mjs";
 import { button, painted, production, saved } from "./production.mjs";
 
 const sections = 200;
-const body = (await readFile("tests/fixtures/worksheet.html", "utf8")).split("</title>")[1];
+const body = (await readFile("tests/fixtures/bearing-vibration.html", "utf8")).split("</title>")[1];
 function file(edition) {
-  const heading = "<title>Long worksheet</title><h1>Edition " + edition + "</h1>";
+  const heading = "<title>Long vibration report</title><h1>Edition " + edition + "</h1>";
   const html =
     heading +
     Array.from({ length: sections }, (_, i) =>
-      body.replace('data-id="Q2"', 'data-id="Q2-' + i + '"'),
+      body.replaceAll(/data-id="([^"]+)"/g, `data-id="$1-${i}"`),
     ).join("");
   return { name: "long-" + edition + ".html", mimeType: "text/html", buffer: Buffer.from(html) };
 }
@@ -29,7 +29,7 @@ function observe() {
   Object.assign(window, { payloads });
 }
 
-async function importSheet(tab, number) {
+async function importReport(tab, number) {
   await button(tab, /^Pages, /).click();
   await button(tab, number === 1 ? "Import document" : "Import background revision").click();
   const input = tab.getByLabel("Document file");
@@ -129,8 +129,8 @@ try {
   const app = await production(context);
   const first = await app.open();
   await first.evaluate(observe);
-  await importSheet(first, 1);
-  const initial = await app.worksheet("Long worksheet");
+  await importReport(first, 1);
+  const initial = await app.analysis("Long vibration report");
   const id = initial.entry.id;
   await app.remembered(id, initial.editions[0].id);
   await first.close();
@@ -148,9 +148,10 @@ try {
   }
   await memory("first");
   await tab.evaluate(observe);
-  await importSheet(tab, 2);
-  const doc = await app.worksheet("Long worksheet");
+  await importReport(tab, 2);
+  const doc = await app.analysis("Long vibration report");
   assert.equal(doc.editions.length, 2);
+  for (const edition of doc.editions) assert.equal(edition.regions, sections * 2);
   const [edition] = doc.editions;
   console.log(
     "Per edition",

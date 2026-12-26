@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { button, painted, production, saved } from "./production.mjs";
-import { worksheetRelease } from "./worksheetRelease.mjs";
+import { analysisRelease } from "./analysisRelease.mjs";
 
 const profile = await mkdtemp(join(tmpdir(), "notesense-release-"));
 const launch = () =>
@@ -160,4 +160,4 @@ try {
   await rm(profile, { recursive: true, force: true });
 }
 
-await worksheetRelease();
+await analysisRelease();

@@ -35,7 +35,7 @@ export async function production(context) {
     blocked,
     seed: (kind) => fixture.evaluate((kind) => window.seed(kind), kind),
     inspect: (id) => fixture.evaluate((id) => window.inspectPage(id), id),
-    worksheet: (title) => fixture.evaluate((title) => window.inspectWorksheet(title), title),
+    analysis: (title) => fixture.evaluate((title) => window.inspectAnalysis(title), title),
     damageDiagram: (key) => fixture.evaluate((key) => window.damageDiagram(key), key),
     seedNotes: (id) => fixture.evaluate((id) => window.seedNotes(id), id),
     counts: (id) => fixture.evaluate((id) => window.counts(id), id),

@@ -33,27 +33,30 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 
 Use **Import document** to start a new page and **Import background revision** to correct the report on the current page. All revisions use the same notes. After each import, wait for **Saved locally**. The original file and your annotations stay in this browser.
 
-1. Save the [HTML worksheet](tests/fixtures/worksheet.html) and [Markdown lesson](tests/fixtures/lesson.md) locally. Open the page title and choose **Import document**. Choose the HTML file, review the file name, proposed title and any warnings. Try **Actual size** and scroll across the diagram. **Cancel** leaves the library alone. **Create page** opens Growth in Pan and immediately saves the worksheet with an empty note layer.
-2. Use **Find document** to see the top and both edges of the worksheet. With **Pen**, draw a small tick inside the empty cell on the right. Choose **Select** and draw a rectangle around the whole tick. Choose **Attach to anchor**. Tap the Q2 highlight, or choose Q2 in **Anchor target** and press **Attach**. The tick stays in place. Each new note starts unattached.
-3. Choose **Hide Layer 1**. The empty cell is still there. Open the page title, choose **Import background revision** and select the Markdown file. Check the destination page and revision number. Review the changes and choose **Add revision**. The page title and hidden layer stay the same. **Import document** would create an independent page, even with an identical file.
-4. **Show Layer 1** and use **Find document**. The tick now follows the Markdown paragraph marked Q2. Switch between the numbered files in **Background revision**. The camera stays put. **Fit** finds visible notes, including those in the margins. **Reset** centres the page origin at 100%. Pan into the white space on either side to add a margin note.
-5. To try a missing match, save another copy of the lesson without the line `{#Q2}` and add it as a third revision. Open the **unanchored** warning and choose **Locate**. The marker shows which key is absent. Hidden layers do not contribute to the count. Return to a matching revision to clear the warning, or select the tick and use **Reassign anchor** or **Detach from anchor**. Changes to notes apply across editions.
+1. Save the [HTML report](tests/fixtures/bearing-vibration.html) and [Markdown correction](tests/fixtures/bearing-vibration.md) locally. Both use a synthetic bearing velocity trace. Open the page title, choose **Import document** and select the HTML file. Check the proposed title, file name and any warnings. Try **Actual size** to inspect the graph. **Cancel** leaves the library unchanged. Choose **Create page** to open **Bearing vibration** in Pan with an empty note layer.
+2. Choose **Find document**. With **Pen**, circle the orange peak on the graph. Choose **Select**, drag a rectangle around the entire circle, then choose **Attach to anchor**. Tap the graph highlight or choose `vibration-trace` in **Anchor target** and press **Attach**. Attaching keeps the circle in place. Each new note starts unattached.
+3. Draw a small tick in the middle of the empty cell on the right. Select the tick and attach it to `bearing-rms`. Choose **Hide Layer 1**. The original graph and empty cell are still visible.
+4. Open the page title, choose **Import background revision** and select the Markdown file. Check the destination and revision number. Review the notices about the link and literal HTML, then choose **Add revision**. The title and hidden layer stay the same.
+5. **Show Layer 1** and use **Find document**. The circle follows the larger graph, where the corrected time scale puts the peak at 120 seconds. The tick follows the paragraph marked `bearing-rms`. Switch between the numbered files in **Background revision**. The camera stays put. Reopen the page after saving and check both marks again.
+6. To try a missing match, save a copy of the Markdown file without the line `{#bearing-rms}`. Keep `{#vibration-trace}`. Import the copy as a third revision. Open the **unanchored** warning and choose **Locate**. Only the tick has a missing anchor. Hidden layers do not contribute to the count. Return to a matching revision to clear the warning.
+
+**Fit** finds visible notes, including those in the margins. **Reset** centres the page origin at 100%. Pan into the white space on either side to add a margin note. To start an independent review, use **Import document** again. Even an identical file gets a separate page and notes.
 
 ## Local document formats
 
-Use one UTF-8 file. The [HTML worksheet](tests/fixtures/worksheet.html) and [Markdown lesson](tests/fixtures/lesson.md) share a Q2 marker, a three-bar diagram and the phrase “highest value”. You can save either fixture locally and inspect the complete preview. OneNote-style HTML is a reference for the supported subset. No Microsoft account, API call or automated import service is involved.
+Use one UTF-8 file. The bearing reports show two ways to identify the same graph and measurement across revisions. Choose your own keys and keep each one stable for as long as it represents the same region. OneNote-style HTML is a reference for the supported subset. No Microsoft account, API call or automated import service is involved.
 
 - HTML (`.html`, `.htm`) keeps normal flow, paragraphs, headings, breaks, lists, emphasis, rectangular tables, nested cells and images. Use positive px or percent widths, cell height, padding, solid borders and colours, left/centre/right alignment and px or pt text sizes. Independent positioning falls back to normal flow with a warning. Split merged table cells in the source before importing. If the importer rejects a table, fix the file and choose it again. The existing page remains unchanged.
 - Markdown (`.md`, `.markdown`) supports headings, paragraphs, lists, emphasis, quotations, pipe tables, code and embedded images. HTML and code appear literally. Links keep only their labels. Global CSS, scripts, forms and external resources cannot operate the editor.
 - Use a Base64 data URL with a matching PNG or JPEG media type. Missing, malformed, animated, unsupported or linked images produce warnings and a fixed gap with alternate text. Include dimensions when the gap matters. The default gap is 160 by 96 units.
-- Mark a supported HTML block, list item, image, table, row or cell with a unique `data-id`. In Markdown put `{#Q2}` on its own line immediately above a heading, paragraph, list, quote, image or table. No blank line may intervene. Escape the opening brace to keep the text. Keys match exactly, including case. Blank, duplicate, orphaned and oversized keys are reported and unavailable.
+- Mark a supported HTML block, list item, image, table, row or cell with a unique `data-id`. In Markdown put `{#bearing-rms}` on its own line immediately above a heading, paragraph, list, quote, image or table. No blank line may intervene. Escape the opening brace to keep the text. Keys match exactly, including case. Blank, duplicate, orphaned and oversized keys are reported and unavailable.
 
-Example answer cell in HTML
+Empty measurement cell in HTML
 
 ```html
 <table>
   <tr>
-    <td data-id="Q2" style="height: 120px"></td>
+    <td data-id="bearing-rms" style="height: 120px"></td>
   </tr>
 </table>
 ```
@@ -61,8 +64,8 @@ Example answer cell in HTML
 Matching Markdown paragraph
 
 ```markdown
-{#Q2}
-Circle the **highest value**.
+{#bearing-rms}
+The **peak vibration** occurred at 120 s.
 ```
 
 The importer checks these limits before offering a preview. If a document is too large, split it into shorter reports or simplify its tables. If a single image or anchor fails a check, look for a placeholder or an unavailable target in the preview. After 100 notices the preview reports that further notices were omitted.
@@ -77,21 +80,17 @@ The importer checks these limits before offering a preview. If a document is too
 
 The importer bundles Latin faces of [Noto Sans](public/licences/noto-sans.txt) and [Noto Sans Mono](public/licences/noto-sans-mono.txt). It reports substituted fonts and missing characters.
 
-## How worksheet positions work
+## How annotations follow a correction
 
-The preview and the page paint the same saved layout. Line breaks, table bounds, diagrams and answer spaces stay where you approved them even on a phone or a system with different fonts. Zoom enlarges the stored outlines of the letters. The worksheet starts at Y = 0, centred horizontally between white margins that continue in every direction. Try circling “highest value” below the diagram in each example. Resize the window and reopen the page. The circle should still enclose those words.
+The preview and page use the same fixed layout. Graphs, table cells, line breaks and images stay where you approved them when you zoom, resize or reopen a revision. Zoom enlarges the saved outlines of the letters. The report starts at Y = 0, centred horizontally. Try circling the words “peak vibration” below the graph and reopening the same revision at a different width.
 
-This guarantee applies within each edition. After an author changes the text, a question with the same key can move an answer to the new question area. It cannot guarantee that the same word is under a circle if that word moved within the question.
+**One page has one set of notes.** You can attach a note on revision 2 and see it on revision 1. Editing, moving, erasing or deleting it changes the same item everywhere. Undo and Redo work from either revision and respect hidden and locked layers. Browsing or appending revisions leaves note history alone.
 
-Draw or type first, then use **Select** and **Attach to anchor**. Attaching, changing the anchor or detaching keeps the selection in place. Each action takes one Undo step. Editing, moving, erasing and deleting affect the same notes in every edition. Undo and Redo work from any edition and respect hidden and locked layers. Browsing and appending editions leave note history alone.
+**An anchor tracks a region by its exact ID.** Each attached stroke or text box keeps its own centre at the same horizontal and vertical fractions of that region. For example, a circle centred at (400, 100) in a 500 by 200 graph starting at (100, 50) is 60% across and 25% down. In an 800 by 400 graph starting at (200, 100), its centre moves to (680, 200). Going back restores the first position. Its size, brush width and any text wrapping stay fixed. Strokes 10 units apart horizontally become 20 units apart if the region doubles in width. Unattached notes stay at their page coordinates.
 
-Each stroke in a handwritten word follows its own position. If the cell doubles in width, strokes whose centres were 10 units apart horizontally end up 20 apart. The ink stays the same thickness. Detach a selection to keep its current page position or reassign it to a smaller region.
+**Check the result after a correction.** A mark 60% across stays 60% across even if the axis changes from 0–100 s to 0–200 s. The editor does not interpret units, track a moving peak or look for words. In Markdown, put the image alone below its marker to target just the graph. Marking a paragraph that also contains text targets the whole paragraph. Select a mark to move it, use **Reassign anchor** to follow a different region or **Detach from anchor** to keep its current page position. Each action takes one Undo step.
 
-A page has one set of notes. Each background edition keeps a layout in page units. Revision order always follows import order, including when you append an edition while reading an older one. It is independent of the order in which you visit them and of local saves.
-
-Each attached item stores its geometry, an exact source key and the edition used for its last placement edit. The editor uses the centre of the complete stroke or box to find its horizontal and vertical fractions in that region. It translates the item to those fractions in the displayed edition without changing its dimensions. A stroke centred at (150, 200) in a 200 by 200 cell starting at (100, 100) appears at (400, 500) when that cell starts at (300, 300) and doubles in size. A margin label at (350, 50) moves to (800, 200). Unattached notes keep their page coordinates.
-
-If Q2 puts an answer at Y = 200 in edition 1 and Y = 500 in edition 2, jumping directly to edition 3 without Q2 shows it at Y = 500 with a warning. Before the first matching edition the saved coordinates apply. Moving the answer 40 units in the 400-unit-wide fallback cell moves it 20 units in the earlier 200-unit-wide cell. Browsing alone never rewrites the saved points.
+**A missing key keeps its attachment.** The editor uses the latest earlier match in import order, regardless of the order you visited the revisions or saved the page. If a note is at Y = 200 in revision 1 and Y = 500 in revision 2, jumping from 1 to a revision 3 without that key shows it at Y = 500 with a warning. Moving it 40 units across a 400-unit-wide fallback cell moves it 20 units in an earlier 200-unit-wide cell. Before the first match, the saved position applies. Browsing alone never rewrites the saved points.
 
 ## Development
 
@@ -235,9 +234,9 @@ Run `pnpm run bench:selection` for the [mixed page benchmark](tests/benchmark/ru
 
 Run `pnpm run bench:storage` for the [IndexedDB comparison](tests/benchmark/storage.ts). It gives Chromium an isolated test origin and saves the same 3,025 strokes using two alternating full snapshots or incremental item records. After a warmup it repeats drawing, hiding or showing Review, erasing and reopening 20 times. The output counts payloads written and reports median and p95 milliseconds for synchronous submission, transaction completion or validated read, and delivery of a queued message. That last measure estimates event-loop availability during each operation. Every cycle checks the reopened document and the run checks retention of exactly two revisions.
 
-After `pnpm run build`, use `pnpm run test:release` to check the static app through a complete Chromium restart in disposable profiles. The [release test](tests/benchmark/release.mjs) covers mixed ink and text, two tabs, camera restoration and an injected quota failure. The [worksheet sequence](tests/benchmark/worksheetRelease.mjs) runs offline with local app files. It imports both formats, removes temporary input files, checks annotation positions and images after restart, tests a hostile import and corrupts a diagram in the test profile.
+After `pnpm run build`, use `pnpm run test:release` to check the static app through a complete Chromium restart in disposable profiles. The [release test](tests/benchmark/release.mjs) covers mixed ink and text, two tabs, camera restoration and an injected quota failure. The [analysis review](tests/benchmark/analysisRelease.mjs) runs offline with local app files. It imports both formats, removes temporary input files, checks annotation positions and images after restart, tests a hostile import and corrupts a diagram in the test profile.
 
-Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests/benchmark/runEditorStorage.mjs). It verifies item IDs and point counts after a burst of 120 taps, switching and reloading. Run `pnpm run bench:documents` for the [same dense strokes over two long worksheets](tests/benchmark/runDocuments.mjs). It measures import, revision switching, zoom, saving, retained heap and reload, and checks that note edits write no background records. These commands serve the built files through Playwright request interception, leaving your normal profile untouched.
+Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests/benchmark/runEditorStorage.mjs). It verifies item IDs and point counts after a burst of 120 taps, switching and reloading. Run `pnpm run bench:documents` for the [same dense strokes over two long reports](tests/benchmark/runDocuments.mjs). It measures import, revision switching, zoom, saving, retained heap and reload, and checks that note edits write no background records. These commands serve the built files through Playwright request interception, leaving your normal profile untouched.
 
 ## Updating dependencies
 

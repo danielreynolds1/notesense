@@ -1,42 +1,42 @@
 <!doctype html>
 <html>
   <head>
-    <meta http-equiv="refresh" content="0;url=/worksheet-canary/redirect" />
-    <base href="https://example.invalid/worksheet-canary/" />
-    <link rel="preload" href="/worksheet-canary/early" as="image" />
-    <link rel="stylesheet" href="/worksheet-canary/style" />
+    <meta http-equiv="refresh" content="0;url=/analysis-canary/redirect" />
+    <base href="https://example.invalid/analysis-canary/" />
+    <link rel="preload" href="/analysis-canary/early" as="image" />
+    <link rel="stylesheet" href="/analysis-canary/style" />
     <style>
-      @import "/worksheet-canary/theme";
+      @import "/analysis-canary/theme";
       @font-face {
         font-family: Imported;
-        src: url(/worksheet-canary/font);
+        src: url(/analysis-canary/font);
       }
       button {
         display: none !important;
       }
     </style>
     <script>
-      localStorage.setItem("worksheet-canary", "changed");
-      fetch("/worksheet-canary/script");
+      localStorage.setItem("analysis-canary", "changed");
+      fetch("/analysis-canary/script");
     </script>
   </head>
-  <body onload="localStorage.setItem('worksheet-canary', 'changed')">
-    <h1>Visible lesson</h1>
-    <form action="/worksheet-canary/form"><button>Submit answers</button></form>
-    <p style="background: url(&quot;/worksheet-canary/pixel&quot;); color: blue">
-      <a href="/worksheet-canary/link" onclick="localStorage.setItem('worksheet-canary', 'changed')"
+  <body onload="localStorage.setItem('analysis-canary', 'changed')">
+    <h1>Visible report</h1>
+    <form action="/analysis-canary/form"><button>Submit report</button></form>
+    <p style="background: url(&quot;/analysis-canary/pixel&quot;); color: blue">
+      <a href="/analysis-canary/link" onclick="localStorage.setItem('analysis-canary', 'changed')"
         >Keep the link label</a
       >
     </p>
     <img
-      src="/worksheet-canary/image"
+      src="/analysis-canary/image"
       alt="Missing"
-      onerror="localStorage.setItem('worksheet-canary', 'changed')"
+      onerror="localStorage.setItem('analysis-canary', 'changed')"
     />
-    <iframe src="/worksheet-canary/frame"></iframe>
-    <object data="/worksheet-canary/object"></object>
-    <svg onload="localStorage.setItem('worksheet-canary', 'changed')">
-      <image href="/worksheet-canary/nested" />
+    <iframe src="/analysis-canary/frame"></iframe>
+    <object data="/analysis-canary/object"></object>
+    <svg onload="localStorage.setItem('analysis-canary', 'changed')">
+      <image href="/analysis-canary/nested" />
     </svg>
   </body>
 </html>

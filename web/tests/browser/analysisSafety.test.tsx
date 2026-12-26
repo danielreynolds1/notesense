@@ -8,7 +8,7 @@ import hostile from "../fixtures/untrusted.html?raw";
 test("untrusted bytes cannot control the editor, read another page or initiate requests", async () => {
   const editor = await render(<Editor initialPage={createPage("p", "notes")} />);
   const control = editor.getByRole("button", { name: "Add layer" });
-  const canary = "worksheet-canary";
+  const canary = "analysis-canary";
   localStorage.setItem(canary, "intact");
   const start = performance.now();
   const read = vi.spyOn(IDBDatabase.prototype, "transaction");
@@ -23,7 +23,7 @@ test("untrusted bytes cannot control the editor, read another page or initiate r
     expect(assets).toEqual([]);
     expect(JSON.stringify(content.blocks)).toContain("Keep the link label");
     expect(JSON.stringify(content.blocks)).not.toMatch(
-      /worksheet-canary|localStorage|url\(|Submit answers/,
+      /analysis-canary|localStorage|url\(|Submit report/,
     );
     expect(content.warnings.join(" ")).toMatch(/script/);
     expect(content.warnings.join(" ")).toMatch(/placeholder/);
