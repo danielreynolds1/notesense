@@ -56,10 +56,10 @@ export function DocumentBar({
   return (
     <section
       aria-label="Document background"
-      className="flex min-w-0 items-center gap-2 border-b border-line bg-panel px-6 py-1 text-sm text-readout [grid-area:document] stacked:gap-1 stacked:px-2"
+      className="flex min-w-0 items-center gap-2 border-b border-line bg-panel px-6 py-1 text-sm text-readout [grid-area:document] stacked:gap-1 stacked:px-2 compact-header:[&_button]:min-w-9 compact-header:[&_button]:px-1.5"
     >
       <label className="flex max-w-sm min-w-0 flex-1 items-center gap-2 font-medium">
-        <span className="stacked:sr-only">Background revision</span>
+        <span className="max-[960px]:sr-only">Background revision</span>
         <select
           aria-label="Background revision"
           className="h-9 w-0 min-w-0 flex-1 cursor-pointer truncate rounded-lg border border-line bg-white px-2 font-normal text-ink focus-visible:outline-2 focus-visible:outline-accent"
@@ -78,7 +78,7 @@ export function DocumentBar({
         label="Find document"
         onClick={() => dispatch({ type: "view/document" })}
       >
-        <Icon name="page" className="size-4" />
+        <Icon name="page" className="size-4 compact-header:hidden" />
         <span>
           Find <span className="icon-nav:hidden">document</span>
         </span>
@@ -88,7 +88,7 @@ export function DocumentBar({
         <>
           <output
             aria-label="Selection anchor"
-            className="max-w-32 truncate text-xs font-medium stacked:sr-only"
+            className="max-w-32 truncate text-xs font-medium max-[960px]:sr-only"
           >
             {common ? "Attached to " + common : attached.length ? "Mixed anchors" : "Unattached"}
           </output>
@@ -100,8 +100,8 @@ export function DocumentBar({
             className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-selection px-2 font-medium text-selection-ink hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-accent"
             onClick={() => pick(selection)}
           >
-            <span className="stacked:hidden">{label}</span>
-            <span className="hidden max-w-16 truncate stacked:inline">
+            <span className="compact-tools:hidden">{label}</span>
+            <span className="hidden max-w-16 truncate compact-tools:inline">
               {common ?? (attached.length ? "Change" : "Attach")}
             </span>
           </button>

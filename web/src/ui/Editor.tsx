@@ -86,7 +86,7 @@ export function EditorSurface({
       aria-label="NoteSense editor"
     >
       <header className="flex min-h-16 items-center gap-5 border-b border-line px-6 whitespace-nowrap [grid-area:header] stacked:min-h-14 stacked:gap-3 stacked:px-3 compact-header:gap-2 compact-header:px-2">
-        <div className="flex items-center gap-2 text-xl font-bold tracking-tight stacked:gap-1 stacked:text-lg compact-header:text-base">
+        <div className="flex shrink-0 items-center gap-2 text-xl font-bold tracking-tight stacked:gap-1 stacked:text-lg compact-header:text-base">
           <img src="/notesense.svg" className="size-8 stacked:size-7" alt="" />
           <span className="icon-nav:sr-only">NoteSense</span>
         </div>

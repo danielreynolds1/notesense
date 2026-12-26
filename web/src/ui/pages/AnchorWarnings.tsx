@@ -44,7 +44,7 @@ export function AnchorWarnings({
           >
             <Icon name="warning" className="size-4" />
             {count}
-            <span className="stacked:sr-only">unanchored</span>
+            <span className="compact-tools:sr-only">unanchored</span>
           </button>
           {open && (
             <dialog
@@ -135,7 +135,7 @@ export function AnchorMarkers({ missing, view }: { missing: Missing; view: Viewp
               className="absolute inline-flex h-5 max-w-24 items-center gap-1 rounded bg-amber-100 px-1 text-xs font-semibold text-amber-950 shadow-sm ring-1 ring-amber-700"
               style={{
                 left: Math.max(2, Math.min(left, view.size.width - 98)),
-                top: top >= 23 ? top - 22 : Math.min(bottom + 2, view.size.height - 22),
+                top: bottom + 32 <= view.size.height ? bottom + 9 : Math.max(2, top - 60),
               }}
             >
               <Icon name="warning" className="size-3" />

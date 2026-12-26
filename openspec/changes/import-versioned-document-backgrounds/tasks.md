@@ -53,7 +53,7 @@ Paths and pnpm commands are relative to `web/`. Run OpenSpec commands at the wor
 - [x] 6.3 Extend view preferences and [navigation](specs/editor-viewport/spec.md). Test first positioning after layout, Find document on a long worksheet with all notes hidden, normal Fit and Reset, a stale revision preference, writer resumption and independent browsing in another tab.
 - [x] 6.4 Add manual selection controls, temporary target highlights and the equivalent named list. Browser-test choosing nested targets by keyboard, touch and mouse, no eligible target, reassignment, detachment, cancellation, focus restoration and no persistent attachment mode.
 - [x] 6.5 Show accessible counts and markers for missing matches on visible layers and allow users to locate them. Verify off-screen and locked notes, hidden answers, clearance on a compatible revision and concurrent save warnings against [editor presentation](specs/editor-presentation/spec.md).
-- [ ] 6.6 Exercise the new controls at 681/680, 521/520 and 320 by 700 CSS pixels. Check keyboard order, focus, announcements, usable canvas height, no horizontal page scrolling and all existing white-page controls. Document and follow the import, revise, annotate, hide and find workflow in the README.
+- [x] 6.6 Exercise the new controls at 681/680, 521/520 and 320 by 700 CSS pixels. Check keyboard order, focus, announcements, usable canvas height, no horizontal page scrolling and all existing white-page controls. Document and follow the import, revise, annotate, hide and find workflow in the README.
 
 ## 7. Verify the integrated release
 
