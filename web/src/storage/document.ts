@@ -5,7 +5,7 @@ import { createStroke, type Stroke } from "../model/ink";
 import { validateLayerName } from "../model/layerNames";
 import type { NoteItem, NoteLayer, Page } from "../model/page";
 import { createTextBox, type TextBox } from "../model/text";
-import { readDocument, textDocument, textSchema } from "../ui/text/schema";
+import { readDocument, textDocument, textSchema } from "./textSchema";
 import {
   collection,
   DocumentError,

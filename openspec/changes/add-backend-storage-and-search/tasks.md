@@ -4,9 +4,9 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 1. Establish the service and shared document contract
 
-- [ ] 1.1 Add a TypeScript `server/` package with Node 26, Fastify, a locked dependency set and build and check scripts. Verify a frozen install, `pnpm run build` and `pnpm run check` there and build `web/` independently.
-- [ ] 1.2 Share environment-neutral readers and bounds checks for formats 1 and 2, text, geometry, attachments and editions. Run identical fixtures in Node and the browser, including repeated titles, malformed references, unsupported versions and editable round trips with no change to existing files on disk.
-- [ ] 1.3 Define the [versioned API](design.md#4-use-conditional-writes-and-a-durable-queue) and typed request, result and error contracts. Contract-test distinct local, document, edition, mutation and server identities, missing preconditions, invalid input and unsupported clients.
+- [x] 1.1 Add a TypeScript `server/` package with Node 26, Fastify, a locked dependency set and build and check scripts. Verify a frozen install, `pnpm run build` and `pnpm run check` there and build `web/` independently.
+- [x] 1.2 Share environment-neutral readers and bounds checks for formats 1 and 2, text, geometry, attachments and editions. Run identical fixtures in Node and the browser, including repeated titles, malformed references, unsupported versions and editable round trips with no change to existing files on disk.
+- [x] 1.3 Define the [versioned API](design.md#4-use-conditional-writes-and-a-durable-queue) and typed request, result and error contracts. Contract-test distinct local, document, edition, mutation and server identities, missing preconditions, invalid input and unsupported clients.
 - [ ] 1.4 Set up the control database, owner databases, transactional migrations, bounded SQLite workers, read connections and per-owner writers. Test fresh startup, upgrade failure, unsupported schema, missing FTS5 trigram support, concurrent owners, idle cleanup and restart on persistent storage.
 - [ ] 1.5 Document how to run the standalone editor and the same-origin service with local SSD storage. Follow both startup paths and verify the configured durability, WAL, foreign key and worker settings.
 
