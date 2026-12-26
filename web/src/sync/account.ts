@@ -15,11 +15,12 @@ import { refreshPage } from "./open";
 
 const retryable = (error: unknown) =>
   !(error instanceof ServiceError) || ["busy", "unavailable", "incomplete"].includes(error.code);
-// Spread retries across the second half of each window so devices that
-// lose connectivity together do not all return at the same instant.
+
+// Keep the first automatic retry at least a second away. Add up to 25%
+// jitter to spread load after an outage, with a 30-second upper bound.
 export function retryDelay(attempt: number, random = Math.random) {
-  const ceiling = Math.min(30000, 1000 * 2 ** Math.min(5, attempt));
-  return Math.round(ceiling * (0.5 + random() / 2));
+  const base = Math.min(24_000, 1_000 * 2 ** Math.min(5, attempt));
+  return base + Math.round((base * random()) / 4);
 }
 
 export class AccountSync extends AccountView {

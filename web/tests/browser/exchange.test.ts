@@ -207,7 +207,7 @@ test("transient failures spread retries across a capped exponential window", () 
   const attempts = [0, 1, 2, 3, 4, 5, 6, 100];
   const delays = (fraction: number) =>
     attempts.map((attempt) => retryDelay(attempt, () => fraction));
-  expect(delays(0)).toEqual([500, 1000, 2000, 4000, 8000, 15000, 15000, 15000]);
-  expect(delays(0.5)).toEqual([750, 1500, 3000, 6000, 12000, 22500, 22500, 22500]);
-  expect(delays(1 - Number.EPSILON)).toEqual([1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000]);
+  expect(delays(0)).toEqual([1000, 2000, 4000, 8000, 16000, 24000, 24000, 24000]);
+  expect(delays(0.5)).toEqual([1125, 2250, 4500, 9000, 18000, 27000, 27000, 27000]);
+  expect(delays(1 - Number.EPSILON)).toEqual([1250, 2500, 5000, 10000, 20000, 30000, 30000, 30000]);
 });
