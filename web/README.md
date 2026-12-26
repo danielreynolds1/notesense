@@ -57,6 +57,20 @@ For **Account**, the second line describes the service separately.
 
 Check background problems under **Account sync** even if the active page is synced. The service retries temporary failures with increasing delays up to 30 seconds. Devices check for changes on return to the editor, on reconnect and every 15 seconds while visible. Open a listed page while online to make it available offline.
 
+## Recover competing account changes
+
+If two devices edit the same page, the first version accepted stays in the account. This applies even when each device wrote on a different layer. Open **Pages**, then **Review conflict** under **Account sync**. Compare the titles, timestamps and version identifiers. Reconnect if the account version is still being checked.
+
+- **Keep my work as a new page** saves the complete local version with a new ID, all its imported files and fresh Undo history. Wait for **Synced** on the copy before opening it elsewhere.
+- **Discard my changes** asks again. **Cancel** or Escape leaves the local version available. **Confirm discard** permanently discards those local changes and accepts the account state, which may include removal.
+- If a copy fails, check available storage and any edits in other tabs. Reopen the review and retry. After a server backup recovery, the same review protects newer work still on your device.
+
+### Account Trash
+
+Wait for **Saved locally**. Open **Pages**, choose **Move to Trash** and check the name before confirming. The page disappears from this device's active list immediately. **Removal pending** has no expiry date. Choose **Cancel removal** while the request is still unsent. Once the transfer starts, wait for confirmation. If another device edited the page first, choose **Dismiss removal**, review its latest contents and confirm a new removal only if still wanted.
+
+After acceptance, **Trash** shows the account deadline. Choose **Restore** early enough for the service to accept the request before that time. **Restore pending** means the page is still unavailable. The recovery window is 30 days (720 hours) from server acceptance, even if you originally removed the page offline. At expiry the service removes both saves and all editions. Devices learn about remote changes on reconnect and clean up their copies. Independent unsent edits can still be kept under a new ID. **This browser** keeps its own 30-day clock from local removal.
+
 ## Review a local analysis and its corrections
 
 Use **Import document** to start a new page and **Import background revision** to correct the report on the current page. All revisions use the same notes. After each import, wait for **Saved locally**. The original file and your annotations stay in this browser.

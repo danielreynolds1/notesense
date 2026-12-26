@@ -88,8 +88,8 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 - [x] 11.1 Reconcile outstanding receipts before declaring a conflict. Protect the complete local candidate and fetch the competing server version. Test both reconnect orders for different layers, simultaneous text edits, reorder versus removal, and worksheet replacement versus an anchored note.
 - [x] 11.2 Show both identified versions and support a fresh-ID editable copy or confirmed discard. Test restart and failed copy mid-resolution, cancellation, newer local changes and a repeated action. Verify exactly one complete copy with fresh history and no impact on other pages.
 - [x] 11.3 Queue confirmed removals after local saving, hide pending pages immediately and expose the accepted deadline only after acknowledgement. Test cancelling an unsent request, lost delete replies, delayed restore and rejection of stale confirmation against a newer edit.
-- [ ] 11.4 Reconcile remote Trash, restoration and expiry by generation. Test offline edits returning before and after expiry or restoration, delayed cleanup and an old epoch following backup recovery. Keep independent edits recoverable and confirm no stale operation revives the old ID.
-- [ ] 11.5 Document [conflict recovery](specs/page-sync/spec.md), pending removal and the account recovery window. Follow both choices with keyboard and touch at 320 CSS pixels, checking focus, safe cancellation, accessible names and the unchanged browser-only Trash clock.
+- [x] 11.4 Reconcile remote Trash, restoration and expiry by generation. Test offline edits returning before and after expiry or restoration, delayed cleanup and an old epoch following backup recovery. Keep independent edits recoverable and confirm no stale operation revives the old ID.
+- [x] 11.5 Document [conflict recovery](specs/page-sync/spec.md), pending removal and the account recovery window. Follow both choices with keyboard and touch at 320 CSS pixels, checking focus, safe cancellation, accessible names and the unchanged browser-only Trash clock.
 
 ## 12. Show current search results in the page list
 

@@ -10,6 +10,7 @@ import { pull, sameHead, type Known } from "./pull";
 import { deliver } from "./push";
 import { pending, type Guard } from "./queue";
 import { competing, protect } from "./protect";
+import { reviewRecovery } from "./recovery";
 import { refreshPage } from "./open";
 
 const retryable = (error: unknown) =>
@@ -308,6 +309,9 @@ export class AccountSync extends AccountView {
         () => client.current(),
         async (guard) => {
           await this.collect(client, guard);
+          const reviewed = await reviewRecovery(this.db, client, guard, this.library.nextId);
+          for (const id of reviewed) await this.read(id);
+          if (reviewed.length) this.channel?.postMessage(null);
           const keys = await transact(
             this.db,
             ["pending", "conflicts"],

@@ -144,7 +144,11 @@ export async function pull(
             updates.push(absent);
           }
       }
-      if (done) table("sync").put(epoch, "epoch");
+      if (done) {
+        const previousEpoch = await request(table("sync").get("epoch"));
+        if (previousEpoch && previousEpoch !== epoch) table("sync").put(epoch, "reviewEpoch");
+        table("sync").put(epoch, "epoch");
+      }
       table("sync").put(next, "progress");
       return updates;
     });

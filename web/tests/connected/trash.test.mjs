@@ -121,3 +121,90 @@ test("a queued restore submitted after 720 hours cannot revive the original ID",
   assert.deepEqual(await readRows(page, name, "pending"), []);
   assert.equal(await recent(page).getByText("Expired").count(), 0);
 });
+
+for (const state of ["trashed", "restored", "expired"])
+  test(
+    "a stale edit returning to a " + state + " original can only become a separate page",
+    async (t) => {
+      const { device, advance, app } = await launch(t);
+      const laptop = await signed(device);
+      await rename(laptop.page, "Original");
+      await synced(laptop.page);
+      const { page, context, name } = await signed(device);
+      await openPanel(page);
+      await current(page, "Original");
+      await synced(page);
+      const original = (await readRows(page, name, "catalogue"))[0].id;
+      await context.setOffline(true);
+      await rename(page, "Independent");
+      await removePage(laptop.page);
+      await showTrash(laptop.page);
+      await deadline(laptop.page).waitFor();
+      if (state === "restored") {
+        await button(laptop.page, "Restore Original").click();
+        await current(laptop.page, "Original");
+        await synced(laptop.page);
+      }
+      if (state === "expired") {
+        advance(30 * day);
+        await app.restart();
+      }
+      await context.setOffline(false);
+      if (state === "expired") await reauthenticate(page);
+      await openPanel(page);
+      await button(page, "Review conflict for Independent").click();
+      await button(page, "Keep my work as a new page").click();
+      await button(page, "Pages, Independent (copy)").waitFor();
+      await synced(page);
+      const heads = await readRows(page, name, "heads");
+      const old = heads.find((row) => row.id === original);
+      const copy = heads.find((row) => row.id !== original);
+      assert.equal(heads.length, 2);
+      assert.equal(copy.title, "Independent (copy)");
+      assert.equal(copy.generation, 1);
+      if (state === "expired") assert.equal(old.retired, true);
+      else {
+        assert.equal(old.title, "Original");
+        assert.equal(old.expiresAt === null, state === "restored");
+        assert.equal(old.generation, state === "restored" ? 3 : 2);
+      }
+      assert.equal((await readRows(page, name, "pending")).length, 0);
+    },
+  );
+
+test("a clean second device follows remote removal, restoration and expiry", async (t) => {
+  const { device, advance, app } = await launch(t);
+  const laptop = await signed(device);
+  await rename(laptop.page, "Shared");
+  await synced(laptop.page);
+  const { page, name } = await signed(device);
+  await openPanel(page);
+  await current(page, "Shared");
+  await synced(page);
+  await removePage(laptop.page);
+  await showTrash(laptop.page);
+  await deadline(laptop.page).waitFor();
+  await refreshSync(page);
+  await button(page, "Pages, Untitled page").waitFor();
+  await showTrash(page);
+  await deadline(page).waitFor();
+  assert.equal((await readRows(page, name, "catalogue"))[0].deletedAt > 0, true);
+  await button(page, "Dismiss").click();
+  await button(laptop.page, "Restore Shared").click();
+  await current(laptop.page, "Shared");
+  await synced(laptop.page);
+  await refreshSync(page);
+  await current(page, "Shared");
+  await synced(page);
+  await removePage(laptop.page);
+  await showTrash(laptop.page);
+  await deadline(laptop.page).waitFor();
+  advance(30 * day);
+  await app.restart();
+  await openPanel(page);
+  await button(page, "Retry sync").click();
+  await reauthenticate(page);
+  await button(page, "Pages, Untitled page").waitFor();
+  assert.deepEqual(await readRows(page, name, "catalogue"), []);
+  assert.deepEqual(await readRows(page, name, "pins"), []);
+});
