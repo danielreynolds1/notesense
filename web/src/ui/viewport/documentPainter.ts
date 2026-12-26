@@ -142,8 +142,10 @@ export function documentPainter(revision: DocumentRevision) {
       ctx.fillStyle = "#fff7e6";
       ctx.fillRect(left, top, w, h);
       ctx.strokeStyle = "#a97937";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(left, top, w, h);
+      // Keep the full placeholder border inside its reserved rectangle.
+      const line = Math.min(1, w, h);
+      ctx.lineWidth = line;
+      ctx.strokeRect(left + line / 2, top + line / 2, w - line, h - line);
     });
     for (const [id, record] of cache)
       if (!used.has(id)) {

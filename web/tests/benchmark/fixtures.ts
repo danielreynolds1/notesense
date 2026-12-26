@@ -1,4 +1,4 @@
-import { openDatabase } from "../../src/storage/database";
+import { openDatabase, request, transact } from "../../src/storage/database";
 import { listPages } from "../../src/storage/catalogue";
 import { editions } from "../../src/storage/editions";
 import { union } from "../../src/model/geometry";
@@ -86,5 +86,13 @@ Object.assign(window, {
   seed,
   inspectPage: inspect,
   inspectWorksheet,
+  damageDiagram: async (key: string[]) =>
+    transact(await db, ["images"], "readwrite", async (table) => {
+      const images = table("images");
+      const row = await request(images.get(key));
+      // Damage one byte in the PNG image data, leaving the header readable.
+      row.image.bytes[80] ^= 1;
+      await request(images.put(row, key));
+    }),
   placeFor: async (id: string) => preference(await db, id),
 });

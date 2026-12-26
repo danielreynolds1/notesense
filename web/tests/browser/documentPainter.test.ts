@@ -94,3 +94,26 @@ test("the viewport backing store stays bounded for very tall pages", async () =>
   expect(pixels(canvas).some(Boolean)).toBe(true);
   painter.dispose();
 });
+
+test("a missing diagram's border never paints below its saved rectangle at high zoom", async () => {
+  const doc = await load('<img src="lost.png" width="100" height="40">');
+  const { bounds } = doc.layout.drawings.find((d) => d.kind === "image")!;
+  const canvas = document.createElement("canvas");
+  const painter = documentPainter(doc);
+  try {
+    painter.paint(
+      canvas,
+      {
+        size: { width: 320, height: 64 },
+        zoom: 8,
+        centre: { x: (bounds.left + bounds.right) / 2, y: bounds.bottom },
+      },
+      1,
+    );
+    const data = pixels(canvas);
+    expect(data.subarray(0, 320 * 32 * 4).some(Boolean)).toBe(true);
+    expect(data.subarray(320 * 32 * 4).some(Boolean)).toBe(false);
+  } finally {
+    painter.dispose();
+  }
+});

@@ -36,7 +36,7 @@ async function openPage(tab, title) {
 // Drive the real navigation controls. Use a known camera independently of
 // the saved preference so projection and persistence cannot mask each other.
 async function camera(tab, x, y, zoom = 1) {
-  await button(tab, "Pan").click();
+  if (await button(tab, "Pan").count()) await button(tab, "Pan").click();
   await button(tab, "Reset view").click();
   await canvas(tab).focus();
   for (const [amount, positive, negative] of [
@@ -69,10 +69,12 @@ async function pixels(tab, view, bounds) {
     point(view, bounds.left, bounds.top),
     point(view, bounds.right, bounds.bottom),
   ];
-  const left = Math.max(0, Math.floor(x - view.rect.x)),
-    top = Math.max(0, Math.floor(y - view.rect.y));
-  const width = Math.min(Math.ceil(end - view.rect.x), view.rect.width) - left;
-  const height = Math.min(Math.ceil(bottom - view.rect.y), view.rect.height) - top;
+  // Use pixels fully inside the region. In the Markdown lesson the image
+  // and the next line share a fractional edge at exactly the same Y.
+  const left = Math.max(0, Math.ceil(x - view.rect.x)),
+    top = Math.max(0, Math.ceil(y - view.rect.y));
+  const width = Math.min(Math.floor(end - view.rect.x), view.rect.width) - left;
+  const height = Math.min(Math.floor(bottom - view.rect.y), view.rect.height) - top;
   assert.ok(width > 0 && height > 0);
   // Only the worksheet canvas is sampled. No SVG or editable text can
   // contribute pixels and accidentally satisfy the diagram or word check.
@@ -275,7 +277,109 @@ async function checkEditions(app, tab, sheet, answers) {
   return after.editions;
 }
 
-async function visit(profile, run) {
+async function passive(tab, app) {
+  assert.equal(await tab.evaluate(() => localStorage.getItem("worksheet-canary")), "untouched");
+  assert.equal(tab.url(), "https://notesense.test/");
+  assert.equal(
+    await tab.locator('iframe,object,form[action],a[href*="worksheet-canary"]').count(),
+    0,
+  );
+  assert.deepEqual(app.blocked, []);
+}
+
+async function importUntrusted(tab, app, path) {
+  await tab.evaluate(() => localStorage.setItem("worksheet-canary", "untouched"));
+  await button(tab, /^Pages, /).click();
+  await button(tab, "Import document").click();
+  await tab.getByLabel("Document file").setInputFiles(path);
+  const changes = tab.getByRole("region", { name: "Import warnings" });
+  await changes.waitFor();
+  const warnings = await changes.innerText();
+  assert.match(warnings, /image|placeholder/i);
+  assert.match(warnings, /script|active/i);
+  assert.match(
+    await tab.locator("dialog canvas").getAttribute("aria-label"),
+    /Keep the link label/,
+  );
+  await passive(tab, app);
+  await button(tab, "Create page").click();
+  await saved(tab);
+  await passive(tab, app);
+  const original = await app.worksheet("Visible lesson");
+  assert.equal(original.editions[0].images.length, 0);
+  assert.ok(original.editions[0].chart);
+  return original.editions;
+}
+
+async function checkReader(app, tab, sheet, answers) {
+  const before = await app.worksheet(sheet.title);
+  const [first, , last] = before.editions;
+  const reader = await app.open();
+  try {
+    await button(reader, "Pages, Growth").waitFor();
+    await button(reader, "Save details, Read-only").waitFor();
+    await chooser(reader).selectOption(last.id);
+    await button(reader, "2 unanchored notes").click();
+    await button(reader, "Locate Q2, Layer 2 · Stroke 1").click();
+    assert.equal(await button(reader, "Pen").count(), 0);
+    assert.equal(await chooser(tab).inputValue(), first.id);
+    assert.equal((await app.worksheet(sheet.title)).place.revisionId, first.id);
+    await button(reader, "Edit a copy").click();
+    const title = "Growth (copy)";
+    await button(reader, "Pages, " + title).waitFor();
+    await saved(reader);
+    const copy = await app.worksheet(title);
+    assert.notEqual(copy.entry.id, before.entry.id);
+    assert.deepEqual(copy.editions, before.editions);
+    assert.deepEqual(copy.items, before.items);
+    await chooser(reader).selectOption(first.id);
+    const view = await camera(reader, 0, 320);
+    await button(reader, "Layer 2").click();
+    await button(reader, "Eraser").click();
+    const at = mid(answers[0].bounds);
+    await reader.mouse.click(...point(view, at.x, at.y));
+    await saved(reader);
+    const erased = await app.worksheet(title);
+    assert.deepEqual(
+      erased.items,
+      before.items.filter((item) => item.id !== answers[0].id),
+    );
+    assert.deepEqual(erased.editions, before.editions);
+    const original = await app.worksheet(sheet.title);
+    assert.deepEqual(original.entry, before.entry);
+    assert.deepEqual(original.items, before.items);
+    await verify(reader, sheet);
+  } finally {
+    await reader.close();
+  }
+}
+
+async function checkRecovery(app, tab, lesson) {
+  const before = await app.worksheet(lesson.title);
+  const [edition] = before.editions;
+  await app.damageDiagram([before.entry.id, edition.id, edition.images[0].id]);
+  await tab.reload();
+  await tab.getByText(/Read-only recovery/).waitFor();
+  await tab.getByText(/Diagram unavailable in revision 1/).waitFor();
+  assert.equal(await button(tab, "Edit a copy").count(), 0);
+  assert.equal(await button(tab, "Pen").count(), 0);
+  const view = await beside(tab, edition);
+  assert.ok(
+    (await checkCircle(tab, edition, view)) === lesson.phrase,
+    "The phrase below a lost diagram moved",
+  );
+  await checkMargin(tab, edition, view, lesson.text);
+  await button(tab, "Find document").click();
+  const after = await app.worksheet(lesson.title);
+  assert.equal(after.editions[0].images.length, 0);
+  assert.deepEqual(after.editions[0].chart, edition.chart);
+  assert.deepEqual(after.editions[0].phrase, edition.phrase);
+  assert.deepEqual(after.entry, before.entry);
+  assert.deepEqual(after.items, before.items);
+  assert.ok(after.recovery);
+}
+
+async function visit(profile, run, seedWhite = false) {
   const context = await chromium.launchPersistentContext(profile, {
     viewport: wide,
     hasTouch: true,
@@ -283,9 +387,12 @@ async function visit(profile, run) {
   });
   try {
     const app = await production(context);
+    if (seedWhite) await app.seed("mixed");
     const tab = await app.open();
+    const pages = context.pages().length;
     assert.equal(await tab.evaluate(() => navigator.onLine), false);
     const result = await run(app, tab, context);
+    assert.equal(context.pages().length, pages);
     assert.deepEqual(app.blocked, []);
     assert.deepEqual(app.errors, []);
     return result;
@@ -303,18 +410,26 @@ export async function worksheetRelease() {
     await copyFile("tests/fixtures/worksheet.html", html);
     await copyFile("tests/fixtures/lesson.md", md);
     const unmarked = join(files, "unmarked.md");
+    const unsafe = join(files, "untrusted.html");
+    await copyFile("tests/fixtures/untrusted.html", unsafe);
     await writeFile(unmarked, (await readFile(md, "utf8")).replace("{#Q2}\n", ""));
-    const results = await visit(profile, async (app, tab) => {
-      const sheet = await annotate(app, tab, html, "Growth", "Check the chart");
-      const lesson = await annotate(app, tab, md, "Measuring growth", "Compare the units");
-      await openPage(tab, sheet.title);
-      await verify(tab, sheet);
-      const answers = await attachAnswers(app, tab, sheet);
-      await chooseFile(tab, md, true);
-      await chooseFile(tab, unmarked, true);
-      const editions = await checkEditions(app, tab, sheet, answers);
-      return { sheet, lesson, answers, editions };
-    });
+    const results = await visit(
+      profile,
+      async (app, tab) => {
+        const white = await app.worksheet("Algebra");
+        const sheet = await annotate(app, tab, html, "Growth", "Check the chart");
+        const lesson = await annotate(app, tab, md, "Measuring growth", "Compare the units");
+        const inert = await importUntrusted(tab, app, unsafe);
+        await openPage(tab, sheet.title);
+        await verify(tab, sheet);
+        const answers = await attachAnswers(app, tab, sheet);
+        await chooseFile(tab, md, true);
+        await chooseFile(tab, unmarked, true);
+        const editions = await checkEditions(app, tab, sheet, answers);
+        return { sheet, lesson, answers, editions, white, inert };
+      },
+      true,
+    );
     await rm(files, { recursive: true });
     console.log(
       "Annotated both local files at 125% and 800% and resized to 320 x 700. Closed Chromium and removed the input directory.",
@@ -327,8 +442,26 @@ export async function worksheetRelease() {
         results.editions,
       );
       await verify(tab, results.sheet);
+      await checkReader(app, tab, results.sheet, results.answers);
       await openPage(tab, results.lesson.title);
       await verify(tab, results.lesson);
+      await checkRecovery(app, tab, results.lesson);
+      await openPage(tab, "Visible lesson");
+      await passive(tab, app);
+      assert.deepEqual((await app.worksheet("Visible lesson")).editions, results.inert);
+      await openPage(tab, "Algebra");
+      assert.equal(await chooser(tab).count(), 0);
+      assert.equal(await canvas(tab).locator("canvas").count(), 0);
+      await button(tab, "Fit visible notes").click();
+      await tab.getByText("X 40", { exact: true }).waitFor();
+      await tab.getByText("Y 45", { exact: true }).waitFor();
+      const white = await app.worksheet("Algebra");
+      assert.deepEqual(white.items, results.white.items);
+      assert.deepEqual(white.entry, results.white.entry);
+      assert.deepEqual(white.editions, []);
+      console.log(
+        "Confirmed independent reader and copy, inert hostile HTML, protected notes after image damage, and unchanged white geometry and Fit.",
+      );
     });
     console.log(
       "Offline restart preserved the exact phrase and diagram pixels, ink coordinates and independent margin labels in both documents.",

@@ -36,6 +36,7 @@ export async function production(context) {
     seed: (kind) => fixture.evaluate((kind) => window.seed(kind), kind),
     inspect: (id) => fixture.evaluate((id) => window.inspectPage(id), id),
     worksheet: (title) => fixture.evaluate((title) => window.inspectWorksheet(title), title),
+    damageDiagram: (key) => fixture.evaluate((key) => window.damageDiagram(key), key),
     remembered: (id, revision) =>
       fixture.evaluate(
         async ([id, revision]) => {
