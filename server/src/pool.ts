@@ -63,7 +63,10 @@ export class Pool {
     if (
       this.closed ||
       this.queue.length >= 128 ||
-      (job.scope === "write" && this.queue.filter((w) => w.job.owner === job.owner).length >= 24)
+      (job.scope === "write" &&
+        this.queue.filter(
+          ({ job: queued }) => queued.scope === "write" && queued.owner === job.owner,
+        ).length >= 24)
     )
       return Promise.reject(new ServiceError("busy"));
     return new Promise<unknown>((resolve, reject) => {

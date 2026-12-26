@@ -80,3 +80,29 @@ test("provisioning never exposes a different or missing database", (t) => {
   assert.throws(() => openLibrary(root, a.owner), { code: "unavailable" });
   control.close();
 });
+
+test("queued reads leave the per-owner write allowance intact and respect the global limit", async (t) => {
+  const pool = new Pool(temporary(t), 2);
+  t.after(() => pool.close());
+  const a = await pool.control("provision", "issuer", "A");
+  const b = await pool.control("provision", "issuer", "B");
+
+  // Enqueue one burst before yielding to either worker. Two reads start,
+  // leaving 30 reads and all 24 writes waiting behind them.
+  const reads = Array.from({ length: 32 }, () => pool.read(a.owner, "identity"));
+  const writes = Array.from({ length: 24 }, () => pool.write(a.owner, "identity"));
+  const overflow = assert.rejects(pool.write(a.owner, "identity"), { code: "busy" });
+  const other = pool.write(b.owner, "identity");
+  const [completed, independent] = await Promise.all([
+    Promise.all([...reads, ...writes]),
+    other,
+    overflow,
+  ]);
+  assert.deepEqual(completed, Array(56).fill(a));
+  assert.deepEqual(independent, b);
+
+  const burst = Array.from({ length: 130 }, () => pool.read(a.owner, "identity"));
+  await assert.rejects(pool.read(b.owner, "identity"), { code: "busy" });
+  await Promise.all(burst);
+  assert.deepEqual(await pool.write(b.owner, "identity"), b);
+});
