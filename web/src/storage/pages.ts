@@ -1,6 +1,8 @@
+import { accountTables, queueSave } from "../sync/queue";
+import type { Outline } from "../sync/delta";
 import type { NoteItem } from "../model/page";
 import { findEntry, ownedEntry, requireCurrent, sameVersion, type Entry } from "./catalogue";
-import { documentStores, pageRange, request, transact } from "./database";
+import { documentStores, pageRange, request, transact, type Tables } from "./database";
 import {
   editions,
   manifest,
@@ -172,7 +174,14 @@ function prepare({ base, page, title }: Save, revision: number) {
   return { document, changed, retire, index, published: prefix.length };
 }
 
-export async function savePage(db: IDBDatabase, save: Save, now = Date.now): Promise<Snapshot> {
+export type Commit = (table: Tables, entry: Entry, document: Outline) => Promise<void>;
+
+export async function savePage(
+  db: IDBDatabase,
+  save: Save,
+  now = Date.now,
+  commit?: Commit,
+): Promise<Snapshot> {
   const { base, page, title, editedAt, token, writeId } = save;
   valid(!base?.recovery);
   const id = page.id;
@@ -182,7 +191,7 @@ export async function savePage(db: IDBDatabase, save: Save, now = Date.now): Pro
   const { document, changed, retire, index, published } = prepare(save, revision);
   const entry = await transact(
     db,
-    ["catalogue", "revisions", "items", "writers", ...documentStores],
+    ["catalogue", "revisions", "items", "writers", ...documentStores, ...accountTables(db)],
     "readwrite",
     async (table) => {
       const head = await ownedEntry(table, id, token, now);
@@ -206,6 +215,9 @@ export async function savePage(db: IDBDatabase, save: Save, now = Date.now): Pro
       const items = table("items");
       publish(table, id, editions(page.background), published);
       for (const [key, payload] of changed) items.add(payload, key);
+      if (commit) await commit(table, next, document);
+      else if (db.objectStoreNames.contains("pending"))
+        await queueSave(table, next, document, base?.retire ?? []);
       for (const key of base?.retire ?? []) items.delete(key);
       const revisions = table("revisions");
       if (head?.previous) revisions.delete([id, head.previous]);

@@ -1,5 +1,6 @@
 import { openAccount, openDatabase } from "../storage/database";
 import { localStore } from "../storage/local";
+import { initialiseEpoch } from "../sync/queue";
 import { Client, beginSignIn, sessionInfo, revoke } from "../sync/client";
 import type { Account } from "../sync/protocol";
 import { Library } from "./library";
@@ -55,13 +56,19 @@ export class Workspace {
 
   private make(owner: string | null) {
     return new Library(
-      async (disconnected) =>
-        localStore(
-          owner
-            ? await openAccount(owner, disconnected)
-            : await openDatabase("notesense", disconnected),
-          this.nextId,
-        ),
+      async (disconnected) => {
+        if (!owner) return localStore(await openDatabase("notesense", disconnected), this.nextId);
+        const access = this.access;
+        if (access?.owner !== owner) throw new Error("Sign in again to open this account.");
+        const db = await openAccount(owner, disconnected);
+        try {
+          await initialiseEpoch(db, access.epoch);
+          return localStore(db, this.nextId);
+        } catch (error) {
+          db.close();
+          throw error;
+        }
+      },
       this.nextId,
       Date.now,
       owner,

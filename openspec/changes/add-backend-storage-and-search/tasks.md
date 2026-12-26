@@ -68,8 +68,8 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 9. Save changes and queue them in one local transaction
 
-- [ ] 9.1 Extend [account autosave](specs/page-autosave/spec.md) to persist the pending change with each completed local save. Inject quota, transaction and writer failures on a stroke, an edition and a previous-save restore. Verify Retry, the prior recovery slots and no partial queue entry.
-- [ ] 9.2 Persist immutable in-flight requests and pin base and payload versions outside rotating local saves. Coalesce only unsent content within lifecycle boundaries. Test saves 8, 9 and 10 around a lost response, restart, ordered removal and restore, and release of pins only when safe.
+- [x] 9.1 Extend [account autosave](specs/page-autosave/spec.md) to persist the pending change with each completed local save. Inject quota, transaction and writer failures on a stroke, an edition and a previous-save restore. Verify Retry, the prior recovery slots and no partial queue entry.
+- [x] 9.2 Persist immutable in-flight requests and pin base and payload versions outside rotating local saves. Coalesce only unsent content within lifecycle boundaries. Test saves 8, 9 and 10 around a lost response, restart, ordered removal and restore, and release of pins only when safe.
 - [ ] 9.3 Add **Copy to account** for explicitly chosen saved versions with destination and original-file disclosure. Test cancellation, changed source, account switch, collision, explicit fresh-ID copy and independent retained originals, including a document with all its editions.
 - [ ] 9.4 Add the same disclosure before confirming a new account import or replacement. Verify [document transfer](specs/document-backgrounds/spec.md) with request monitoring during preview, cancellation and acceptance. Check that later margin edits reuse the complete published background.
 - [ ] 9.5 Route account creation, renames, edits, copies, Undo, Redo and recovery through the same durable path. Verify no upload for a draft, cancelled gesture, camera or edition preference. Document copying and local durability and follow the steps through an offline restart.

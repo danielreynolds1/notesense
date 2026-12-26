@@ -51,7 +51,7 @@ function uniqueIds(value: unknown) {
 
 // Resolve only page-owned records for the requested save. All requests share
 // the transaction that read the selected head and the item payloads.
-export async function readEditions(table: Tables, pageId: string, document: unknown) {
+export async function readEditions(table: Tables, pageId: string, document: unknown, skip = 0) {
   const raw = record(document);
   const missing = new Set<string>();
   if (raw.formatVersion !== 2) return { document, missing, recovery: undefined, verified: [] };
@@ -62,7 +62,8 @@ export async function readEditions(table: Tables, pageId: string, document: unkn
   valid(ids.length);
   const gaps = new Set<number>();
   const revisions = await Promise.all(
-    ids.map(async (id, ordinal) => {
+    ids.slice(skip).map(async (id, index) => {
+      const ordinal = index + skip;
       const stored = await request(table("backgrounds").get([pageId, id]));
       if (stored === undefined) {
         missing.add(id);
