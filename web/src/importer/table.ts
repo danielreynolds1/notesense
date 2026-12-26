@@ -23,7 +23,7 @@ export function tableWidth(table: Block, basis: number, content: Content) {
   const assigned = widths.reduce((a, b) => a + b, 0);
   const free = widths.filter((w) => !w).length;
   if (assigned >= width && free)
-    throw new Error("Leave space for all columns in the worksheet table.");
+    throw new Error("Reduce the column widths to leave room for every column in the table.");
   if (assigned > width) content.warn("Column widths were reduced proportionally to fit the table.");
   const factor = assigned > width || (explicit && !free) ? width / assigned : 1;
   const columns = widths.map((w) => (w ? w * factor : (width - assigned) / free));
@@ -52,6 +52,6 @@ export function requiredWidth(blocks: Block[]): number {
       }
     } else if (node.children.length) width = Math.max(width, requiredWidth(node.children));
   }
-  if (width > 16384) throw new Error("Reduce the width of the worksheet to 16,384 units.");
+  if (width > 16384) throw new Error("Reduce the report width to 16,384 units or less.");
   return width;
 }

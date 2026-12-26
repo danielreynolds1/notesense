@@ -3,20 +3,20 @@ import type { Extension as Tree } from "mdast-util-from-markdown";
 import type { Extension, State, Tokenizer } from "micromark-util-types";
 
 interface Marker extends Literal {
-  type: "worksheetAnchor";
+  type: "documentAnchor";
   value: string;
 }
 declare module "mdast" {
   interface RootContentMap {
-    worksheetAnchor: Marker;
+    documentAnchor: Marker;
   }
   interface BlockContentMap {
-    worksheetAnchor: Marker;
+    documentAnchor: Marker;
   }
 }
 declare module "micromark-util-types" {
   interface TokenTypeMap {
-    worksheetAnchor: "worksheetAnchor";
+    documentAnchor: "documentAnchor";
   }
 }
 
@@ -29,7 +29,7 @@ const tokenize: Tokenizer = function (effects, ok, nok) {
       return end;
     }
     if (code !== null && code >= 0) return nok(code);
-    effects.exit("worksheetAnchor");
+    effects.exit("documentAnchor");
     return ok(code);
   };
   const key: State = (code) => {
@@ -44,7 +44,7 @@ const tokenize: Tokenizer = function (effects, ok, nok) {
   };
   return (code) => {
     if (code !== 123) return nok(code);
-    effects.enter("worksheetAnchor");
+    effects.enter("documentAnchor");
     effects.consume(code);
     return hash;
   };
@@ -52,15 +52,15 @@ const tokenize: Tokenizer = function (effects, ok, nok) {
 export const markerSyntax: Extension = { flow: { 123: { tokenize } } };
 export const markerTree: Tree = {
   enter: {
-    worksheetAnchor(token) {
+    documentAnchor(token) {
       this.enter(
-        { type: "worksheetAnchor", value: this.sliceSerialize(token).trimEnd().slice(2, -1) },
+        { type: "documentAnchor", value: this.sliceSerialize(token).trimEnd().slice(2, -1) },
         token,
       );
     },
   },
   exit: {
-    worksheetAnchor(token) {
+    documentAnchor(token) {
       this.exit(token);
     },
   },

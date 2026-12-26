@@ -24,12 +24,14 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 
 ### Recover a page
 
-- On a saved editable page, open its title and check the previous save time. Choose **Restore previous version** and confirm **Restore version**. This restores the title and note layers and clears the page’s Undo history. Every published background revision remains available, even if you just imported it. The displaced save becomes the previous version. A later successful edit replaces that recovery slot.
-- **Read-only recovery** means the notes passed their own checks but a background resource failed. An unavailable diagram leaves a gap of exactly the saved size. If a layout is unavailable, the editor shows the notes at their stored coordinates on white. Alignment with the worksheet is uncertain. You can pan, zoom, use Fit and open other pages. No edits or autosaves can replace the original.
-- Open the title to see the problem in the page list. **Recover as a copy** opens the readable previous save under a new ID with just its own editions. Shared damage can affect both saves. Unsupported layouts, invalid references and damaged notes stay protected even on hidden layers. If neither save is readable, keep the site data and open another page. A newer release may be needed.
+- On a saved editable page, open its title and check the previous save time. Choose **Restore previous version** and confirm **Restore version**. This restores the title and note layers and clears the page’s Undo history. Every imported background revision remains available, even if you just imported it. The displaced save becomes the previous version. A later successful edit replaces that recovery slot.
+- **Read-only recovery** means the notes passed their own checks but a background resource failed. An unavailable graph or image leaves a gap of exactly the saved size. If a layout is unavailable, the editor shows the notes at their stored coordinates on white. Check alignment against the original report before relying on those positions. You can pan, zoom, use Fit and open other pages. No edits or autosaves can replace the original.
+- Open the title to see the problem in the page list. **Recover as a copy** opens the readable previous save under a new ID with just its own editions. A damaged resource can affect both saves if both use it. Unsupported layouts, invalid references and damaged notes stay protected even on hidden layers. If neither save is readable, keep the site data and open another page. A newer release may be needed.
 - To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
 
-## Annotate a worksheet and revisit it
+## Review a local analysis and its corrections
+
+Use **Import document** to start a new page and **Import background revision** to correct the report on the current page. All revisions use the same notes. After each import, wait for **Saved locally**. The original file and your annotations stay in this browser.
 
 1. Save the [HTML worksheet](tests/fixtures/worksheet.html) and [Markdown lesson](tests/fixtures/lesson.md) locally. Open the page title and choose **Import document**. Choose the HTML file, review the file name, proposed title and any warnings. Try **Actual size** and scroll across the diagram. **Cancel** leaves the library alone. **Create page** opens Growth in Pan and immediately saves the worksheet with an empty note layer.
 2. Use **Find document** to see the top and both edges of the worksheet. With **Pen**, draw a small tick inside the empty cell on the right. Choose **Select** and draw a rectangle around the whole tick. Choose **Attach to anchor**. Tap the Q2 highlight, or choose Q2 in **Anchor target** and press **Attach**. The tick stays in place. Each new note starts unattached.
@@ -41,7 +43,7 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 
 Use one UTF-8 file. The [HTML worksheet](tests/fixtures/worksheet.html) and [Markdown lesson](tests/fixtures/lesson.md) share a Q2 marker, a three-bar diagram and the phrase “highest value”. You can save either fixture locally and inspect the complete preview. OneNote-style HTML is a reference for the supported subset. No Microsoft account, API call or automated import service is involved.
 
-- HTML (`.html`, `.htm`) keeps normal flow, paragraphs, headings, breaks, lists, emphasis, rectangular tables, nested cells and images. Use positive px or percent widths, cell height, padding, solid borders and colours, left/centre/right alignment and px or pt text sizes. Independent positioning falls back to normal flow with a warning. Split merged cells before import.
+- HTML (`.html`, `.htm`) keeps normal flow, paragraphs, headings, breaks, lists, emphasis, rectangular tables, nested cells and images. Use positive px or percent widths, cell height, padding, solid borders and colours, left/centre/right alignment and px or pt text sizes. Independent positioning falls back to normal flow with a warning. Split merged table cells in the source before importing. If the importer rejects a table, fix the file and choose it again. The existing page remains unchanged.
 - Markdown (`.md`, `.markdown`) supports headings, paragraphs, lists, emphasis, quotations, pipe tables, code and embedded images. HTML and code appear literally. Links keep only their labels. Global CSS, scripts, forms and external resources cannot operate the editor.
 - Use a Base64 data URL with a matching PNG or JPEG media type. Missing, malformed, animated, unsupported or linked images produce warnings and a fixed gap with alternate text. Include dimensions when the gap matters. The default gap is 160 by 96 units.
 - Mark a supported HTML block, list item, image, table, row or cell with a unique `data-id`. In Markdown put `{#Q2}` on its own line immediately above a heading, paragraph, list, quote, image or table. No blank line may intervene. Escape the opening brace to keep the text. Keys match exactly, including case. Blank, duplicate, orphaned and oversized keys are reported and unavailable.
@@ -63,7 +65,7 @@ Matching Markdown paragraph
 Circle the **highest value**.
 ```
 
-The importer checks these limits before offering a preview. If a document is too large, split it into shorter lessons or simplify its tables. If a single image or anchor fails a check, look for a placeholder or an unavailable target in the preview. After 100 notices the preview reports that further notices were omitted.
+The importer checks these limits before offering a preview. If a document is too large, split it into shorter reports or simplify its tables. If a single image or anchor fails a check, look for a placeholder or an unavailable target in the preview. After 100 notices the preview reports that further notices were omitted.
 
 | Part              | Limit                                                                                                                                                    |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -71,7 +73,7 @@ The importer checks these limits before offering a preview. If a document is too
 | Table and anchor  | 256 columns per table, 256 characters per anchor key                                                                                                     |
 | Layout            | 800 units of content width by default, up to 16,384 with explicit sizing, plus 32 units of padding on each side. Maximum total height of 5,000,000 units |
 | Type and linework | Text sizes from 4 to 144 px, 200,000 laid-out glyphs, 500,000 outline commands and 400,000 drawing records                                               |
-| Images            | 16,384 pixels per side, 16 million pixels per diagram and 32 million pixels across all diagrams                                                          |
+| Images            | 16,384 pixels per side, 16 million pixels per image and 32 million pixels across all images                                                              |
 
 The importer bundles Latin faces of [Noto Sans](public/licences/noto-sans.txt) and [Noto Sans Mono](public/licences/noto-sans-mono.txt). It reports substituted fonts and missing characters.
 

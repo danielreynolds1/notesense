@@ -13,7 +13,7 @@ export function markdownContent(root: Root) {
 
   function children(nodes: readonly Nodes[]): Block[] {
     const output: Block[] = [];
-    let pending: Extract<Nodes, { type: "worksheetAnchor" }> | undefined;
+    let pending: Extract<Nodes, { type: "documentAnchor" }> | undefined;
     for (const node of nodes) {
       const converted = convert(node);
       if (pending) {
@@ -21,7 +21,7 @@ export function markdownContent(root: Root) {
         const allowed = ["heading", "paragraph", "list", "blockquote", "table"].includes(node.type);
         content.declare(pending.value, immediate && allowed ? converted : null);
       }
-      pending = node.type === "worksheetAnchor" ? node : undefined;
+      pending = node.type === "documentAnchor" ? node : undefined;
       if (converted) output.push(converted);
     }
     if (pending) content.declare(pending.value, null);
@@ -29,7 +29,7 @@ export function markdownContent(root: Root) {
   }
   function convert(node: Nodes): Block | null {
     switch (node.type) {
-      case "worksheetAnchor":
+      case "documentAnchor":
       case "definition":
         return null;
       case "text":

@@ -118,7 +118,7 @@ export function htmlContent(root: HTML.Document) {
     }
     if (tag === "td" || tag === "th") {
       if (["rowspan", "colspan"].some((attr) => attrs.has(attr) && attrs.get(attr) !== "1"))
-        throw new Error("Split merged table cells before importing this worksheet.");
+        throw new Error("Split merged table cells before importing this report.");
     }
     const parts = children(element);
     if (["thead", "tbody", "tfoot"].includes(tag)) {

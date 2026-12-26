@@ -121,7 +121,7 @@ function validateLayout(value: unknown, images: Set<string>): asserts value is L
     keys.add(key);
     const box = bounds(raw.bounds, area);
     // A corrupt, subnormal extent can be positive but unusable even for
-    // coordinates inside the worksheet. Recover the notes without this layout.
+    // coordinates inside the report. Recover the notes without this layout.
     valid(Number.isFinite((maxWidth / (box.right - box.left)) * maxWidth));
     valid(Number.isFinite((maxHeight / (box.bottom - box.top)) * maxHeight));
   }

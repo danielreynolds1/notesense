@@ -30,7 +30,8 @@ export function layout(content: Content): Layout {
   const output: Output = {
     type,
     draw: (item) => {
-      if (records.length >= 400_000) throw new Error("Simplify the worksheet drawing.");
+      if (records.length >= 400_000)
+        throw new Error("Simplify the report layout before importing.");
       records.push(item);
     },
     region: (region) => {
@@ -141,7 +142,7 @@ export function layout(content: Content): Layout {
   if (!Number.isFinite(bottom) || bottom > 5_000_000)
     throw new Error("Shorten the document before importing.");
   const drawings = records.flat();
-  if (drawings.length > 400_000) throw new Error("Simplify the worksheet drawing.");
+  if (drawings.length > 400_000) throw new Error("Simplify the report layout before importing.");
   if (!drawings.length) throw new Error("The document has no visible content.");
   return {
     version: 1,

@@ -81,7 +81,7 @@ function edgeInset({ width, height }: Size) {
   return Math.min(24, width / 4, height / 4);
 }
 
-// Width determines scale even if the worksheet continues far below the fold.
+// Width determines scale even if the report continues far below the fold.
 export function findDocument(view: Viewport, bounds: Bounds): Viewport {
   if (!hasArea(view.size)) return view;
   const { width, height } = view.size;

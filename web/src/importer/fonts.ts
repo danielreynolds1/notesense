@@ -21,7 +21,7 @@ export function font(face: Face): Font {
       ch.charCodeAt(0),
     );
     const loaded = create(bytes);
-    if (!("layout" in loaded)) throw new Error("Could not load worksheet typeface.");
+    if (!("layout" in loaded)) throw new Error("Could not load a bundled font for the report.");
     result = loaded;
     cache.set(face, result);
   }

@@ -110,8 +110,8 @@ export function ImportDialog({ library, active, destination, cancel, accepted }:
                 <strong>{active.title}</strong> · {detail(active, library.rows())}
               </p>
               <p>
-                Revision {background.revisions.length + 1} · All revisions share the same notes. The
-                page title stays the same.
+                Revision {background.revisions.length + 1} · All revisions use the same notes. Edits
+                appear on every revision. The page title stays the same.
               </p>
             </>
           ) : (

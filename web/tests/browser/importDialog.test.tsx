@@ -60,12 +60,17 @@ test("preview the file and warnings, cancel and import the same file twice into 
   await review("Growth", append, file("lesson.md", lesson));
   const dialog = page.getByRole("dialog", { name: append });
   expect(dialog.element().textContent).toContain("#" + second.id.slice(-6));
-  expect(dialog.element().textContent).toContain("Revision 2 · All revisions share the same notes");
+  expect(dialog.element().textContent).toContain(
+    "Revision 2 · All revisions use the same notes. Edits appear on every revision. The page title stays the same.",
+  );
+  expect(dialog.element().textContent).toContain("The original file is saved in this browser.");
   expect(dialog.element().textContent).toContain("lesson.md");
   await button("Add revision").click();
   await expect.element(canvas()).toHaveFocus();
   await expect.poll(() => library.unsafe).toBe(false);
   expect(library.active).toBe(second);
+  await expect.element(button("Save details, Saved locally")).toBeVisible();
+  expect(page.getByText(/^(Shared|Only me)$/).query()).toBeNull();
   expect(second.title).toBe("Growth");
   expect(second.state.page.layers).toBe(layers);
   expect(editions((await store.read(second.id)).page.background)).toHaveLength(2);
@@ -76,6 +81,29 @@ test("preview the file and warnings, cancel and import the same file twice into 
   await button("Pages, Edited").click();
   await button("New page").click();
   expect(library.active!.state.page.background.kind).toBe("white");
+});
+
+test("a merged measurement cell identifies the file and leaves the saved analysis untouched", async () => {
+  const { library, seed, store } = await savedPages();
+  const saved = await seed("vib", ["Bearing vibration"], documentPage("vib"));
+  await render(<LibraryEditor library={library} />);
+  await button("Pages, Bearing vibration").click();
+  const original = library.active!.state.page;
+  button(append).element().focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(picker()).toHaveFocus();
+  const name = "VIB-17 (Run 2).HTML";
+  await picker().upload(file(name, '<table><tr><td colspan="2">RMS 3 mm/s</td></tr></table>'));
+  const message = "Split merged table cells before importing this report.";
+  await expect.element(page.getByText(message)).toBeVisible();
+  expect(page.getByRole("dialog", { name: append }).element().textContent).toContain(
+    name + " · " + message,
+  );
+  await expect.element(button("Add revision")).toBeDisabled();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(button(append)).toHaveFocus();
+  expect(library.active!.state.page).toBe(original);
+  expect((await store.read("vib")).entry).toEqual(saved.entry);
 });
 
 test("invalid file, encoding or empty content disables confirmation until a replacement preview is ready", async () => {
