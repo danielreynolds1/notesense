@@ -1,13 +1,40 @@
 import type { FastifyInstance } from "fastify";
-import { api, chunkBytes, type Upload } from "../../web/src/sync/protocol";
+import { api, chunkBytes, type Upload, type Action } from "../../web/src/sync/protocol";
 import { fields, collection, identifier } from "../../web/src/storage/validation";
-import { ensure, token, validate } from "./contract";
+import { ensure, token, validate, publication } from "./contract";
 import type { Pool } from "./pool";
 
 type Params = Record<string, string>;
 type Call = { Params: Params; Querystring: Params };
 
-export function routes(app: FastifyInstance, pool: Pool, now: () => number) {
+export function routes(app: FastifyInstance, pool: Pool, clock?: () => number) {
+  const now = clock ?? Date.now;
+  app.get<Call>(api + "/pages", async (req) => {
+    const { state = "active", after } = req.query;
+    ensure(state === "active" || state === "trash");
+    if (state === "trash") await pool.write(req.account.owner, "maintain", now());
+    return pool.read(req.account.owner, "list", state, after);
+  });
+  app.get<Call>(api + "/changes", async (req) => {
+    const { after } = req.query;
+    ensure(after, "cursor");
+    await pool.write(req.account.owner, "maintain", now());
+    return pool.read(req.account.owner, "changes", after);
+  });
+  const methods = { create: "PUT", update: "PATCH", trash: "DELETE", restore: "POST" } as const;
+  for (const action of Object.keys(methods) as Action[]) {
+    app.route<Call>({
+      method: methods[action],
+      url: api + "/pages/:id" + (action === "restore" ? "/restore" : ""),
+      bodyLimit: 48 * 1024 * 1024,
+      handler: async (req, reply) => {
+        const request = publication(action, req.params.id, req.headers, req.body);
+        const result = await pool.write(req.account.owner, "publish", request, clock?.());
+        reply.header("ETag", '"' + result.version + '"');
+        return result;
+      },
+    });
+  }
   app.get<Call>(api + "/pages/:id", async (req, reply) => {
     const version = req.query.version === undefined ? undefined : token(req.query.version);
     const page = await pool.read(

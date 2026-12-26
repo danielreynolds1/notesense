@@ -36,12 +36,12 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 5. Publish updates, lifecycle changes and receipts atomically
 
-- [ ] 5.1 Implement create and update with restore epoch, fresh-ID and exact-version checks. Commit the new head, objects, fragments, change entry and receipt together. Inject failures between writes and verify readers see only a complete old or new state across restart.
-- [ ] 5.2 Bind receipts to the owner, mutation ID, target, action and immutable request digest. Test a lost response followed by another device's write, replay after staging cleanup and reuse with a different body. Assert one logical outcome and one change entry.
-- [ ] 5.3 Retain the current and previous content and all approved editions, reclaiming only unreferenced data. Test repeated edits, restoring an earlier save as a new head, retained later editions and a copy that survives original-page cleanup.
-- [ ] 5.4 Implement conditional Trash and restore with a new generation, active index removal and reinstatement. Use a server clock fixture to test acceptance after an offline delay, restoration just before 720 hours, exact expiry and a second deletion.
-- [ ] 5.5 Purge expired content, assets, earlier saves and search data, recording the retirement and change event. Test stale creates, edits and restores, delayed cleanup after restoration, and independent copies with their own objects.
-- [ ] 5.6 Expose paged active and Trash listings, a listing high-water mark and the ordered change feed. Test interleaved edits, tied times, removals, invalid or foreign cursors and a listing interrupted across a restart. Document the replay sequence and verify it converges to the authoritative catalogue.
+- [x] 5.1 Implement create and update with restore epoch, fresh-ID and exact-version checks. Commit the new head, objects, fragments, change entry and receipt together. Inject failures between writes and verify readers see only a complete old or new state across restart.
+- [x] 5.2 Bind receipts to the owner, mutation ID, target, action and immutable request digest. Test a lost response followed by another device's write, replay after staging cleanup and reuse with a different body. Assert one logical outcome and one change entry.
+- [x] 5.3 Retain the current and previous content and all approved editions, reclaiming only unreferenced data. Test repeated edits, restoring an earlier save as a new head, retained later editions and a copy that survives original-page cleanup.
+- [x] 5.4 Implement conditional Trash and restore with a new generation, active index removal and reinstatement. Use a server clock fixture to test acceptance after an offline delay, restoration just before 720 hours, exact expiry and a second deletion.
+- [x] 5.5 Purge expired content, assets, earlier saves and search data, recording the retirement and change event. Test stale creates, edits and restores, delayed cleanup after restoration, and independent copies with their own objects.
+- [x] 5.6 Expose paged active and Trash listings, a listing high-water mark and the ordered change feed. Test interleaved edits, tied times, removals, invalid or foreign cursors and a listing interrupted across a restart. Document the replay sequence and verify it converges to the authoritative catalogue.
 
 ## 6. Query the index and check the cost at scale
 

@@ -27,7 +27,7 @@ export class Pool {
     action: K,
     ...args: Args<Operations["control"][K]>
   ) {
-    return this.run<ReturnType<Operations["control"][K]>>({
+    return this.run<Awaited<ReturnType<Operations["control"][K]>>>({
       scope: "control",
       owner: "",
       action,
@@ -39,14 +39,24 @@ export class Pool {
     action: K,
     ...args: Args<Operations["read"][K]>
   ) {
-    return this.run<ReturnType<Operations["read"][K]>>({ scope: "read", owner, action, args });
+    return this.run<Awaited<ReturnType<Operations["read"][K]>>>({
+      scope: "read",
+      owner,
+      action,
+      args,
+    });
   }
   write<K extends keyof Operations["write"]>(
     owner: string,
     action: K,
     ...args: Args<Operations["write"][K]>
   ) {
-    return this.run<ReturnType<Operations["write"][K]>>({ scope: "write", owner, action, args });
+    return this.run<Awaited<ReturnType<Operations["write"][K]>>>({
+      scope: "write",
+      owner,
+      action,
+      args,
+    });
   }
 
   private run<T>(job: Job): Promise<T> {

@@ -1,3 +1,6 @@
+import { list, changes } from "./catalogue";
+import { maintain } from "./maintenance";
+import { publish } from "./publication";
 import { readPage, readItems, readObject } from "./pages";
 import { stage, progress } from "./uploads";
 import { sessions } from "./sessions";
@@ -16,8 +19,8 @@ export function operations(root: string) {
           .all()
           .map((row) => String(row.owner)),
     },
-    write: { settings, identity, stage },
-    read: { settings, identity, progress, readPage, readItems, readObject },
+    write: { settings, identity, stage, publish, maintain },
+    read: { settings, identity, progress, list, changes, readPage, readItems, readObject },
   };
 }
 

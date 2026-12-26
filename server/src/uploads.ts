@@ -58,6 +58,7 @@ export function stage(
       offset < bytes &&
       body.length === Math.min(chunkBytes, bytes - offset),
   );
+  ensure(!db.prepare("SELECT 1 FROM retired WHERE id=?").get(page), "retired");
   collectStaging(db, now);
   const complete = transaction(db, () => {
     const old = db

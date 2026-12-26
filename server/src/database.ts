@@ -1,4 +1,4 @@
-import { pages, searchIndex } from "./schema";
+import { pages, searchIndex, publicationLog } from "./schema";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -25,6 +25,7 @@ export const librarySchema = [
   `CREATE TABLE library (owner TEXT PRIMARY KEY, epoch TEXT NOT NULL) STRICT;`,
   pages,
   searchIndex,
+  publicationLog,
 ];
 
 export function transaction<T>(db: Db, body: () => T, mode: "read" | "write" = "write"): T {

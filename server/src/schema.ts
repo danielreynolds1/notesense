@@ -56,3 +56,25 @@ export const searchIndex = `
     INSERT INTO lookup(rowid,normal) VALUES(new.id,new.normal);
   END;
 `;
+
+export const publicationLog = `
+  CREATE TABLE receipts(
+    mutation TEXT PRIMARY KEY, target TEXT NOT NULL, action TEXT NOT NULL,
+    digest TEXT NOT NULL, result TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE events(
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT, page TEXT NOT NULL, generation INTEGER NOT NULL,
+    action TEXT NOT NULL, accepted INTEGER NOT NULL, expires INTEGER
+  ) STRICT;
+  CREATE INDEX event_page ON events(page);
+  CREATE TABLE retired(id TEXT PRIMARY KEY, generation INTEGER NOT NULL, sequence INTEGER NOT NULL) STRICT;
+  CREATE UNIQUE INDEX changed_pages ON pages(sequence,id);
+  CREATE INDEX changed_retired ON retired(sequence);
+  CREATE TABLE anchors(
+    page TEXT NOT NULL, edition TEXT NOT NULL, key TEXT NOT NULL, bounds TEXT NOT NULL,
+    PRIMARY KEY(page,edition,key),
+    FOREIGN KEY(page,edition) REFERENCES editions(page,id) ON DELETE CASCADE
+  ) STRICT, WITHOUT ROWID;
+  CREATE TABLE cursors(secret BLOB NOT NULL) STRICT;
+  INSERT INTO cursors VALUES(randomblob(32));
+`;
