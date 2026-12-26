@@ -1,4 +1,5 @@
 const paths = {
+  warning: "M12 3 2 21h20L12 3ZM12 9v5M12 17h.01",
   close: "M6 6l12 12M18 6 6 18",
   move: "M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4m12-8 4 4-4 4",
   width: "M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5",

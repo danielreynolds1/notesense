@@ -34,7 +34,7 @@ import {
   type HistoryAction,
   type PageHistory,
 } from "./history";
-import { displayedPage, editTarget } from "./selectors";
+import { displayedPage, editTarget, missingAnchors } from "./selectors";
 import {
   selectionTransition,
   type Selection,
@@ -108,6 +108,7 @@ export type EditorAction =
   | { type: "view/zoom"; direction: ZoomDirection; anchor?: Point }
   | { type: "view/reset" }
   | { type: "view/document" }
+  | { type: "view/locate"; layerId: string; itemId: string }
   | { type: "view/resize"; size: Size }
   | { type: "view/fit" };
 
@@ -297,6 +298,14 @@ function transition(state: EditorState, action: EditorAction): EditorState {
       return fitView(state, state.view, "notes");
     case "view/document":
       return fitView(state, state.view, "document");
+    case "view/locate": {
+      const match = missingAnchors(state).find(
+        ({ layer, item }) => layer.id === action.layerId && item.id === action.itemId,
+      );
+      if (!match || !hasArea(state.view.size)) return state;
+      const placed = fit(state.view, match.item.bounds);
+      return withView(state, { ...placed, zoom: Math.min(state.view.zoom, placed.zoom) });
+    }
     case "view/resize": {
       const view = resize(state.view, action.size);
       return fitView(state, view, state.pendingFit);

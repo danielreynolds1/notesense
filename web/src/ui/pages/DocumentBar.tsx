@@ -7,6 +7,7 @@ import type { Viewport } from "../../model/viewport";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
 import { AnchorPicker } from "./AnchorPicker";
+import { AnchorWarnings, type Missing } from "./AnchorWarnings";
 
 type Props = {
   background: DocumentBackground;
@@ -14,10 +15,19 @@ type Props = {
   selection: Selection | null;
   items: readonly NoteItem[];
   view: Viewport;
+  missing: Missing;
   dispatch: Dispatch<EditorAction>;
 };
 
-export function DocumentBar({ background, revisionId, dispatch, selection, items, view }: Props) {
+export function DocumentBar({
+  background,
+  revisionId,
+  dispatch,
+  selection,
+  items,
+  view,
+  missing,
+}: Props) {
   const [picking, pick] = useState<Selection | null>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const restore = useRef(false);
@@ -73,6 +83,7 @@ export function DocumentBar({ background, revisionId, dispatch, selection, items
           Find <span className="icon-nav:hidden">document</span>
         </span>
       </ActionButton>
+      <AnchorWarnings missing={missing} dispatch={dispatch} />
       {selection && items.length > 0 && (
         <>
           <output

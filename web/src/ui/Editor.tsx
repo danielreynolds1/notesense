@@ -6,7 +6,13 @@ import {
   type EditorState,
 } from "../editor/reducer";
 import { selectedItems } from "../editor/selection";
-import { displayTarget, layerRows, navigationReadout, projectedLayers } from "../editor/selectors";
+import {
+  displayTarget,
+  layerRows,
+  missingAnchors,
+  navigationReadout,
+  projectedLayers,
+} from "../editor/selectors";
 import { selectedRevision } from "../model/background";
 import type { Page } from "../model/page";
 import { HistoryControls } from "./HistoryControls";
@@ -16,6 +22,7 @@ import { LayersPanel } from "./layers/LayersPanel";
 import { NavigationBar } from "./NavigationBar";
 import { newId } from "./newId";
 import { DocumentBar } from "./pages/DocumentBar";
+import { AnchorMarkers } from "./pages/AnchorWarnings";
 import { ReaderLayers } from "./pages/Reader";
 import { SelectionControls } from "./SelectionControls";
 import { TextToolbar } from "./text/TextToolbar";
@@ -71,6 +78,7 @@ export function EditorSurface({
     [page, view, text, revisionId],
   );
   const target = reader ? undefined : displayTarget(state);
+  const missing = useMemo(() => missingAnchors({ page, revisionId }), [page, revisionId]);
   return (
     <main
       ref={history.root}
@@ -122,6 +130,7 @@ export function EditorSurface({
           view={view}
           selection={target && !state.activeEdit && !text ? state.selection : null}
           items={selectedItems(target, state.selection)}
+          missing={missing}
         />
       )}
       {/* Unmount captured pointers and pending frames even for a round trip
@@ -139,6 +148,7 @@ export function EditorSurface({
         activeEdit={state.activeEdit}
         onInput={dispatch}
       />
+      {!!missing.length && <AnchorMarkers missing={missing} view={view} />}
       {reader ? (
         <ReaderLayers rows={layerRows(state)} />
       ) : (
