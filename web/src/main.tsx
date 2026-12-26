@@ -1,23 +1,31 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Library } from "./library/library";
+import { Workspace } from "./library/workspace";
 import { openDatabase } from "./storage/database";
 import { localStore } from "./storage/local";
 import { LibraryEditor } from "./ui/LibraryEditor";
+import { WorkspaceEditor } from "./ui/WorkspaceEditor";
 import { newId } from "./ui/newId";
 import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing application root");
 
-const library = new Library(
-  async (disconnected) => localStore(await openDatabase("notesense", disconnected), newId),
-  newId,
-);
-if (import.meta.hot) import.meta.hot.dispose(() => void library.close());
+const app = document.querySelector('meta[name="notesense-service"][content="v1"]')
+  ? new Workspace(newId)
+  : new Library(
+      async (disconnected) => localStore(await openDatabase("notesense", disconnected), newId),
+      newId,
+    );
+if (import.meta.hot) import.meta.hot.dispose(() => void app.close());
 
 createRoot(root).render(
   <StrictMode>
-    <LibraryEditor library={library} />
+    {app instanceof Workspace ? (
+      <WorkspaceEditor workspace={app} />
+    ) : (
+      <LibraryEditor library={app} />
+    )}
   </StrictMode>,
 );

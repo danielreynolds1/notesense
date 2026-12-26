@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import assets from "@fastify/static";
+import { connectedShell } from "./shell";
 import { sweep } from "./maintenance";
 import { routes } from "./routes";
 import { Pool } from "./pool";
@@ -49,6 +50,7 @@ export function createServer(options: Options) {
     routes(scoped, pool, options.now, options.readOnly);
   });
   app.get("/api/v1/health", async () => ({ ready: true }));
+  if (options.provider) connectedShell(app, options.webRoot);
   app.register(assets, { root: options.webRoot });
   return app;
 }

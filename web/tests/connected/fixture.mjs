@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm, cp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium } from "playwright";
+import { connected } from "../../../server/dist/tests/connected.js";
+
+export const button = (page, name) => page.getByRole("button", { name, exact: true });
+export const title = (page) => button(page, /^Pages, /);
+export const saved = (page) => button(page, /^Save details, Saved locally/).waitFor();
+export const openPanel = async (page) => {
+  await title(page).click();
+  await page.getByRole("searchbox").waitFor();
+};
+export async function select(page, account = true) {
+  if (!(await page.getByRole("dialog").isVisible())) await openPanel(page);
+  const target = button(page, account ? "Account" : "This browser");
+  if ((await target.getAttribute("aria-pressed")) === "true")
+    await button(page, "Close pages").click();
+  else await target.click();
+  await page.getByRole("searchbox").waitFor({ state: "hidden" });
+  await title(page).waitFor();
+}
+export async function signIn(page, failed = false) {
+  if (!(await page.getByRole("dialog").isVisible())) await openPanel(page);
+  const response = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/callback");
+  await button(page, /^Sign in( again)?$/).click();
+  await response;
+  await page.waitForLoadState();
+  await openPanel(page);
+  await button(page, failed ? "Sign in" : "Account").waitFor();
+}
+export async function rename(page, title) {
+  await openPanel(page);
+  await button(page, "Rename page").click();
+  await page.getByRole("textbox", { name: "Page title" }).fill(title);
+  await button(page, "Rename").click();
+  await button(page, "Close pages").click();
+  await saved(page);
+}
+export const session = (page) =>
+  page.evaluate(async () => (await (await fetch("/api/v1/session")).json()).account);
+export async function launch(t) {
+  const root = await mkdtemp(join(tmpdir(), "notesense-browser-"));
+  const data = join(root, "accounts"),
+    webRoot = join(root, "editor");
+  await cp("dist", webRoot, { recursive: true });
+  let time = Date.now();
+  const app = await connected(data, () => time, webRoot);
+  const browser = await chromium.launch();
+  const errors = [];
+  t.after(async () => {
+    await browser.close();
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+    assert.deepEqual(errors, []);
+  });
+  async function device(options = {}) {
+    const context = await browser.newContext({
+      viewport: { width: 1100, height: 800 },
+      ...options,
+    });
+    context.setDefaultTimeout(6000);
+    context.on("weberror", (event) => errors.push(event.error().message));
+    async function open() {
+      const page = await context.newPage();
+      await page.goto(app.url);
+      await title(page).waitFor();
+      return page;
+    }
+    return { context, open };
+  }
+  return {
+    root,
+    data,
+    webRoot,
+    app,
+    device,
+    advance: (duration) => {
+      time += duration;
+    },
+  };
+}

@@ -5,6 +5,7 @@ import { retention } from "../../storage/trash";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
 import { ImportDialog } from "./ImportDialog";
+import { LibraryPicker } from "./LibraryPicker";
 import { PageActions } from "./PageActions";
 import { detail, status } from "./status";
 
@@ -141,6 +142,7 @@ export function PagePanel({ library, active, details, close }: Props) {
             <Icon name="close" />
           </ActionButton>
         </div>
+        <LibraryPicker />
         <div className="flex flex-wrap gap-1 rounded-lg bg-panel p-1 text-selection-ink">
           <ActionButton variant="text" aria-haspopup="dialog" onClick={() => setDestination("new")}>
             <Icon name="page" className="size-4" />

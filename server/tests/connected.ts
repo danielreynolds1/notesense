@@ -128,11 +128,14 @@ export async function login(app: FastifyInstance, old: Record<string, string> = 
 }
 
 // Reused by the production-build editor checks and benchmark.
-export async function connected(data: string, now = Date.now) {
+export async function connected(
+  data: string,
+  now = Date.now,
+  webRoot = fileURLToPath(new URL("../../../web/dist", import.meta.url)),
+) {
   const idp = await issuer();
   const provider = { origin: "", connect: idp.connect };
-  const webRoot = fileURLToPath(new URL("../../../web/dist", import.meta.url));
-  const app = createServer({ webRoot, data, provider, now });
+  let app = createServer({ webRoot, data, provider, now });
   try {
     provider.origin = await app.listen({ host: "127.0.0.1", port: 0 });
   } catch (error) {
@@ -143,6 +146,11 @@ export async function connected(data: string, now = Date.now) {
   return {
     url: provider.origin,
     config: idp.config,
+    async restart(directory = data, readOnly = false) {
+      await app.close();
+      app = createServer({ webRoot, data: directory, provider, now, readOnly });
+      await app.listen({ host: "127.0.0.1", port: Number(new URL(provider.origin).port) });
+    },
     close: async () => {
       await app.close();
       await idp.close();

@@ -548,6 +548,28 @@ export class Library {
     }
   }
 
+  // Commit a finished text session and wait for all local transactions before
+  // navigating away. A failed save stays mounted for Retry.
+  async settle() {
+    this.finishText?.();
+    this.flush();
+    const writing = () => [...this.sessions.values()].some((session) => session.saving);
+    if (writing())
+      await new Promise<void>((resolve) => {
+        const unsubscribe = this.subscribe(() => {
+          if (writing()) return;
+          unsubscribe();
+          resolve();
+        });
+      });
+    return !this.unsafe && !this.active?.state.activeEdit;
+  }
+
+  async suspend() {
+    await this.lastWrite;
+    await Promise.all([...this.sessions.values()].map((session) => session.release()));
+  }
+
   async resume() {
     await Promise.all([...this.sessions.values()].map((session) => session.rights?.check()));
     await this.refresh();
