@@ -19,18 +19,18 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 3. Authenticate engineers and resolve current groups
 
-- [ ] 3.1 Replace owner provisioning with tenant-bound Entra sign-in and server-held sessions. Extend the loopback issuer tests for issuer, tenant, audience, nonce, expiry, rotated context, origin, CSRF and two identities with identical display names.
-- [ ] 3.2 Implement the [directory lookup](design.md#2-resolve-access-before-returning-any-representation) with delegated access, pagination, group-only results, timeouts and safe renewal. Test nested groups, omitted token groups, a match on the final page, throttling and incomplete responses.
-- [ ] 3.3 Bind verified identity and membership to each repository job. Test that a changed directory response affects the next operation, a failed lookup reveals no data and a client-supplied group never grants access.
-- [ ] 3.4 Document tenant setup, callback, delegated permission, expiry, failure handling and safe logging. Verify the documented sign-in and sign-out flow against the test provider and inspect logs for leaked credentials or content.
+- [x] 3.1 Replace owner provisioning with tenant-bound Entra sign-in and server-held sessions. Extend the loopback issuer tests for issuer, tenant, audience, nonce, expiry, rotated context, origin, CSRF and two identities with identical display names.
+- [x] 3.2 Implement the [directory lookup](design.md#2-resolve-access-before-returning-any-representation) with delegated access, pagination, group-only results, timeouts and safe renewal. Test nested groups, omitted token groups, a match on the final page, throttling and incomplete responses.
+- [x] 3.3 Bind verified identity and membership to each repository job. Test that a changed directory response affects the next operation, a failed lookup reveals no data and a client-supplied group never grants access.
+- [x] 3.4 Document tenant setup, callback, delegated permission, expiry, failure handling and safe logging. Verify the documented sign-in and sign-out flow against the test provider and inspect logs for leaked credentials or content.
 
 ## 4. Establish the reader boundary
 
-- [ ] 4.1 Seed Dynamics, Test, VIB-17, THM-04, Sam, Mei, an engineer in both groups and Jo in a reusable test fixture. Assert the exact [worked access matrix](../../../docs/analysis-repository.md) independently of the service queries.
-- [ ] 4.2 Implement grant existence checks in each read snapshot and final write transaction. Test no grant, either grant, overlapping grants, withdrawal of one and then both, including a previously opened page and queued mutation.
-- [ ] 4.3 Implement the [authorised view](specs/analysis-repository/spec.md) for lists, page versions, revisions, assets, layer and item reads. Exercise direct identifiers, mismatched parent IDs, mixed batches and missing-versus-denied responses through the API.
-- [ ] 4.4 Derive visible timestamps, opaque versions and change continuations from permitted state. Compare two responses and a live continuation before and after a colleague's private change. Verify no new event, count, ordering change or invalidation.
-- [ ] 4.5 Document the access rules and denied responses alongside the API. Verify the example requests for each identity and check protected responses are non-cacheable and logs contain no query or note text.
+- [x] 4.1 Seed Dynamics, Test, VIB-17, THM-04, Sam, Mei, an engineer in both groups and Jo in a reusable test fixture. Assert the exact [worked access matrix](../../../docs/analysis-repository.md) independently of the service queries.
+- [x] 4.2 Implement grant existence checks in each read snapshot and final write transaction. Test no grant, either grant, overlapping grants, withdrawal of one and then both, including a previously opened page and queued mutation.
+- [x] 4.3 Implement the [authorised view](specs/analysis-repository/spec.md) for lists, page versions, revisions, assets, layer and item reads. Exercise direct identifiers, mismatched parent IDs, mixed batches and missing-versus-denied responses through the API.
+- [x] 4.4 Derive visible timestamps, opaque versions and change continuations from permitted state. Compare two responses and a live continuation before and after a colleague's private change. Verify no new event, count, ordering change or invalidation.
+- [x] 4.5 Document the access rules and denied responses alongside the API. Verify the example requests for each identity and check protected responses are non-cacheable and logs contain no query or note text.
 
 ## 5. Publish and correct reports
 

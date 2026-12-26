@@ -64,7 +64,7 @@ export const schema = `
  CREATE INDEX mine ON personal(author,editedAt DESC,page);
  CREATE TABLE events(
   sequence INTEGER PRIMARY KEY, analysis TEXT NOT NULL REFERENCES analyses(id), page TEXT NOT NULL REFERENCES pages(id),
-  viewer TEXT NOT NULL, stamp TEXT NOT NULL
+  viewer TEXT NOT NULL, stamp TEXT NOT NULL UNIQUE
  ) STRICT;
  CREATE INDEX latest_change ON events(analysis,viewer,sequence DESC);
  CREATE TABLE receipts(
