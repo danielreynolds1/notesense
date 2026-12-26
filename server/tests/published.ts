@@ -12,7 +12,7 @@ import { label, line } from "../../web/tests/fixtures/mixed";
 import { serviceFixture } from "./repository-fixture";
 import { example, bearing, stage } from "./reports";
 import { staff, dynamics, testGroup } from "./directory";
-import { meta } from "../src/repo/store";
+import { meta, one } from "../src/repo/store";
 
 export const sam = staff.Sam + "_sam",
   mei = staff.Mei + "_mei",
@@ -50,7 +50,7 @@ export async function published(t: TestContext) {
     signIn,
     client,
   } = fixture;
-  const epoch = meta(db).epoch;
+  const epoch = (await meta(db)).epoch;
   async function report(
     text: string,
     head: string | null = null,
@@ -58,7 +58,7 @@ export async function published(t: TestContext) {
     analysis = "VIB-17",
     title = "Bearing vibration",
   ) {
-    const grantVersion = db.prepare("SELECT grantVersion FROM analyses WHERE id=?").get(analysis);
+    const grantVersion = await one(db, "SELECT grant_version FROM analyses WHERE id=$1", analysis);
     const request = stage(
       {
         ...bearing,
@@ -66,7 +66,7 @@ export async function published(t: TestContext) {
         title,
         analysis,
         head,
-        grantVersion: grantVersion ? String(grantVersion.grantVersion) : null,
+        grantVersion: grantVersion ? String(grantVersion.grant_version) : null,
       },
       example(text),
     );
@@ -81,9 +81,8 @@ export async function published(t: TestContext) {
     ).revision;
   }
   async function grants(groups: string[], analysis = "VIB-17") {
-    const expected = db
-      .prepare("SELECT grantVersion FROM analyses WHERE id=?")
-      .get(analysis)!.grantVersion;
+    const expected = (await one(db, "SELECT grant_version FROM analyses WHERE id=$1", analysis))!
+      .grant_version;
     return send(
       { operation: "grants", epoch, analysis, mutation: randomUUID(), expected, groups },
       admin,

@@ -1,99 +1,103 @@
-// These are the authoritative tables, in parent-before-child order. FTS and
-// display fragments are projections, rebuilt from verified data on restore.
-export const tracked = [
-  "analyses",
-  "grants",
-  "people",
-  "pages",
-  "reports",
-  "resources",
-  "layers",
-  "items",
-  "personal",
-  "events",
-  "receipts",
-  "audit",
-] as const;
+// Canonical data in parent-before-child order. The text projection and
+// service sessions are deliberately absent from backup and replay.
+export const keys = {
+  analyses: ["id"],
+  grants: ["analysis", "group_id"],
+  people: ["id"],
+  pages: ["id"],
+  reports: ["page", "id"],
+  resources: ["page", "revision", "id"],
+  layers: ["page", "id"],
+  items: ["page", "layer", "id"],
+  personal: ["page", "author"],
+  events: ["sequence"],
+  receipts: ["actor", "epoch", "mutation"],
+  audit: ["id"],
+} as const;
+export type Table = keyof typeof keys;
+export const tracked = Object.keys(keys) as Table[];
 export const schema = `
+ CREATE EXTENSION IF NOT EXISTS pg_trgm;
  CREATE TABLE repository(
-  singleton INTEGER PRIMARY KEY CHECK(singleton=1), tenant TEXT NOT NULL, epoch TEXT NOT NULL,
-  lineage TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0, tip TEXT NOT NULL DEFAULT ''
- ) STRICT;
- CREATE TABLE outbox(position INTEGER PRIMARY KEY, previous TEXT NOT NULL, digest TEXT NOT NULL, record BLOB NOT NULL) STRICT;
- CREATE TABLE analyses(id TEXT PRIMARY KEY, grantVersion TEXT NOT NULL) STRICT;
- CREATE TABLE grants(
-  analysis TEXT NOT NULL REFERENCES analyses(id), groupId TEXT NOT NULL,
-  PRIMARY KEY(analysis,groupId)
- ) STRICT;
- CREATE INDEX by_group ON grants(groupId,analysis);
- CREATE TABLE people(id TEXT PRIMARY KEY) STRICT;
+  singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), schema_version integer NOT NULL DEFAULT 1,
+  tenant text NOT NULL, epoch text NOT NULL, lineage text NOT NULL, ready boolean NOT NULL,
+  position bigint NOT NULL DEFAULT 0, tip text NOT NULL DEFAULT ''
+ );
+ CREATE TABLE outbox(position bigint PRIMARY KEY, previous text NOT NULL, digest text NOT NULL, record text NOT NULL);
+ CREATE TABLE analyses(id text COLLATE "C" PRIMARY KEY, grant_version text NOT NULL);
+ CREATE TABLE grants(analysis text NOT NULL REFERENCES analyses(id), group_id text NOT NULL, PRIMARY KEY(analysis,group_id));
+ CREATE INDEX by_group ON grants(group_id,analysis);
+ CREATE TABLE people(id text PRIMARY KEY);
  CREATE TABLE pages(
-  id TEXT PRIMARY KEY, analysis TEXT NOT NULL REFERENCES analyses(id), title TEXT NOT NULL,
-  latest TEXT NOT NULL, editedAt INTEGER NOT NULL, version TEXT NOT NULL,
-  FOREIGN KEY(id,latest) REFERENCES reports(page,id) DEFERRABLE INITIALLY DEFERRED
- ) STRICT;
- CREATE INDEX recent ON pages(editedAt DESC,id);
+  id text COLLATE "C" PRIMARY KEY, analysis text NOT NULL REFERENCES analyses(id), title text NOT NULL,
+  latest text NOT NULL, edited_at bigint NOT NULL, version text NOT NULL
+ );
+ CREATE INDEX recent ON pages(edited_at DESC,id);
  CREATE INDEX in_analysis ON pages(analysis,id);
  CREATE TABLE reports(
-  page TEXT NOT NULL REFERENCES pages(id), id TEXT NOT NULL, ordinal INTEGER NOT NULL,
-  descriptor TEXT NOT NULL, blocks TEXT NOT NULL, regions TEXT NOT NULL,
-  source BLOB NOT NULL, format TEXT NOT NULL, digest TEXT NOT NULL,
+  page text NOT NULL REFERENCES pages(id), id text NOT NULL, ordinal integer NOT NULL,
+  descriptor jsonb NOT NULL, blocks jsonb NOT NULL, regions jsonb NOT NULL,
+  source bytea NOT NULL, format text NOT NULL, digest text NOT NULL,
   PRIMARY KEY(page,id), UNIQUE(page,ordinal)
- ) STRICT;
+ );
+ ALTER TABLE pages ADD FOREIGN KEY(id,latest) REFERENCES reports(page,id) DEFERRABLE INITIALLY DEFERRED;
  CREATE TABLE resources(
-  page TEXT NOT NULL, revision TEXT NOT NULL, id TEXT NOT NULL, bytes BLOB NOT NULL, digest TEXT NOT NULL,
+  page text NOT NULL, revision text NOT NULL, id text NOT NULL, bytes bytea NOT NULL, digest text NOT NULL,
   PRIMARY KEY(page,revision,id), FOREIGN KEY(page,revision) REFERENCES reports(page,id)
- ) STRICT;
+ );
  CREATE TABLE layers(
-  page TEXT NOT NULL REFERENCES pages(id), id TEXT NOT NULL, author TEXT NOT NULL REFERENCES people(id),
-  label TEXT NOT NULL, audience TEXT NOT NULL CHECK(audience IN ('shared','private')),
-  name TEXT NOT NULL, folded TEXT NOT NULL, version TEXT NOT NULL, created INTEGER NOT NULL,
-  previous TEXT, retained INTEGER NOT NULL DEFAULT 0,
-  removed INTEGER NOT NULL DEFAULT 0 CHECK(removed IN (0,1)), PRIMARY KEY(page,id)
- ) STRICT;
- CREATE UNIQUE INDEX layer_name ON layers(page,author,folded) WHERE removed=0;
+  page text NOT NULL REFERENCES pages(id), id text NOT NULL, author text NOT NULL REFERENCES people(id),
+  label text NOT NULL, audience text NOT NULL CHECK(audience IN ('shared','private')),
+  name text NOT NULL, folded text NOT NULL, version text NOT NULL, created bigint NOT NULL,
+  previous text, retained integer NOT NULL DEFAULT 0, removed boolean NOT NULL DEFAULT false,
+  PRIMARY KEY(page,id)
+ );
+ CREATE UNIQUE INDEX layer_name ON layers(page,author,folded) WHERE NOT removed;
  CREATE TABLE items(
-  page TEXT NOT NULL, layer TEXT NOT NULL, id TEXT NOT NULL, version TEXT NOT NULL,
-  position INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(page,layer,id),
+  page text NOT NULL, layer text NOT NULL, id text NOT NULL, version text NOT NULL,
+  position integer NOT NULL CHECK(position>=0), data jsonb NOT NULL, PRIMARY KEY(page,layer,id),
   FOREIGN KEY(page,layer) REFERENCES layers(page,id)
- ) STRICT;
+ );
  CREATE INDEX item_order ON items(page,layer,position);
  CREATE TABLE personal(
-  page TEXT NOT NULL REFERENCES pages(id), author TEXT NOT NULL REFERENCES people(id),
-  editedAt INTEGER NOT NULL, version TEXT NOT NULL, PRIMARY KEY(page,author)
- ) STRICT;
- CREATE INDEX mine ON personal(author,editedAt DESC,page);
+  page text COLLATE "C" NOT NULL REFERENCES pages(id), author text NOT NULL REFERENCES people(id),
+  edited_at bigint NOT NULL, version text NOT NULL, PRIMARY KEY(page,author)
+ );
+ CREATE INDEX mine ON personal(author,edited_at DESC,page);
  CREATE TABLE events(
-  sequence INTEGER PRIMARY KEY, analysis TEXT NOT NULL REFERENCES analyses(id), page TEXT NOT NULL REFERENCES pages(id),
-  viewer TEXT NOT NULL, stamp TEXT NOT NULL UNIQUE
- ) STRICT;
+  sequence bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  analysis text NOT NULL REFERENCES analyses(id), page text NOT NULL REFERENCES pages(id),
+  viewer text NOT NULL, stamp text NOT NULL UNIQUE
+ );
  CREATE INDEX latest_change ON events(analysis,viewer,sequence DESC);
  CREATE TABLE receipts(
-  actor TEXT NOT NULL, epoch TEXT NOT NULL, mutation TEXT NOT NULL, request TEXT NOT NULL, result TEXT NOT NULL,
+  actor text NOT NULL, epoch text NOT NULL, mutation text NOT NULL, request text NOT NULL, result jsonb NOT NULL,
   PRIMARY KEY(actor,epoch,mutation)
- ) STRICT;
- CREATE TABLE audit(
-  id INTEGER PRIMARY KEY, actor TEXT NOT NULL, operation TEXT NOT NULL, analysis TEXT NOT NULL,
-  page TEXT, accepted INTEGER NOT NULL, outcome TEXT NOT NULL DEFAULT 'committed'
- ) STRICT;
- CREATE TABLE fragments(
-  id INTEGER PRIMARY KEY, page TEXT NOT NULL REFERENCES pages(id), layer TEXT,
-  field TEXT NOT NULL CHECK(field IN ('title','report','note')),
-  source TEXT NOT NULL, part INTEGER NOT NULL, display TEXT NOT NULL, normal TEXT NOT NULL,
-  CHECK((field='note')=(layer IS NOT NULL)), FOREIGN KEY(page,layer) REFERENCES layers(page,id),
-  UNIQUE(page,field,source,part)
- ) STRICT;
- CREATE VIRTUAL TABLE lookup USING fts5(
-  normal,content='fragments',content_rowid='id',tokenize='trigram case_sensitive 1',detail=none,columnsize=0
  );
- CREATE TRIGGER index_fragment AFTER INSERT ON fragments BEGIN
-  INSERT INTO lookup(rowid,normal) VALUES(new.id,new.normal);
- END;
- CREATE TRIGGER unindex_fragment AFTER DELETE ON fragments BEGIN
-  INSERT INTO lookup(lookup,rowid,normal) VALUES('delete',old.id,old.normal);
- END;
- CREATE TRIGGER update_fragment AFTER UPDATE OF normal ON fragments WHEN old.normal<>new.normal BEGIN
-  INSERT INTO lookup(lookup,rowid,normal) VALUES('delete',old.id,old.normal);
-  INSERT INTO lookup(rowid,normal) VALUES(new.id,new.normal);
- END;
+ CREATE TABLE audit(
+  id bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, actor text NOT NULL, operation text NOT NULL,
+  analysis text NOT NULL, page text, accepted bigint NOT NULL, outcome text NOT NULL DEFAULT 'committed'
+ );
+ CREATE TABLE fragments(
+  page text COLLATE "C" NOT NULL REFERENCES pages(id), layer text,
+  field text NOT NULL CHECK(field IN ('title','report','note')),
+  source text COLLATE "C" NOT NULL, part integer NOT NULL, display text NOT NULL, normal text COLLATE "C" NOT NULL,
+  CHECK((field='note')=(layer IS NOT NULL)), FOREIGN KEY(page,layer) REFERENCES layers(page,id),
+  PRIMARY KEY(page,field,source,part)
+ );
+ CREATE INDEX fragment_infix ON fragments USING gin(normal gin_trgm_ops);
+ CREATE FUNCTION record_change() RETURNS trigger LANGUAGE plpgsql AS $$
+ BEGIN
+   IF current_setting('notesense.journal',true) = 'on' THEN
+     INSERT INTO pg_temp.changes(table_name,removed,entry)
+       VALUES (TG_TABLE_NAME,TG_OP='DELETE',CASE WHEN TG_OP='DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END);
+   END IF;
+   RETURN NULL;
+ END $$;
+ ${tracked
+   .map(
+     (table) => `CREATE TRIGGER capture AFTER INSERT OR UPDATE OR DELETE ON ${table}
+   FOR EACH ROW EXECUTE FUNCTION record_change();`,
+   )
+   .join("\n")}
 `;

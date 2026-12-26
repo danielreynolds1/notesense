@@ -4,18 +4,18 @@ The service hosts **Analyses**. **This browser** works without it. One installat
 
 ## Initialise a repository
 
-Use Node 26 with SQLite FTS5 trigram support and pnpm 12. From `server/` install dependencies in both packages and build the server. Use a dedicated unprivileged service user with a private umask. Choose two empty directories on local durable storage outside the web root. Put the journal on separately protected storage. Restrict both locations and backups to trusted service operators. The service reads plain text to index it.
+Use Node 26, pnpm 12 and a dedicated empty PostgreSQL database. The reference tests run PostgreSQL 18 with `pg_trgm`. Grant the setup role permission to create the schema and extension. Use a restricted application role with table, sequence and temporary-table access for serving. Keep the database connection string in `NOTESENSE_DATABASE_URL`, a secret on the server. For a remote database require verified TLS. Set `NOTESENSE_TENANT` to the tenant object ID and `NOTESENSE_HISTORY` to a private, empty journal directory on separately protected durable storage outside the web root. Keep the database, snapshots and journal under the same confidentiality controls. The service reads plain text to index it.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --dir ../web install --frozen-lockfile
 pnpm run build
-pnpm run init:repository "$NOTESENSE_DATA" "$NOTESENSE_HISTORY" "$NOTESENSE_TENANT"
+pnpm run init:repository
 ```
 
-Set the three variables to the repository path, recovery path and tenant object ID before initialising. The command is safe to repeat for the same installation. The first run reports checkpoint 0 and creates `repository.sqlite` and a bound `history.sqlite` with no pages, owner files or grants. A foreign tenant, old control database, incomplete restore, unsupported schema or missing bound history stops startup. Never copy a live database file as a backup.
+Run the command from `server/`. The first run reports checkpoint 0 and creates a fresh schema and `checkpoint.json` with no grants, pages or owner databases. Repeating it for the same installation is safe. The service refuses an unrecognised populated database, a filesystem path, a different tenant, an incomplete restore or missing bound history. Run `pnpm test` to exercise isolated test databases in a disposable local PostgreSQL process. To use a preconfigured test server, supply `NOTESENSE_TEST_URL` for a test role with CREATEDB. Never use production credentials in the test harness.
 
-The process uses SQLite WAL, full synchronous commits, foreign keys and a bounded pool with one writer. Each accepted change records its receipt, events, index update and recovery outbox atomically. Acknowledgement waits for the separate journal. After an interruption restart with the same paths to reconcile before writing. Do not delete the journal or force the checkpoint forward.
+Startup checks PostgreSQL WAL, fsync, full page writes, synchronous commit, UTF-8 and the trigram index. The service uses read-only snapshots and a bounded pool with reserved writer capacity. Each accepted change records its receipt, events, index update and recovery outbox atomically. Acknowledgement waits for the separate journal. After an interruption restart with the same paths to reconcile before writing. Do not delete the journal or force the checkpoint forward.
 
 ## Repository protocol
 
@@ -43,7 +43,7 @@ Obtain the current context from `GET /api/v2/session`. Send it as `X-Context`. S
 - `GET /pages/vib` lists permitted layers, item references and approved revisions. Supply `known` for an unchanged check. Read a layer at `/pages/vib/layers/sam-circle`. Request bodies with `POST /pages/vib/items` and JSON `{"version":"<visible version>","items":[["sam-circle","one"]]}`.
 - Use `GET /pages/vib/revisions/vib-one` and its `/resources/vib-layout` child to inspect a revision and its display bytes in the access fixture. Use the actual returned identifiers in production. A missing parent, foreign identifier, denied page, other author's private layer or mixed denied batch returns the same 404 with `{"code":"missing"}`. An invalid session returns 401. A directory outage returns 503.
 
-In the [worked example](../docs/analysis-repository.md), Sam (Dynamics) reads VIB-17, Mei (Test) and a member of both groups read VIB-17 once and THM-04 once, and Jo sees neither. Each sees Shared work plus their own Only me work on accessible pages. A private edit cannot change anyone else's list order, versions or feed. Reproduce these HTTP exchanges with `pnpm run build && node --test dist/tests/repository-{identity,access}.test.js` in a shell with brace expansion.
+In the [worked example](../docs/analysis-repository.md), Sam (Dynamics) reads VIB-17, Mei (Test) and a member of both groups read VIB-17 once and THM-04 once, and Jo sees neither. Each sees Shared work plus their own Only me work on accessible pages. A private edit cannot change anyone else's list order, versions or feed. Reproduce these HTTP exchanges with `pnpm run build && node with-postgres.mjs --test dist/tests/repository-{identity,access}.test.js` in a shell with brace expansion.
 
 ## Publish and correct a report
 
@@ -86,7 +86,7 @@ Run the CLI from `server/` with the same socket path, a graphical desktop and Pl
 
 4. Open the new default revision and revisit the first. Both keep the same page identity. Inspect the latest 100 management events with `inspect`. The audit records who committed which operation, the target, time and outcome. It contains no annotation text. To resolve a lost publish reply run `pnpm run operator retry "$EPOCH" "$MUTATION" "$APPROVAL"` with the three printed retry arguments. For a grant change repeat the original command unchanged. An expired uncommitted stage requires fresh review.
 
-The automated walkthrough is `pnpm run build && (cd ../web && node --test tests/connected/publish.test.mjs)`. It exercises the local socket and the same preview in headless Chromium with separate publisher, administrator and reader identities.
+The automated walkthrough is `pnpm run build && (cd ../web && node ../server/with-postgres.mjs --test tests/connected/publish.test.mjs)`. It exercises the local socket and the same preview in headless Chromium with separate publisher, administrator and reader identities.
 
 ### Save, retry and refresh
 
@@ -125,7 +125,7 @@ Use `POST /pages/vib/commits` with the signed-in context. Generate fresh random 
 3. Receive `{"mutation":"draw-1","versions":[["L","B"]]}`. After a lost reply repeat the identical command with the same actor and mutation. It returns the original receipt even after another save. A changed body with that ID returns 409 `replay`. A different mutation against obsolete A returns 409 `stale`. Inspect current work and explicitly reapply against its version or discard. A revoked reader receives 404 before any receipt lookup. A restored repository rejects the old epoch.
 4. Send `POST /pages/vib/refresh` with `{"version":"<previous page version>","layers":[["L","A"]]}`. The response is unchanged or contains the current visible manifest. For each layer, `retain` specifies a prefix length or `all` from that exact layer version. Append the returned references. Without `retain`, replace the reference list. Fetch only missing item versions with `/items`, using the new page version. On 409 refresh again. Reuse immutable assets within this session.
 
-Run `pnpm run build && node --test dist/tests/repository-edits.test.js` to replay independent saves, corrections, retries and conflicts. In the dense fixture a new stroke after 1,500 items transferred 1,555 response-body bytes across the receipt, change notice, refreshed manifest and changed item. No report bytes or unrelated item bodies travelled.
+Run `pnpm run build && node with-postgres.mjs --test dist/tests/repository-edits.test.js` to replay independent saves, corrections, retries and conflicts. In the dense fixture a new stroke after 1,500 items transferred 1,555 response-body bytes across the receipt, change notice, refreshed manifest and changed item. No report bytes or unrelated item bodies travelled.
 
 ### Find a page
 
@@ -133,4 +133,16 @@ Send `POST /search` with JSON `{"query":" oLpH "}`. For a continuation include t
 
 Each response contains up to 20 distinct pages in visible edit order, ties by page ID. The best matching field identifies the context. For the bearing example try “Bearing vibration” (title), “sensor mount” (Sam's private note) and “occurred at 120 s” (latest report after correction). An excerpt is plain text, at most 160 characters. Report hits include the matching revision. Only the latest published text contributes. The service checks the reader's current access before selecting a snippet or taking a limit. Visibility and locking are local display choices.
 
-Opaque continuations expire in five minutes and are session, reader, query, grant and visible-change specific. Restart from the first page on 409. Opening a result always requires a fresh check. With `Server-Timing`, `directory` measures complete membership resolution, `queue` measures dispatch to worker start, `sqlite` measures the authorised search and `service` includes all three. These values contain no query or content.
+Opaque continuations expire in five minutes and are session, reader, query, grant and visible-change specific. Restart from the first page on 409. Opening a result always requires a fresh check. With `Server-Timing`, `directory` measures complete membership resolution, `queue` measures dispatch to worker start, `database` measures the authorised search and `service` includes all three. These values contain no query or content.
+
+## Cutover, backup and rollback
+
+Keep the old private service and data offline. Initialise a new PostgreSQL database and journal, build the matching editor with `pnpm --dir ../web run build` and start the service with `pnpm start` behind a same-origin TLS proxy. It binds to loopback on `PORT` (default 3000). The service checks the existing schema and journal at startup. `NOTESENSE_CONNECTIONS` defaults to five, with one writer. Verify an empty list, the sign-in flow and operator permissions before publishing. The v1 client and an old database cannot access this installation. A plain web build continues to support browser-only pages.
+
+1. Use `pnpm run backup "$SNAPSHOT"` with a **new** path under a private backup directory. The service can remain online. A repeatable read exports the canonical rows, approved originals and resources. The manifest covers each file and the snapshot checkpoint. A directory without the final manifest is incomplete. Store snapshots and the independently protected journal off the live database volume. Protect the checkpoint from replacement. Backups contain restricted notes and original sources. Sessions, tokens and disposable search indexes are excluded.
+2. For recovery, stop writers. Reconcile any outstanding acknowledgement on the original installation first. Capture `pnpm run checkpoint "$TRUSTED"` to a new file, or use the independently retained latest acknowledged checkpoint from the protected journal if the original database is unavailable. Never infer that checkpoint from the backup. If the current position or complete later history cannot be established, keep the repository offline.
+3. Set `NOTESENSE_RESTORE_URL` to a **different, empty** PostgreSQL database. Keep the original `NOTESENSE_DATABASE_URL` unchanged. Run `pnpm run restore "$SNAPSHOT" "$TRUSTED"`. Recovery verifies the tenant, lineage, complete digest chain from the snapshot position, files, attachments, approved layouts and original text. It replays later records in order, rebuilds search from the latest reports and live text, and assigns a fresh epoch. Any failure leaves the destination unavailable. Use a new empty destination after investigating.
+4. Keep the original service stopped. Point a new service at the restored database and the same journal with `NOTESENSE_READ_ONLY=1`. Verify the expected grant matrix, both report revisions, annotation visibility, removed items and search results with fresh sessions. Rebuild any secondary index for the new epoch. Enable writes only after these checks pass. Never run the original and restored installations against the same history concurrently.
+5. To roll back a deployment, stop writes, preserve the new PostgreSQL database and journal, and serve the current data with a compatible read-only build or disable Analyses. Replaying to a trusted checkpoint is necessary before using any older snapshot. Browser data and the previous private installation remain independent throughout.
+
+Rehearse with `pnpm run build && node with-postgres.mjs --test dist/tests/repository-backup.test.js`. The test creates disposable databases and backup directories.

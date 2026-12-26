@@ -1,148 +1,118 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
-import { cpus, tmpdir, totalmem } from "node:os";
-import { join } from "node:path";
-import type { FastifyInstance } from "fastify";
-import type { Matches, Result } from "../../web/src/sync/protocol";
-import { openLibrary } from "../src/database";
-import { issuer, login, service } from "./connected";
-import { request, type User } from "./isolation";
-import { percentiles, profileIndex } from "./metrics";
-import { expected, seedLibrary, verifyCases } from "./workload";
+import { cpus, totalmem } from "node:os";
+import { setTimeout as wait } from "node:timers/promises";
+import { api, type Outcome } from "../../web/src/repository/protocol";
+import { repositoryServer } from "../src/repo/server";
+import { one } from "../src/repo/store";
+import { directory, login, staff, tenant, dynamics, testGroup } from "./directory";
+import { endpoint, report, withRepository } from "./permissions";
+import { percentiles } from "./metrics";
+import { openStore, seedRepository, verifyCases } from "./workload";
 
-const hits = expected.map(([id, field]) => [
-  id,
-  field,
-  field === "worksheet" ? "first" : undefined,
-]);
-
-// Exercise authentication, the queues, SQLite and serialisation independently
-// of network and browser latency. Each session has one request in flight.
-async function find(app: FastifyInstance, session: User) {
-  const start = performance.now();
-  const res = await request(app, session, {
-    method: "POST",
-    url: "/api/v1/search",
-    payload: { query: "Dolphin" },
-  });
-  const elapsed = performance.now() - start;
-  assert.equal(res.statusCode, 200, res.body);
-  const { rows, after } = res.json<Matches>();
-  assert.equal(after, null);
-  assert.deepEqual(
-    rows.map((r) => [r.id, r.field, r.edition]),
-    hits,
-  );
-  return elapsed;
-}
-
-async function measure(
-  app: FastifyInstance,
-  sessions: User[],
-  writer?: { session: User; version: string },
-) {
-  const times: number[] = [],
-    writes: number[] = [];
-  const warmup = 10,
-    trials = 100;
-  await Promise.all(
-    sessions.map(async (s) => {
-      for (let i = 0; i < warmup; i++) await find(app, s);
-    }),
-  );
-  const start = performance.now();
-  let running = true;
-  const reads = Promise.all(
-    sessions.map(async (s) => {
-      for (let i = 0; i < trials; i++) times.push(await find(app, s));
-    }),
-  ).finally(() => {
-    running = false;
-  });
-  async function publish() {
-    if (!writer) return;
-    let base = writer.version;
-    while (running) {
-      const before = performance.now();
-      const res = await request(app, writer.session, {
-        method: "PATCH",
-        url: "/api/v1/pages/p00001",
-        headers: {
-          "x-epoch": writer.session.account.epoch,
-          "x-mutation": randomUUID(),
-          "if-match": '"' + base + '"',
-        },
-        payload: { formatVersion: 1, title: "Class update " + writes.length, layers: [] },
-      });
-      writes.push(performance.now() - before);
-      assert.equal(res.statusCode, 200, res.body);
-      const { version } = res.json<Result>();
-      assert.ok(version && version !== base);
-      base = version;
-    }
-  }
-  await Promise.all([reads, publish()]);
-  const elapsed = performance.now() - start;
-  assert.equal(times.length, trials * sessions.length);
-  if (writer) assert.ok(writes.length >= 10);
-  return {
-    readers: sessions.length,
-    warmup,
-    searchesPerSecond: Math.round((times.length * 1000) / elapsed),
-    searchMs: percentiles(times),
-    writeMs: writer ? percentiles(writes) : null,
-  };
-}
-
-async function run(root: string) {
-  const idp = await issuer();
-  const app = service(root, idp);
+async function profile(database: string, history: string) {
+  const fixture = await seedRepository(database, history);
+  const dir = await directory();
   try {
-    const writer = await login(app);
-    const { owner } = writer.account;
-    const { seed, active, words } = await seedLibrary(root, owner);
-    const db = openLibrary(root, owner);
+    const app = await repositoryServer({ database, history, tenant, provider: dir.provider });
     try {
-      const info = profileIndex(db);
-      const sessions: User[] = [];
-      for (let i = 0; i < 32; i++) sessions.push(await login(app));
-      assert.ok(sessions.every((s) => s.account.owner === owner));
-      assert.equal(new Set([...sessions, writer].map((s) => s.account.context)).size, 33);
-      const results = [];
-      for (const n of [1, 8, 32]) results.push(await measure(app, sessions.slice(0, n)));
-      const version = db.prepare("SELECT version FROM pages WHERE id='p00001'").get()!.version;
-      assert.ok(typeof version === "string");
-      results.push(await measure(app, sessions, { session: writer, version }));
-      verifyCases(db, false);
-      console.log(
-        JSON.stringify(
-          {
-            hardware: cpus()[0]?.model,
-            ram: totalmem(),
-            node: process.version,
-            seed,
-            active,
-            words,
-            ...info,
-            results,
-          },
-          null,
-          2,
-        ),
-      );
+      const address = await app.listen({ host: "127.0.0.1", port: 0 });
+      const users = [];
+      for (let i = 0; i < 32; i++) {
+        const name = "Engineer" + i;
+        staff[name] = randomUUID();
+        dir.config.person = name;
+        dir.groups[name] = [dynamics, testGroup];
+        users.push(await login(app));
+      }
+      assert.equal(new Set(users.map((u) => u.session.author.id)).size, 32);
+      dir.config.person = "Sam";
+      const writer = await login(app);
+      const db = await openStore(database, tenant, "read");
+      try {
+        const runs = [];
+        let version = "v1",
+          total = 0;
+        const layer = staff.Sam + "_notes";
+        const trials = 100;
+        for (const count of [1, 8, 32]) {
+          const active = users.slice(0, count);
+          await Promise.all(active.map((user) => endpoint(address, user)));
+          const samples: Awaited<ReturnType<typeof endpoint>>[] = [],
+            writes: number[] = [];
+          const start = performance.now();
+          let running = true;
+          const reads = Promise.all(
+            active.map(async (user) => {
+              for (let i = 0; i < trials; i++)
+                samples.push(await endpoint(address, user, i % 2 ? "Dolphin" : "olph"));
+            }),
+          ).finally(() => {
+            running = false;
+          });
+          async function edit() {
+            while (running) {
+              const before = performance.now();
+              const mutation = randomUUID(),
+                name = "Observations " + ++total;
+              const r = await app.inject({
+                method: "POST",
+                url: api + "/pages/p00001/commits",
+                headers: writer.headers,
+                cookies: writer.cookies,
+                payload: {
+                  format: 2,
+                  epoch: writer.session.epoch,
+                  mutation,
+                  edits: [{ kind: "rename", id: layer, name, base: version }],
+                },
+              });
+              assert.equal(r.statusCode, 200);
+              const receipt = r.json<Outcome>();
+              assert.equal(receipt.mutation, mutation);
+              version = receipt.versions[0]![1];
+              writes.push(performance.now() - before);
+              await wait(10);
+            }
+          }
+          await Promise.all([reads, edit()]);
+          const seconds = (performance.now() - start) / 1000;
+          assert.equal(samples.length, count * trials);
+          const saved = await one(
+            db,
+            "SELECT name,version FROM layers WHERE page='p00001' AND id=$1",
+            layer,
+          );
+          assert.equal(saved!.name, "Observations " + total);
+          assert.equal(saved!.version, version);
+          assert.equal(
+            (await one(db, "SELECT count(*)::int AS n FROM receipts WHERE actor=$1", staff.Sam))!.n,
+            total,
+          );
+          runs.push({
+            count,
+            searchesPerSecond: samples.length / seconds,
+            ...report(samples),
+            writes: percentiles(writes),
+          });
+        }
+        await verifyCases(db, false);
+        return {
+          hardware: cpus()[0]?.model,
+          ram: totalmem(),
+          node: process.version,
+          fixture,
+          runs,
+          totalWrites: total,
+        };
+      } finally {
+        await db.end();
+      }
     } finally {
-      db.close();
+      await app.close();
     }
   } finally {
-    await app.close();
-    await idp.close();
+    await dir.close();
   }
 }
-
-const root = mkdtempSync(join(tmpdir(), "notesense-readers-"));
-try {
-  await run(root);
-} finally {
-  rmSync(root, { recursive: true, force: true });
-}
+if (import.meta.main) console.log(JSON.stringify(await withRepository(profile), null, 2));

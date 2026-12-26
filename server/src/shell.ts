@@ -7,13 +7,13 @@ function hash(bytes: string | Buffer) {
   return createHash("sha256").update(bytes).digest("base64");
 }
 
-// This HTML is identical across accounts. A plain Vite build never asks for
-// a session, installs a service worker or opens an account store.
+// This HTML is identical across sessions. A plain Vite build never asks for
+// a session or installs a service worker.
 export function connectedShell(app: FastifyInstance, root: string) {
   const html = () =>
     readFileSync(join(root, "index.html"), "utf8").replace(
       "</head>",
-      '<meta name="notesense-service" content="v1"></head>',
+      '<meta name="notesense-service" content="v2"></head>',
     );
   for (const path of ["/", "/index.html"])
     app.get(path, async (_req, reply) =>

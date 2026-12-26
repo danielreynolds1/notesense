@@ -7,10 +7,10 @@ await build({
   entryPoints: globSync([
     "src/{main,admin,init,offline,*.worker}.ts",
     "tests/*.test.ts",
-    "tests/connected.ts",
     "tests/service.ts",
     "tests/workload.ts",
     "tests/measure.ts",
+    "tests/permissions.ts",
     "tests/readers.ts",
   ]),
   bundle: true,

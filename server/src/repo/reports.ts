@@ -5,7 +5,7 @@ import { fields, collection } from "../../../web/src/storage/validation";
 import { formatOf } from "../../../web/src/importer/client";
 import type { FileRef, Revision } from "../../../web/src/repository/protocol";
 import { extract } from "../extract";
-import { type Store, digest } from "./store";
+import { type Store, digest, one } from "./store";
 import { check, id, name, validate } from "./contract";
 import { type Operator, authorised, audit } from "./operators";
 import { changed, commit } from "./journal";
@@ -81,23 +81,7 @@ export async function prepare(
 function ref(id: string, bytes: Uint8Array): FileRef {
   return { id, digest: digest(bytes), bytes: bytes.length };
 }
-export function install(db: Store, who: Operator, staged: Staged) {
-  const {
-    target: { analysis, page, title, head, grantVersion },
-    revision: r,
-    blocks,
-  } = staged;
-  const existing = db.prepare("SELECT grantVersion FROM analyses WHERE id=?").get(analysis);
-  check((existing?.grantVersion ?? null) === grantVersion, "stale");
-  if (!existing) db.prepare("INSERT INTO analyses VALUES(?,?)").run(analysis, randomUUID());
-  const previous = db.prepare("SELECT analysis,latest FROM pages WHERE id=?").get(page);
-  check(
-    previous ? previous.analysis === analysis && previous.latest === head : head === null,
-    "stale",
-  );
-  check(!db.prepare("SELECT 1 FROM reports WHERE page=? AND id=?").get(page, r.id), "stale");
-  const ordinal =
-    Number(db.prepare("SELECT count(*) AS n FROM reports WHERE page=?").get(page)!.n) + 1;
+export function resources(r: DocumentRevision, ordinal: number) {
   const layout = Buffer.from(JSON.stringify(r.layout));
   const descriptor: Revision = {
     id: r.id,
@@ -105,28 +89,55 @@ export function install(db: Store, who: Operator, staged: Staged) {
     layout: ref("layout", layout),
     images: r.assets.map((a) => ({ ...ref(a.id, a.bytes), width: a.width, height: a.height })),
   };
+  return { layout, descriptor };
+}
+export async function install(db: Store, who: Operator, staged: Staged) {
+  const {
+    target: { analysis, page, title, head, grantVersion },
+    revision: r,
+    blocks,
+  } = staged;
+  const existing = await one(
+    db,
+    "SELECT grant_version FROM analyses WHERE id=$1 FOR UPDATE",
+    analysis,
+  );
+  check((existing?.grant_version ?? null) === grantVersion, "stale");
+  if (!existing) await db.query("INSERT INTO analyses VALUES($1,$2)", [analysis, randomUUID()]);
+  const previous = await one(
+    db,
+    `SELECT p.analysis,p.latest,r.ordinal FROM pages p JOIN reports r ON p.id=r.page AND p.latest=r.id WHERE p.id=$1`,
+    page,
+  );
+  check(
+    previous ? previous.analysis === analysis && previous.latest === head : head === null,
+    "stale",
+  );
+  check(!(await one(db, "SELECT 1 FROM reports WHERE page=$1 AND id=$2", page, r.id)), "stale");
+  const ordinal = (previous?.ordinal ?? 0) + 1;
+  const { layout, descriptor } = resources(r, ordinal);
   if (!previous)
-    db.prepare("INSERT INTO pages VALUES(?,?,?,?,0,'')").run(page, analysis, title, r.id);
-  else db.prepare("UPDATE pages SET latest=?,title=? WHERE id=?").run(r.id, title, page);
-  db.prepare("INSERT INTO reports VALUES(?,?,?,?,?,?,?,?,?)").run(
+    await db.query("INSERT INTO pages VALUES($1,$2,$3,$4,0,'')", [page, analysis, title, r.id]);
+  else await db.query("UPDATE pages SET latest=$1,title=$2 WHERE id=$3", [r.id, title, page]);
+  await db.query("INSERT INTO reports VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)", [
     page,
     r.id,
     ordinal,
-    JSON.stringify(descriptor),
+    descriptor,
     JSON.stringify(blocks),
     JSON.stringify(r.layout.regions),
     r.source.bytes,
     r.source.format,
     digest(r.source.bytes),
-  );
-  const resource = db.prepare("INSERT INTO resources VALUES(?,?,?,?,?)");
-  resource.run(page, r.id, "layout", layout, descriptor.layout.digest);
-  r.assets.forEach((image, i) =>
-    resource.run(page, r.id, image.id, image.bytes, descriptor.images[i]!.digest),
-  );
-  reportText(db, page, title, r.id, blocks);
-  changed(db, page, "", Date.now());
-  audit(db, who, previous ? "correct" : "publish", analysis, page);
+  ]);
+  const save = (key: string, data: Uint8Array, hash: string) =>
+    db.query("INSERT INTO resources VALUES($1,$2,$3,$4,$5)", [page, r.id, key, data, hash]);
+  await save("layout", layout, descriptor.layout.digest);
+  for (const [i, image] of r.assets.entries())
+    await save(image.id, image.bytes, descriptor.images[i]!.digest);
+  await reportText(db, page, title, r.id, blocks);
+  await changed(db, page, "", Date.now());
+  await audit(db, who, previous ? "correct" : "publish", analysis, page);
   return { analysis, page, revision: r.id, ordinal };
 }
 export function publish(

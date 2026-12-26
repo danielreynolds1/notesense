@@ -12,18 +12,14 @@ import { create, items, note, published, sam, secret, stroke } from "./published
 import { repositoryServer } from "../src/repo/server";
 import { login, tenant } from "./directory";
 import { staff } from "./directory";
-const rows = (db: Store, query: string, who: "Sam" | "Mei" | "Both" | "Jo" = "Sam") =>
-  search(db, reader(who), { query }).rows;
-const projection = (db: Store) =>
-  db
-    .prepare(
-      "SELECT page,layer,field,source,part,display,normal FROM fragments ORDER BY page,field,source,part",
-    )
-    .all();
+const rows = async (db: Store, query: string, who: "Sam" | "Mei" | "Both" | "Jo" = "Sam") =>
+  (await search(db, reader(who), { query })).rows;
+const projection = async (db: Store) =>
+  (await db.query("SELECT * FROM fragments ORDER BY page,field,source,part")).rows;
 
 test("only approved current text and live notes are indexed, atomically and reproducibly", async (t) => {
   const { s, m, report, first, db, grants } = await published(t);
-  const initial = rows(db, "initial")[0]!;
+  const initial = (await rows(db, "initial"))[0]!;
   assert.equal(initial.revision, first);
   for (const excluded of [
     "discarded",
@@ -34,29 +30,29 @@ test("only approved current text and live notes are indexed, atomically and repr
     "Script",
     "unsaved",
   ])
-    assert.deepEqual(rows(db, excluded), []);
+    assert.deepEqual(await rows(db, excluded), []);
   const next = await report("Corrected", first);
-  assert.deepEqual(rows(db, "Initial"), []);
-  assert.equal(rows(db, "Corrected")[0]!.revision, next);
+  assert.deepEqual(await rows(db, "Initial"), []);
+  assert.equal((await rows(db, "Corrected"))[0]!.revision, next);
   let base = await s.change(create(sam));
-  const before = db.prepare("SELECT * FROM fragments ORDER BY id").all();
+  const before = await projection(db);
   base = await s.change(items(sam, base, [stroke(sam, "Dolphin")]));
-  assert.deepEqual(db.prepare("SELECT * FROM fragments ORDER BY id").all(), before);
-  assert.deepEqual(rows(db, "Dolphin"), []);
+  assert.deepEqual(await projection(db), before);
+  assert.deepEqual(await rows(db, "Dolphin"), []);
   const rich = { ...encodeItem(label), id: sam + "_formatted" };
   base = await s.change(items(sam, base, [rich]));
   for (const term of ["Signal", "Last line", "First"])
-    assert.equal(rows(db, term)[0]!.field, "note");
-  assert.deepEqual(rows(db, "FirstLast"), []);
+    assert.equal((await rows(db, term))[0]!.field, "note");
+  assert.deepEqual(await rows(db, "FirstLast"), []);
   const p = await s.change(create(secret, "private", "My note"));
   await s.change(items(secret, p, [note(secret, "Corrected secret")]));
-  assert.equal(rows(db, "corrected")[0]!.field, "note");
-  assert.equal(rows(db, "corrected", "Mei")[0]!.field, "report");
+  assert.equal((await rows(db, "corrected"))[0]!.field, "note");
+  assert.equal((await rows(db, "corrected", "Mei"))[0]!.field, "report");
   assert.deepEqual((await m.read("/search", { query: "secret" })).json(), {
     rows: [],
     after: null,
   });
-  const snapshot = projection(db);
+  const snapshot = await projection(db);
   await s.save(
     [
       items(sam, base, [note(sam, "must roll back")]),
@@ -64,29 +60,29 @@ test("only approved current text and live notes are indexed, atomically and repr
     ],
     409,
   );
-  assert.deepEqual(projection(db), snapshot);
-  assert.deepEqual(rows(db, "roll back"), []);
+  assert.deepEqual(await projection(db), snapshot);
+  assert.deepEqual(await rows(db, "roll back"), []);
   base = await s.change(items(sam, base, [note(sam, "Dolphin", "formatted")]));
-  assert.equal(rows(db, "olph").length, 1);
-  assert.deepEqual(rows(db, "Signal"), []);
+  assert.equal((await rows(db, "olph")).length, 1);
+  assert.deepEqual(await rows(db, "Signal"), []);
   base = await s.change(items(sam, base, [], [rich.id]));
-  assert.deepEqual(rows(db, "Dolphin"), []);
+  assert.deepEqual(await rows(db, "Dolphin"), []);
   base = await s.change(items(sam, base, [note(sam, "Dolphin", "formatted")]));
   base = await s.change({ kind: "remove", id: sam, base });
-  assert.deepEqual(rows(db, "Dolphin"), []);
+  assert.deepEqual(await rows(db, "Dolphin"), []);
   await s.change({ kind: "restore", id: sam, base });
-  const correct = projection(db),
-    hits = rows(db, "Dol");
+  const correct = await projection(db),
+    hits = await rows(db, "Dol");
   assert.equal(hits.length, 1);
-  checkIndex(db);
-  rebuildText(db);
-  assert.deepEqual(projection(db), correct);
-  assert.deepEqual(rows(db, "Dol"), hits);
-  const tokens = db.prepare("SELECT * FROM fragments ORDER BY id").all();
+  await checkIndex(db);
+  await rebuildText(db);
+  assert.deepEqual(await projection(db), correct);
+  assert.deepEqual(await rows(db, "Dol"), hits);
+  const tokens = await projection(db);
   await grants([]);
-  assert.deepEqual(rows(db, "Dol"), []);
-  assert.deepEqual(db.prepare("SELECT * FROM fragments ORDER BY id").all(), tokens);
-  checkIndex(db);
+  assert.deepEqual(await rows(db, "Dol"), []);
+  assert.deepEqual(await projection(db), tokens);
+  await checkIndex(db);
 });
 
 type Example = {
@@ -99,10 +95,10 @@ type Example = {
   shared: string;
 };
 const literal = 'Dolphins "100%_*" Straße CAFÉ';
-function corpus(db: Store) {
+async function corpus(db: Store) {
   const cases: Example[] = [];
-  atomic(db, () => {
-    db.exec("INSERT INTO analyses VALUES('None','start')");
+  await atomic(db, async () => {
+    await db.query("INSERT INTO analyses VALUES('None','start')");
     for (let i = 0; i < 530; i++) {
       const id = "p" + String(i).padStart(3, "0"),
         time = Math.floor(i / 3) + 10;
@@ -111,18 +107,19 @@ function corpus(db: Store) {
       const text = i < 23 || i >= 240 ? [literal, literal] : ["Dol", "phin", "Common"];
       const shared = i === 4 ? "Shared Dolphin" : "";
       const own = i === 6 || i >= 30 ? "Private Dolphin " + i : "";
-      addReport(db, id, analysis, time);
-      db.prepare("UPDATE pages SET title=? WHERE id=?").run(title, id);
-      reportText(db, id, title, id + "-one", text);
+      await addReport(db, id, analysis, time);
+      await db.query("UPDATE pages SET title=$1 WHERE id=$2", [title, id]);
+      await reportText(db, id, title, id + "-one", text);
       for (const [layer, msg] of [
         ["shared", shared],
         ["private", own],
       ] as const) {
         if (!msg) continue;
-        db.prepare(
-          "INSERT INTO layers(page,id,author,label,audience,name,folded,version,created) VALUES(?,?,?,'Sam',?,?,?,'one',1)",
-        ).run(id, layer, staff.Sam!, layer, layer, layer);
-        noteText(db, id, layer, note(layer, msg));
+        await db.query(
+          "INSERT INTO layers(page,id,author,label,audience,name,folded,version,created) VALUES($1,$2,$3,'Sam',$2,$2,$2,'one',1)",
+          [id, layer, staff.Sam],
+        );
+        await noteText(db, id, layer, note(layer, msg));
       }
       cases.push({ id, time, analysis, title, report: text, shared, own });
     }
@@ -148,7 +145,7 @@ function oracle(cases: Example[], query: string, who: string) {
 }
 test("both search paths, short scans, pagination and excerpts agree with the independent oracle", async (t) => {
   const { db, client, signIn } = await serviceFixture(t);
-  const data = corpus(db);
+  const data = await corpus(db);
   for (const who of ["Sam", "Mei", "Both", "Jo"]) {
     const read = client(await signIn(who));
     assert.deepEqual(
@@ -176,7 +173,7 @@ test("both search paths, short scans, pagination and excerpts agree with the ind
         const res = await read("/search", { query, ...(after && { after }) });
         assert.match(
           String(res.headers["server-timing"]),
-          /directory;dur=.*queue;dur=.*sqlite;dur=/,
+          /directory;dur=.*queue;dur=.*database;dur=/,
         );
         const view: Listing<Hit> = res.json();
         sizes.push(view.rows.length);
@@ -191,7 +188,7 @@ test("both search paths, short scans, pagination and excerpts agree with the ind
 });
 test("cursors bind the permitted view, session and query, never a colleague's private activities", async (t) => {
   const { db, client, signIn, dir } = await serviceFixture(t);
-  corpus(db);
+  await corpus(db);
   const read = client(await signIn("Mei")),
     other = client(await signIn("Both"));
   const query = "Dolphin";
@@ -201,27 +198,29 @@ test("cursors bind the permitted view, session and query, never a colleague's pr
   const restarted = client(await signIn("Mei"));
   await restarted("/search", { query, after }, 409);
   const before = (await read("/search", { query, after })).json();
-  atomic(db, () => changed(db, "p006", staff.Sam!, 5000));
+  await atomic(db, async () => changed(db, "p006", staff.Sam!, 5000));
   assert.deepEqual((await read("/search", { query })).json().rows, initial);
   assert.deepEqual((await read("/search", { query, after })).json(), before);
-  assert.equal(rows(db, query)[0]!.id, "p006");
-  atomic(db, () => changed(db, "p006", "", 5001));
+  assert.equal((await rows(db, query))[0]!.id, "p006");
+  await atomic(db, async () => changed(db, "p006", "", 5001));
   await read("/search", { query, after }, 409);
   const current = (await read("/search", { query })).json();
   dir.groups.Mei = [];
   await read("/search", { query, after: current.after }, 409);
   const cancelled = new Int32Array(new SharedArrayBuffer(4));
   Atomics.store(cancelled, 0, 1);
-  assert.throws(() => search(db, reader("Sam"), { query: "q" }, cancelled), { code: "busy" });
+  await assert.rejects(() => search(db, reader("Sam"), { query: "q" }, cancelled), {
+    code: "busy",
+  });
 });
 
 test("a real correction or process restart invalidates old views and a result can never open after withdrawal", async (t) => {
-  const { s, first, report, db, app, root, history, dir } = await published(t);
-  atomic(db, () => {
+  const { s, first, report, db, app, database, history, dir } = await published(t);
+  await atomic(db, async () => {
     for (let n = 0; n < 25; n++) {
       const id = "s" + n;
-      addReport(db, id, "VIB-17", n + 1);
-      reportText(db, id, "Bearing vibration", id + "-one", ["Bearing"]);
+      await addReport(db, id, "VIB-17", n + 1);
+      await reportText(db, id, "Bearing vibration", id + "-one", ["Bearing"]);
     }
   });
   const query = "Bearing",
@@ -232,7 +231,7 @@ test("a real correction or process restart invalidates old views and a result ca
   await s.read("/search", { query, after }, 409);
   const fresh = await get();
   await app.close();
-  const next = repositoryServer({ root, history, tenant, provider: dir.provider });
+  const next = await repositoryServer({ database, history, tenant, provider: dir.provider });
   t.after(() => next.close());
   dir.config.person = "Sam";
   const user = await login(next);

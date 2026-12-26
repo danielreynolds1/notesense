@@ -1,26 +1,26 @@
 import { resolve } from "node:path";
-import { RepositoryPool } from "./repo/pool";
+import { openStore, meta } from "./repo/store";
+import { reconcile } from "./repo/journal";
 import { check } from "./repo/contract";
-
+import { objectId } from "./repo/directory";
 process.umask(0o077);
-const [, , data, history, tenant] = process.argv;
-if (!data || !history || !tenant || process.argv.length !== 5) {
-  console.error("Usage: pnpm run init:repository DATA HISTORY TENANT_ID");
-  process.exitCode = 2;
-} else {
+try {
+  const {
+    NOTESENSE_DATABASE_URL: database,
+    NOTESENSE_HISTORY: history,
+    NOTESENSE_TENANT,
+  } = process.env;
+  check(database && history && process.argv.length === 2);
+  const db = await openStore(database, objectId(NOTESENSE_TENANT));
   try {
-    check(resolve(data) !== resolve(history));
-    const pool = new RepositoryPool({ root: resolve(data), history: resolve(history), tenant });
-    try {
-      await pool.read("status");
-      console.log("Repository ready. Journal checkpoint", await pool.write("ready"));
-    } finally {
-      await pool.close();
-    }
-  } catch {
-    console.error(
-      "Repository unavailable. Check the tenant, data root, recovery journal and SQLite support.",
-    );
-    process.exitCode = 1;
+    await reconcile(db, resolve(history));
+    console.log("Repository ready. Journal checkpoint", (await meta(db)).position);
+  } finally {
+    await db.end();
   }
+} catch {
+  console.error(
+    "Repository unavailable. Check the PostgreSQL URL, tenant, recovery journal and pg_trgm support.",
+  );
+  process.exitCode = 1;
 }

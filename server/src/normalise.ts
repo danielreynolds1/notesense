@@ -1,5 +1,5 @@
-import { fold } from "../../web/src/sync/fold";
-import { ensure } from "./contract";
+import { fold } from "../../web/src/repository/fold";
+import { check as ensure } from "./repo/contract";
 export { fold };
 
 export function queryText(text: unknown) {

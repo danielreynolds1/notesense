@@ -46,7 +46,7 @@ export async function operatorCommand(
     head = rest[2] === "new" ? null : id(rest[2]),
     title = name(rest[3]),
     file = rest[4]!;
-  const scope = await send<ReturnType<typeof inspect>>({ operation: "inspect", analysis });
+  const scope = await send<Awaited<ReturnType<typeof inspect>>>({ operation: "inspect", analysis });
   const target = { analysis, page, title, head, grantVersion: scope.expected };
   check(statSync(file).size <= 16 * 1024 * 1024);
   const review = await convert({
@@ -61,12 +61,13 @@ export async function operatorCommand(
     const confirmation = { epoch: staged.epoch, mutation: randomUUID(), approval };
     const approved = await review.confirm(staged).catch(() => false);
     if (!approved) return send({ operation: "cancel", ...confirmation });
-    console.log(
-      "Retry arguments if the response is lost",
-      confirmation.epoch,
-      confirmation.mutation,
-      approval,
-    );
+    if (convert === preview)
+      console.log(
+        "Retry arguments if the response is lost",
+        confirmation.epoch,
+        confirmation.mutation,
+        approval,
+      );
     return send({ operation: "publish", ...confirmation });
   } finally {
     await review.close();

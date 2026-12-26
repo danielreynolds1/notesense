@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { Commit, LayerEdit, Outcome } from "../../../web/src/repository/protocol";
 import { decodeItem, type StoredItem } from "../../../web/src/storage/document";
 import { validatePlacement } from "../../../web/src/storage/background";
@@ -7,146 +8,188 @@ import { validateLayerName } from "../../../web/src/model/layerNames";
 import { activeViewer, permitted, type Viewer } from "./access";
 import { check, validate } from "./contract";
 import { commit, changed } from "./journal";
-import { noteText } from "./projection";
-import type { Store } from "./store";
+import { insertFragments, itemFragments, type Fragment } from "./projection";
+import { one, rows, type Store } from "./store";
 
 type ItemsEdit = Extract<LayerEdit, { kind: "items" }>;
-function editItems(db: Store, page: string, edit: ItemsEdit) {
+async function editItems(db: Store, page: string, edit: ItemsEdit) {
   const layer = edit.id;
-  const last = db
-    .prepare("SELECT position FROM items WHERE page=? AND layer=? ORDER BY position DESC LIMIT 1")
-    .get(page, layer);
+  const touched = [...edit.remove, ...edit.put.map(([, item]) => item.id)];
+  const prior = await rows<{ id: string; position: number; data: StoredItem }>(
+    db,
+    "SELECT id,position,data FROM items WHERE page=$1 AND layer=$2 AND id=ANY($3::text[])",
+    page,
+    layer,
+    touched,
+  );
+  const old = new Map(prior.map((row) => [row.id, row]));
+  const last = await one(
+    db,
+    "SELECT position FROM items WHERE page=$1 AND layer=$2 ORDER BY position DESC LIMIT 1",
+    page,
+    layer,
+  );
   const length = last ? Number(last.position) + 1 : 0;
-  const find = db.prepare("SELECT 1 FROM items WHERE page=? AND layer=? AND id=?");
-  const append =
-    edit.remove.length === 0 &&
-    edit.put.every(
-      ([index, item], offset) => index === length + offset && !find.get(page, layer, item.id),
-    );
-  const prior = append
-    ? []
-    : db
-        .prepare("SELECT id,position FROM items WHERE page=? AND layer=? ORDER BY position")
-        .all(page, layer);
+  const size = length + edit.put.length - old.size;
+  const occupied = new Set<number>(),
+    texts: string[] = [],
+    fragments: Fragment[] = [];
   let retained = length;
-  const positions = new Map(prior.map((r) => [String(r.id), Number(r.position)]));
-  const omitted = new Set(edit.remove);
-  const remove = db.prepare("DELETE FROM items WHERE page=? AND layer=? AND id=?");
-  const removeText = db.prepare("DELETE FROM fragments WHERE page=? AND field='note' AND source=?");
-  for (const item of edit.remove) {
-    retained = Math.min(retained, positions.get(item) ?? 0);
-    check(remove.run(page, layer, item).changes === 1, "missing");
-    removeText.run(page, JSON.stringify([layer, item]));
+  for (const id of edit.remove) {
+    const row = old.get(id);
+    check(row, "missing");
+    if (row.data.kind === "text") texts.push(JSON.stringify([layer, id]));
+    retained = Math.min(retained, row.position);
   }
-  const size =
-    length - edit.remove.length + edit.put.filter(([, i]) => !positions.has(i.id)).length;
-  const occupied = new Set<number>();
-  const save =
-    db.prepare(`INSERT INTO items VALUES(?,?,?,?,?,?) ON CONFLICT(page,layer,id) DO UPDATE
-   SET version=excluded.version,position=excluded.position,data=excluded.data`);
   const reports = new Map<string, Map<string, Region>>();
-  for (const [index, item] of edit.put) {
-    check(item.id.startsWith(layer + "_") && index < size && !occupied.has(index));
-    retained = Math.min(retained, index, positions.get(item.id) ?? index);
-    occupied.add(index);
-    omitted.add(item.id);
+  const upserts = [];
+  for (const [position, item] of edit.put) {
+    check(item.id.startsWith(layer + "_") && position < size && !occupied.has(position));
+    const before = old.get(item.id);
+    check(!before || before.data.kind === item.kind);
+    occupied.add(position);
+    retained = Math.min(retained, position, before?.position ?? length);
     if (item.binding) {
       const { reference, key } = item.binding;
       if (!reports.has(reference)) {
-        const row = db
-          .prepare("SELECT regions FROM reports WHERE page=? AND id=?")
-          .get(page, reference);
-        check(row, "missing");
-        const regions: Region[] = JSON.parse(String(row.regions));
-        reports.set(reference, new Map(regions.map((r) => [r.key, r])));
+        const report = await one<{ regions: Region[] }>(
+          db,
+          "SELECT regions FROM reports WHERE page=$1 AND id=$2",
+          page,
+          reference,
+        );
+        check(report, "missing");
+        reports.set(reference, new Map(report.regions.map((r) => [r.key, r])));
       }
       const region = reports.get(reference)!.get(key);
       check(region);
       validate(() => validatePlacement(decodeItem(item), region.bounds));
     }
-    const before = positions.has(item.id)
-      ? db
-          .prepare("SELECT data FROM items WHERE page=? AND layer=? AND id=?")
-          .get(page, layer, item.id)
-      : undefined;
-    const stored = before ? (JSON.parse(String(before.data)) as StoredItem) : undefined;
-    check(!stored || stored.kind === item.kind);
-    save.run(page, layer, item.id, randomUUID(), index, JSON.stringify(item));
+    upserts.push({ page, layer, id: item.id, version: randomUUID(), position, data: item });
     if (
       item.kind === "text" &&
-      (stored?.kind !== "text" || JSON.stringify(stored.doc) !== JSON.stringify(item.doc))
+      (before?.data.kind !== "text" || !isDeepStrictEqual(before.data.doc, item.doc))
     ) {
-      removeText.run(page, JSON.stringify([layer, item.id]));
-      noteText(db, page, layer, item);
+      if (before) texts.push(JSON.stringify([layer, item.id]));
+      fragments.push(...itemFragments(page, layer, item));
     }
   }
-  // A put reserves one final slot. Fill gaps with the untouched items in
-  // their existing relative order. Omission is never an implicit deletion.
-  const move = db.prepare("UPDATE items SET position=? WHERE page=? AND layer=? AND id=?");
-  let index = 0;
-  for (const [item, old] of positions)
-    if (!omitted.has(item)) {
+  // Preserve the relative order of every omitted item. The common append
+  // case does not read or rewrite any preceding item bodies or positions.
+  if (retained < length) {
+    const ordered = await rows(
+      db,
+      "SELECT id,position FROM items WHERE page=$1 AND layer=$2 AND position>=$3 ORDER BY position",
+      page,
+      layer,
+      retained,
+    );
+    const moves = [];
+    let index = retained;
+    for (const row of ordered) {
+      if (old.has(row.id)) continue;
       while (occupied.has(index)) index++;
-      if (old !== index) move.run(index, page, layer, item);
+      if (index !== row.position) moves.push({ id: row.id, position: index });
       index++;
     }
+    if (moves.length)
+      await db.query(
+        `UPDATE items i SET position=m.position FROM jsonb_to_recordset($3) AS m(id text,position int)
+      WHERE i.page=$1 AND i.layer=$2 AND i.id=m.id`,
+        [page, layer, JSON.stringify(moves)],
+      );
+  }
+  if (edit.remove.length)
+    await db.query("DELETE FROM items WHERE page=$1 AND layer=$2 AND id=ANY($3::text[])", [
+      page,
+      layer,
+      edit.remove,
+    ]);
+  if (upserts.length)
+    await db.query(
+      `INSERT INTO items SELECT * FROM jsonb_populate_recordset(null::items,$1)
+   ON CONFLICT(page,layer,id) DO UPDATE SET version=excluded.version,position=excluded.position,data=excluded.data`,
+      [JSON.stringify(upserts)],
+    );
+  if (texts.length)
+    await db.query(
+      "DELETE FROM fragments WHERE page=$1 AND field='note' AND source=ANY($2::text[])",
+      [page, texts],
+    );
+  await insertFragments(db, fragments);
   return retained;
 }
-function apply(db: Store, viewer: Viewer, page: string, edit: LayerEdit, now: number) {
+async function apply(db: Store, v: Viewer, page: string, edit: LayerEdit, now: number) {
   const { id, kind } = edit,
-    author = viewer.author.id;
-  const row = db
-    .prepare("SELECT name,version,removed,audience FROM layers WHERE page=? AND id=? AND author=?")
-    .get(page, id, author);
+    author = v.author.id;
+  const row = await one(
+    db,
+    "SELECT name,version,removed,audience FROM layers WHERE page=$1 AND id=$2 AND author=$3 FOR UPDATE",
+    page,
+    id,
+    author,
+  );
   const version = randomUUID();
-  function checkName(name: string) {
-    const others = db
-      .prepare("SELECT id,name FROM layers WHERE page=? AND author=? AND removed=0")
-      .all(page, author);
-    check(validateLayerName(others as { name: string; id: string }[], id, name).valid);
+  const checkName = async (name: string) => {
+    const others = await rows<{ id: string; name: string }>(
+      db,
+      "SELECT id,name FROM layers WHERE page=$1 AND author=$2 AND NOT removed",
+      page,
+      author,
+    );
+    check(validateLayerName(others, id, name).valid);
     return name.toLowerCase();
-  }
+  };
   if (kind === "create") {
-    // Scope fresh keys so probing a colleague's hidden identifier can't
-    // distinguish an existing private layer from an unused one.
+    // Scope fresh keys so probing a colleague's hidden ID cannot reveal it.
     check(id.startsWith(author + "_") && /^[a-zA-Z0-9-]{1,96}$/.test(id.slice(author.length + 1)));
     check(!row, "stale");
-    db.prepare(`INSERT INTO layers(page,id,author,label,audience,name,folded,version,created)
-       VALUES(?,?,?,?,?,?,?,?,?)`).run(
-      page,
-      id,
-      author,
-      viewer.author.name,
-      edit.audience,
-      edit.name,
-      checkName(edit.name),
-      version,
-      now,
+    await db.query(
+      `INSERT INTO layers(page,id,author,label,audience,name,folded,version,created)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [
+        page,
+        id,
+        author,
+        v.author.name,
+        edit.audience,
+        edit.name,
+        await checkName(edit.name),
+        version,
+        now,
+      ],
     );
     return { version, shared: edit.audience === "shared" };
   }
   check(row, "missing");
-  check(row.version === edit.base && Boolean(row.removed) === (kind === "restore"), "stale");
-  const retained = kind === "items" ? editItems(db, page, edit) : 0;
+  check(row.version === edit.base && row.removed === (kind === "restore"), "stale");
+  const retained = kind === "items" ? await editItems(db, page, edit) : 0;
   if (kind === "rename")
-    db.prepare("UPDATE layers SET name=?,folded=? WHERE page=? AND id=?").run(
+    await db.query("UPDATE layers SET name=$1,folded=$2 WHERE page=$3 AND id=$4", [
       edit.name,
-      checkName(edit.name),
+      await checkName(edit.name),
+      page,
+      id,
+    ]);
+  if (kind === "remove")
+    await db.query("DELETE FROM fragments WHERE page=$1 AND layer=$2", [page, id]);
+  if (kind === "restore") {
+    await checkName(row.name);
+    const typed = await rows(
+      db,
+      "SELECT data FROM items WHERE page=$1 AND layer=$2 AND data->>'kind'='text'",
       page,
       id,
     );
-  if (kind === "remove") db.prepare("DELETE FROM fragments WHERE page=? AND layer=?").run(page, id);
-  if (kind === "restore") {
-    checkName(String(row.name));
-    for (const r of db
-      .prepare("SELECT data FROM items WHERE page=? AND layer=?")
-      .iterate(page, id)) {
-      noteText(db, page, id, JSON.parse(String(r.data)));
-    }
+    await insertFragments(
+      db,
+      typed.flatMap((r) => itemFragments(page, id, r.data)),
+    );
   }
-  db.prepare(
-    "UPDATE layers SET previous=version,retained=?,removed=?,version=? WHERE page=? AND id=?",
-  ).run(retained, Number(kind === "remove"), version, page, id);
+  await db.query(
+    "UPDATE layers SET previous=version,retained=$1,removed=$2,version=$3 WHERE page=$4 AND id=$5",
+    [retained, kind === "remove", version, page, id],
+  );
   return { version, shared: row.audience === "shared" };
 }
 export function annotate(
@@ -155,7 +198,7 @@ export function annotate(
   v: Viewer,
   page: string,
   body: Commit,
-): Outcome {
+): Promise<Outcome> {
   const { mutation, epoch, edits } = body,
     actor = v.author.id;
   return commit(
@@ -163,18 +206,19 @@ export function annotate(
     history,
     { actor, epoch, mutation, request: { page, body } },
     () => permitted(db, v, page),
-    () => {
-      permitted(db, v, page);
-      db.prepare("INSERT OR IGNORE INTO people VALUES(?)").run(actor);
+    async () => {
+      await permitted(db, v, page);
+      await db.query("INSERT INTO people VALUES($1) ON CONFLICT DO NOTHING", [actor]);
       const now = Date.now(),
         scopes = new Set<string>();
-      const versions = edits.map((edit): [string, string] => {
-        const result = apply(db, v, page, edit, now);
+      const versions: Outcome["versions"] = [];
+      for (const edit of edits) {
+        const result = await apply(db, v, page, edit, now);
         scopes.add(result.shared ? "" : actor);
-        return [edit.id, result.version];
-      });
-      for (const scope of scopes) changed(db, page, scope, now);
-      activeViewer(db, v);
+        versions.push([edit.id, result.version]);
+      }
+      for (const scope of scopes) await changed(db, page, scope, now);
+      await activeViewer(db, v);
       return { mutation, versions };
     },
   );

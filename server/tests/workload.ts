@@ -1,40 +1,41 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createTextBox } from "../../web/src/model/text";
-import { createPage, type Page } from "../../web/src/model/page";
-import { encodePage, encodeItem } from "../../web/src/storage/document";
+import { encodeItem, type StoredItem } from "../../web/src/storage/document";
 import { validateRevision } from "../../web/src/storage/background";
+import type { DocumentRevision, Source } from "../../web/src/model/background";
+import type { Hit, Listing } from "../../web/src/repository/protocol";
 import { passiveContent } from "../../web/src/importer/passive";
 import { layout } from "../../web/src/importer/layout";
 import { printed, readable } from "../../web/src/importer/readable";
-import { pack } from "../../web/src/sync/content";
-import type { DocumentRevision, Source } from "../../web/src/model/background";
 import { densePage } from "../../web/tests/benchmark/workload";
 import { illustrated } from "../../web/tests/fixtures/documentPage";
+import { atomic, openStore, meta, digest, one, type Store } from "../src/repo/store";
+import { reconcile } from "../src/repo/journal";
+import { install, publish, resources, pack, prepare, approvalFor } from "../src/repo/reports";
 import {
-  chunkBytes,
-  type ObjectRef,
-  type Manifest,
-  type Payloads,
-  type Hit,
-} from "../../web/src/sync/protocol";
-import { identity, transaction, type Db, openLibrary } from "../src/database";
-import { project, checkIndex } from "../src/projection";
-import { signal, publish } from "../src/publication";
-import { current, storeRevision } from "../src/pages";
-import { stage } from "../src/uploads";
-import { search } from "../src/search";
-import { library } from "./pages";
-import { create, write, white } from "./writes";
+  itemFragments,
+  insertFragments,
+  reportFragments,
+  type Fragment,
+  checkIndex,
+} from "../src/repo/projection";
+import { search } from "../src/repo/search";
+import { reader } from "./repository-fixture";
+import { dynamics, testGroup, staff, tenant } from "./directory";
 
-export { openLibrary, search };
+export { reader, search, openStore, tenant };
 export const seed = 20261226;
-export const expected: [string, Hit["field"]][] = [
-  ["p00037", "worksheet"],
-  ["p00027", "worksheet"],
-  ["p00013", "note"],
-  ["p00004", "title"],
-];
+const repeated = "The bottlenosedolphins swim with a second Dolphin.";
+const titleHit = "Dolphin sightings";
+export const expected = [
+  ["p00037", "report", "first", "Study Dolphin today."],
+  ["p00027", "report", "first", "Identify Dolphin here."],
+  ["p00013", "note", null, repeated],
+  ["p00004", "title", null, titleHit],
+] as const;
+export const hitKey = (row: Hit) => [row.id, row.field, row.revision ?? null, row.excerpt];
+const publisher = { actor: "operator/reports", tenant, publish: true, grants: false };
 
 function vocabulary() {
   let state = seed;
@@ -54,7 +55,7 @@ function vocabulary() {
     syllables[v % 48]! + syllables[Math.floor(v / 48) % 48] + syllables[Math.floor(v / 2304) % 48];
   const dictionary = Array.from({ length: 102400 }, (_, i) => word(i));
   return () =>
-    Array.from({ length: 124 }, () => {
+    Array.from({ length: 123 }, () => {
       const n = next() >>> 2;
       return n % 5 < 2
         ? dictionary[(next() >>> 4) % dictionary.length]
@@ -95,252 +96,300 @@ export function accepted(
   return revision;
 }
 
-async function template(doc: DocumentRevision) {
-  const { edition, objects } = await pack("template", doc, () => randomUUID());
-  const text = readable(doc.source, printed(doc.layout));
-  return { edition, objects, text, regions: doc.layout.regions };
+const stamp = 1700000000000;
+const analysisFor = (n: number) => "R-" + String(n % 1000).padStart(4, "0");
+function groupsFor(n: number) {
+  const a = n % 1000;
+  if (a === 4) return [dynamics];
+  if (a === 13) return [testGroup];
+  if (a === 27 || a === 37 || a % 3 === 0) return [dynamics, testGroup];
+  return a % 3 === 1 ? [dynamics] : [testGroup];
 }
-
-// Bulk-load ordinary synthetic pages through the same canonical storage and
-// projection routines. The special editions use the full publication path.
-function insert(
-  db: Db,
-  page: Page,
-  title: string,
-  time: number,
-  doc?: Awaited<ReturnType<typeof template>>,
-) {
-  const id = page.id,
-    mutation = "seed-" + id;
-  const items: Payloads = [];
-  const full = encodePage({ page, title }, (note, layer) => {
-    items.push([layer, encodeItem(note)]);
-    return [note.id, mutation] as const;
-  });
-  const own = (file: ObjectRef) => ({ ...file, id: id + "-" + file.id });
-  const background = doc
-    ? [
-        {
-          ...doc.edition,
-          layout: own(doc.edition.layout),
-          source: { ...doc.edition.source, file: own(doc.edition.source.file) },
-          assets: doc.edition.assets.map((asset) => ({ ...asset, file: own(asset.file) })),
-        },
-      ]
-    : [];
-  const manifest: Manifest = {
-    ...full,
-    formatVersion: doc ? 2 : 1,
-    page: { ...full.page, background },
+function complete(revision: DocumentRevision) {
+  return {
+    revision,
+    blocks: readable(revision.source, printed(revision.layout)),
+    expires: Number.MAX_SAFE_INTEGER,
   };
-  const sequence = signal(db, id, 1, "create", time, null);
-  storeRevision(
-    db,
-    {
-      id,
-      title,
-      sequence,
-      version: randomUUID(),
-      editedAt: time,
-      revision: 1,
-      generation: 1,
-      expiresAt: null,
-    },
-    manifest,
-    mutation,
-    items,
-    background,
-  );
-  if (doc) {
-    for (const r of doc.regions)
-      db.prepare("INSERT INTO anchors VALUES(?,?,?,?)").run(
-        id,
-        doc.edition.id,
-        r.key,
-        JSON.stringify(r.bounds),
-      );
-    for (const { upload, bytes } of doc.objects)
-      db.prepare("INSERT INTO resources VALUES(?,?,?,?,?,?,?,NULL,?)").run(
-        id + "-" + upload.id,
-        id,
-        upload.edition,
-        upload.kind,
-        upload.bytes,
-        upload.digest,
-        bytes,
-        id,
-      );
-  }
-  project(db, manifest, items, doc?.text);
 }
-
-export function attach(db: Db, id: string, revision: DocumentRevision, time = Date.now()) {
-  return pack(id, revision, () => randomUUID()).then(({ edition, objects }) => {
-    for (const { bytes, upload } of objects)
-      for (let i = 0; i < bytes.length; i += chunkBytes)
-        stage(db, upload, i / chunkBytes, bytes.subarray(i, i + chunkBytes), time);
-    return write(identity(db).epoch, id, current(db, id)!.version, {
-      formatVersion: 2,
-      layers: [],
-      append: [edition],
-    });
+function box(id: string, text: string, index: number): StoredItem {
+  return createTextBox(
+    id,
+    { left: -260, right: 260, top: index * 380, bottom: index * 380 + 360 },
+    {
+      type: "doc",
+      content: [{ type: "paragraph", attrs: { align: "left" }, content: [{ type: "text", text }] }],
+    },
+  );
+}
+export async function addDenied(db: Store, start: number, total: number) {
+  const doc = complete(accepted("html", "Dolphin", "denied"));
+  await atomic(db, async () => {
+    await db.query("INSERT INTO analyses VALUES('Denied','v1') ON CONFLICT DO NOTHING");
+    for (let n = start; n < total; n++) {
+      const target = {
+        analysis: "Denied",
+        page: "no" + n,
+        title: "Dolphin outside",
+        head: null,
+        grantVersion: "v1",
+      };
+      await install(db, publisher, { target, ...doc });
+    }
   });
 }
-
-export async function replaceMarkdown(db: Db) {
-  return publish(db, await attach(db, "p00037", accepted("markdown", "Orca", "second")));
+export function verifyHits(result: Listing<Hit>, replaced: boolean) {
+  assert.equal(result.after, null);
+  assert.deepEqual(
+    result.rows.map(hitKey),
+    expected.slice(replaced ? 1 : 0),
+    "wrong search identity, order, field, excerpt or revision",
+  );
 }
-
-export function verifyCases(db: Db, replaced: boolean) {
-  const wanted = replaced ? expected.slice(1) : expected;
+export async function verifyCases(db: Store, replaced: boolean) {
   for (const query of ["Dolphin", "olph"]) {
-    const match = search(db, { query });
-    assert.deepEqual(
-      match.rows.map((row) => [row.id, row.field]),
-      wanted,
-    );
-    for (const row of match.rows)
-      assert.equal(
-        row.edition,
-        row.field === "worksheet" ? "first" : undefined,
-        "wrong search edition",
-      );
-    assert.equal(match.after, null);
-    const direct = db
-      .prepare(
-        `SELECT DISTINCT f.page FROM fragments f JOIN pages p ON p.id=f.page WHERE p.expiresAt IS NULL AND instr(lower(display),?)>0 ORDER BY p.editedAt DESC,f.page`,
-      )
-      .all(query.toLowerCase());
-    assert.deepEqual(
-      direct.map((row) => row.page),
-      wanted.map((row) => row[0]),
-    );
+    verifyHits(await search(db, reader("Both"), { query }), replaced);
+    const ids = async (who: "Sam" | "Mei" | "Jo") =>
+      (await search(db, reader(who), { query })).rows.map((r) => r.id);
+    assert.deepEqual(await ids("Sam"), [...(!replaced ? ["p00037"] : []), "p00027", "p00004"]);
+    assert.deepEqual(await ids("Mei"), [
+      "p00042",
+      ...(!replaced ? ["p00037"] : []),
+      "p00027",
+      "p00013",
+    ]);
+    assert.deepEqual(await ids("Jo"), []);
   }
 }
-
-export async function seedLibrary(root: string, owner?: string, count = 50000) {
-  const db = owner ? openLibrary(root, owner) : library(root).db;
+export async function replaceMarkdown(db: Store, history: string) {
+  const target = {
+    analysis: analysisFor(37),
+    page: "p00037",
+    title: "Test report 37",
+    head: "first",
+    grantVersion: "v1",
+  };
+  const report = pack(accepted("markdown", "Orca", "second"));
+  const approval = approvalFor(target, report);
+  const staged = await prepare(target, report, approval, 60000);
+  return publish(
+    db,
+    history,
+    publisher,
+    { mutation: randomUUID(), epoch: (await meta(db)).epoch, approval },
+    staged,
+  );
+}
+// A bulk bootstrap for disposable workloads, never a production import path.
+// Use the same approved layouts, canonical item format, projection and triggers.
+// Precise hit expectations above are authored separately from the index.
+export async function seedRepository(
+  database: string,
+  history: string,
+  count = 50000,
+  denied = 1024,
+) {
+  assert(count >= 100);
+  const db = await openStore(database, tenant);
+  const start = performance.now();
   try {
-    assert.equal(
-      db.prepare("SELECT count(*) AS n FROM pages").get()!.n,
-      0,
-      "Use a new disposable library",
-    );
-    const start = performance.now();
-    const { epoch } = identity(db);
-    const text = vocabulary();
-    const stamp = 1700000000000;
-    const special = new Map<string, Page>();
-    const documents = [
-      await template(accepted("html", "temperature", "one", true)),
-      await template(accepted("markdown", "pressure", "one")),
+    await reconcile(db, history);
+    assert.equal(await one(db, "SELECT 1 FROM pages"), undefined);
+    const text = vocabulary(),
+      dense = densePage().layers.flatMap((l) => l.items.map(encodeItem));
+    const docs = [
+      complete(accepted("html", "temperature", "one", true)),
+      complete(accepted("markdown", "pressure", "one")),
+      complete(accepted("html", "Dolphin", "first", true)),
+      complete(accepted("markdown", "Dolphin", "first")),
+      complete(accepted("html", "Whale", "second")),
     ];
-    const dense = densePage();
-    for (let base = 1; base <= count; base += 100) {
-      transaction(db, () => {
-        for (let n = base; n < base + 100 && n <= count; n++) {
-          const id = "p" + String(n).padStart(5, "0");
-          const boxes = Array.from({ length: 4 }, (_, j) => {
-            const phrase =
-              (n === 13 && j === 1 ? "bottlenosedolphins bottlenosedolphin " : "") + text();
-            return createTextBox(
-              "box" + j,
-              { left: -260, right: 260, top: j * 380, bottom: j * 380 + 360 },
-              {
-                type: "doc",
-                content: [
-                  {
-                    type: "paragraph",
-                    attrs: { align: "left" },
-                    content: [{ type: "text", text: phrase }],
-                  },
-                ],
-              },
-            );
-          });
-          const ink = n % 10000 === 0 || n === 99;
-          const page: Page = {
-            ...createPage(id, "text"),
-            layers: [
-              { id: "text", name: "Explanations", visible: true, locked: false, items: boxes },
-              ...(ink ? dense.layers : []),
-            ],
-          };
-          if ([27, 37, 41].includes(n)) {
-            special.set(id, page);
-            continue;
-          }
-          const title = n === 4 ? "Dolphin sightings" : "Class notes " + (n % 400);
-          const doc = ink ? documents[0] : n % 50 === 0 ? documents[(n / 50) % 2] : undefined;
-          insert(db, page, title, stamp + n, doc);
+    const layer = staff.Sam + "_notes",
+      hidden = staff.Mei + "_private";
+    let words = 0;
+    const wordCount = (s: string) => s.trim().split(/\s+/u).length;
+    const analyses = Array.from({ length: Math.min(1000, count) }, (_, i) => ({
+      id: analysisFor(i + 1),
+      grant_version: "v1",
+    }));
+    const grants = analyses.flatMap(({ id }, i) =>
+      groupsFor(i + 1).map((group_id) => ({ analysis: id, group_id })),
+    );
+    await atomic(db, async () => {
+      await db.query("INSERT INTO people SELECT unnest($1::text[])", [Object.values(staff)]);
+      await db.query(
+        "INSERT INTO analyses SELECT * FROM jsonb_populate_recordset(null::analyses,$1)",
+        [JSON.stringify(analyses)],
+      );
+      await db.query("INSERT INTO grants SELECT * FROM jsonb_populate_recordset(null::grants,$1)", [
+        JSON.stringify(grants),
+      ]);
+      await db.query("DROP INDEX fragment_infix");
+    });
+    // Batch the synthetic fixture. Each stored report is a complete approved
+    // layout and original source, even when many pages use the same template.
+    for (let base = 1; base <= count; base += 500) {
+      const pages: {
+          id: string;
+          analysis: string;
+          title: string;
+          latest: string;
+          edited_at: number;
+          version: string;
+        }[] = [],
+        layers: Record<string, unknown>[] = [],
+        items: {
+          page: string;
+          layer: string;
+          id: string;
+          version: string;
+          position: number;
+          data: StoredItem;
+        }[] = [],
+        fragments: Fragment[] = [];
+      const revisions = docs.map(() => [] as string[]);
+      for (let n = base; n <= count && n < base + 500; n++) {
+        const page = "p" + String(n).padStart(5, "0"),
+          analysis = analysisFor(n);
+        const title = n === 4 ? titleHit : "Test report " + (n % 400),
+          ink = n === 99 || n % 10000 === 0;
+        const t = n === 37 ? 3 : n === 27 ? 2 : n === 41 ? 4 : ink || n % 50 === 0 ? 0 : 1;
+        const doc = docs[t]!,
+          latest = doc.revision.id;
+        pages.push({
+          id: page,
+          analysis,
+          title,
+          latest,
+          edited_at: stamp + n,
+          version: randomUUID(),
+        });
+        revisions[t]!.push(page);
+        if (n === 41) revisions[2]!.push(page);
+        words += wordCount(title) + doc.blocks.reduce((total, line) => total + wordCount(line), 0);
+        fragments.push(...reportFragments(page, title, latest, doc.blocks));
+        layers.push({
+          page,
+          id: layer,
+          author: staff.Sam,
+          label: "Sam",
+          audience: "shared",
+          name: "Notes",
+          folded: "notes",
+          version: "v1",
+          created: stamp + n,
+          retained: 0,
+          removed: false,
+        });
+        for (let j = 0; j < 4; j++) {
+          const phrase = n === 13 && j === 1 ? repeated : text();
+          words += wordCount(phrase);
+          const item = box(layer + "_" + j, phrase, j);
+          items.push({ page, layer, id: item.id, version: "v1", position: j, data: item });
+          fragments.push(...itemFragments(page, layer, item));
         }
+        if (ink)
+          dense.forEach((item, i) => {
+            const id = layer + "_" + item.id;
+            items.push({ page, layer, id, version: "v1", position: i + 4, data: { ...item, id } });
+          });
+        if (n === 27 || n === 42 || n === 48) {
+          const removed = n === 48;
+          layers.push({
+            page,
+            id: hidden,
+            author: staff.Mei,
+            label: "Mei",
+            audience: removed ? "shared" : "private",
+            name: "Draft",
+            folded: "draft",
+            version: "v1",
+            created: stamp + n,
+            retained: 0,
+            removed,
+          });
+          const item = box(hidden + "_secret", "Dolphin confidential", 0);
+          items.push({ page, layer: hidden, id: item.id, version: "v1", position: 0, data: item });
+          if (!removed) fragments.push(...itemFragments(page, hidden, item));
+        }
+      }
+      await atomic(db, async () => {
+        await db.query("INSERT INTO pages SELECT * FROM jsonb_populate_recordset(null::pages,$1)", [
+          JSON.stringify(pages),
+        ]);
+        for (const [i, ids] of revisions.entries()) {
+          if (!ids.length) continue;
+          const { revision: r, blocks } = docs[i]!,
+            ordinal = i === 4 ? 2 : 1;
+          const { layout, descriptor } = resources(r, ordinal);
+          await db.query(`INSERT INTO reports SELECT unnest($1::text[]),$2,$3,$4,$5,$6,$7,$8,$9`, [
+            ids,
+            r.id,
+            ordinal,
+            descriptor,
+            JSON.stringify(blocks),
+            JSON.stringify(r.layout.regions),
+            r.source.bytes,
+            r.source.format,
+            digest(r.source.bytes),
+          ]);
+          for (const asset of [{ id: "layout", bytes: layout }, ...r.assets])
+            await db.query(`INSERT INTO resources SELECT unnest($1::text[]),$2,$3,$4,$5`, [
+              ids,
+              r.id,
+              asset.id,
+              asset.bytes,
+              digest(asset.bytes),
+            ]);
+        }
+        await db.query(
+          "INSERT INTO layers SELECT * FROM jsonb_populate_recordset(null::layers,$1)",
+          [JSON.stringify(layers)],
+        );
+        await db.query("INSERT INTO items SELECT * FROM jsonb_populate_recordset(null::items,$1)", [
+          JSON.stringify(items),
+        ]);
+        await db.query(
+          "INSERT INTO events(analysis,page,viewer,stamp) SELECT analysis,id,'',version FROM pages WHERE id=ANY($1::text[]) ORDER BY id",
+          [pages.map((p) => p.id)],
+        );
+        await insertFragments(db, fragments);
       });
     }
-    for (const [id, page] of special) {
-      const doc = accepted(
-        id === "p00037" ? "markdown" : "html",
-        "Dolphin",
-        "first",
-        id === "p00027",
-      );
-      const time = stamp + Number(id.slice(1));
-      const request = await create(
-        db,
-        epoch,
-        {
-          page: { ...page, background: { kind: "document", revisions: [doc] } },
-          title: "Class notes",
-        },
-        time,
-      );
-      await publish(db, request, time);
-      if (id === "p00041")
-        await publish(
-          db,
-          await attach(db, id, accepted("html", "Whale", "second"), time + 1),
-          time + 1,
-        );
-    }
-    // Exercise a real illustrated worksheet with the dense, editable strokes.
-    const chart = {
-      ...dense,
-      id: "dense-control",
-      background: {
-        kind: "document" as const,
-        revisions: [accepted("html", "Chart", "one", true)],
-      },
-    };
-    const chartPage = await publish(
-      db,
-      await create(db, epoch, { page: chart, title: "Illustrated atlas" }, stamp),
-      stamp,
+    await addDenied(db, 0, denied);
+    const built = performance.now();
+    await db.query(
+      "SET maintenance_work_mem='256MB';CREATE INDEX fragment_infix ON fragments USING gin(normal gin_trgm_ops)",
     );
-    await publish(db, write(epoch, chartPage.id, chartPage.version, null, "trash"));
-    const trash = await publish(db, write(epoch, "trash", null, white("Dolphin")));
-    await publish(db, write(epoch, trash.id, trash.version, null, "trash"));
-    const other = library(root, "control");
-    try {
-      await publish(other.db, write(other.epoch, "other", null, white("Dolphin")));
-    } finally {
-      other.db.close();
-    }
-    const buildMs = performance.now() - start;
-    const active = db.prepare("SELECT count(*) AS n FROM pages WHERE expiresAt IS NULL").get()!.n;
-    assert.equal(active, count);
-    const words = db
-      .prepare("SELECT sum(1+length(display)-length(replace(display,' ',''))) AS n FROM fragments")
-      .get()!.n;
-    assert(Math.abs(Number(words) / count - 500) < 5);
-    checkIndex(db);
-    verifyCases(db, false);
+    const indexMs = performance.now() - built;
+    await db.query("ANALYZE");
+    const actual = await one(
+      db,
+      "SELECT count(DISTINCT p.id)::int AS n,count(*)::int AS memberships FROM pages p JOIN grants g ON g.analysis=p.analysis WHERE group_id IN ($1,$2)",
+      dynamics,
+      testGroup,
+    );
+    assert.equal(actual!.n, count);
+    assert(Number(actual!.memberships) > count);
+    const projected = await one(
+      db,
+      `SELECT sum(1+length(f.display)-length(replace(f.display,' ','')))::int AS n FROM fragments f JOIN pages p ON f.page=p.id
+    LEFT JOIN layers l ON f.page=l.page AND f.layer=l.id WHERE p.analysis<>'Denied' AND (f.layer IS NULL OR l.audience='shared')`,
+    );
+    assert.equal(projected!.n, words);
+    assert(Math.abs(words / count - 500) < 6);
+    await checkIndex(db);
+    await verifyCases(db, false);
     return {
-      owner: identity(db).owner,
       seed,
-      active: Number(active),
-      words: Number(words),
-      buildMs,
+      active: count,
+      denied,
+      words,
+      memberships: Number(actual!.memberships),
+      indexMs,
+      buildMs: performance.now() - start,
     };
   } finally {
-    db.close();
+    await db.end();
   }
 }

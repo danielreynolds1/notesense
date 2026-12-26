@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { statSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { meta } from "../src/repo/store";
+import { meta, one, rows } from "../src/repo/store";
 import { serviceFixture } from "./repository-fixture";
 import { dynamics, testGroup } from "./directory";
 
@@ -29,7 +29,7 @@ test("only authorised operators at the local socket can see the management view"
       analysis,
       expected: "start",
       groups: [],
-      epoch: meta(db).epoch,
+      epoch: (await meta(db)).epoch,
       mutation: "no",
     }),
     { code: "forbidden" },
@@ -54,7 +54,7 @@ test("competing administrators, lost replies, both grants withdrawn, audit and s
     analysis,
     expected: "start",
     groups: [testGroup],
-    epoch: meta(db).epoch,
+    epoch: (await meta(db)).epoch,
     mutation: "withdraw",
   };
   const raced = await Promise.allSettled([
@@ -67,14 +67,17 @@ test("competing administrators, lost replies, both grants withdrawn, audit and s
   const actor = raced[0]!.status === "fulfilled" ? admin : second;
   const request = actor === admin ? first : { ...first, mutation: "concurrent" };
   const version = (await send<{ version: string }>(request, actor)).version;
-  assert.equal(db.prepare("SELECT count(*) AS n FROM audit").get()!.n, 1);
+  assert.equal((await one(db, "SELECT count(*)::int AS n FROM audit"))!.n, 1);
   await assert.rejects(send({ ...request, groups: [dynamics] }, actor), { code: "replay" });
   await sam("/pages/vib", undefined, 404);
   await both("/pages/vib");
   await send({ ...first, groups: [], expected: version, mutation: "all" }, admin);
   await both("/pages/vib", undefined, 404);
-  assert.equal(db.prepare("SELECT count(*) AS n FROM grants WHERE analysis=?").get(analysis)!.n, 0);
-  const log = db.prepare("SELECT * FROM audit").all();
+  assert.equal(
+    (await one(db, "SELECT count(*)::int AS n FROM grants WHERE analysis=$1", analysis))!.n,
+    0,
+  );
+  const log = await rows(db, "SELECT * FROM audit");
   assert.equal(log.length, 2);
   assert(
     log.every(

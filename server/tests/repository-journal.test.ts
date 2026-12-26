@@ -1,116 +1,108 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mkdir, rm } from "node:fs/promises";
+import { join } from "node:path";
 import { temporary } from "./helpers";
-import { openStore, meta } from "../src/repo/store";
-import { commit, reconcile, checkpoint, openJournal } from "../src/repo/journal";
-test("rollback leaves no partial state, receipt or recovery record", (t) => {
-  const root = temporary(t),
-    history = temporary(t),
-    db = openStore(root, "tenant");
+import { openStore, meta, one } from "../src/repo/store";
+import { commit, reconcile, checkpoint, readEntry, recordName } from "../src/repo/journal";
+import { isolated } from "./databases";
+test("rollback leaves no partial state, receipt, or recovery record", async (t) => {
+  const history = temporary(t),
+    { database, drop } = await isolated();
+  const db = await openStore(database, "tenant");
   try {
-    const key = { actor: "operator", epoch: meta(db).epoch, mutation: "a", request: { name: "x" } };
-    assert.throws(
-      () =>
-        commit(
-          db,
-          history,
-          key,
-          () => {},
-          () => {
-            db.exec("INSERT INTO analyses VALUES('a','v')");
-            throw new Error("interrupted");
-          },
-        ),
+    const key = {
+      actor: "operator",
+      epoch: (await meta(db)).epoch,
+      mutation: "a",
+      request: { name: "x" },
+    };
+    const grant = async () => {};
+    await assert.rejects(
+      commit(db, history, key, grant, async () => {
+        await db.query("INSERT INTO analyses VALUES('a','v')");
+        throw new Error("interrupted");
+      }),
       /interrupted/,
     );
     for (const table of ["analyses", "receipts", "outbox"])
-      assert(!db.prepare("SELECT * FROM " + table).get());
-    const result = commit(
-      db,
-      history,
-      key,
-      () => {},
-      () => {
-        db.exec("INSERT INTO analyses VALUES('a','v')");
+      assert(!(await one(db, "SELECT 1 FROM " + table)));
+    assert.equal(
+      await commit(db, history, key, grant, async () => {
+        await db.query("INSERT INTO analyses VALUES('a','v')");
         return 12;
-      },
+      }),
+      12,
     );
-    assert.equal(result, 12);
     let checked = 0;
     assert.equal(
-      commit(
+      await commit(
         db,
         history,
         key,
-        () => {
-          checked++;
-        },
-        () => 0,
+        async () => checked++,
+        async () => 0,
       ),
       12,
     );
     assert.equal(checked, 1);
-    assert.throws(
-      () =>
-        commit(
-          db,
-          history,
-          { ...key, request: {} },
-          () => {},
-          () => 0,
-        ),
+    await assert.rejects(
+      commit(db, history, { ...key, request: {} }, grant, async () => 0),
       { code: "replay" },
     );
-    assert.equal(meta(db).position, 1);
+    assert.equal((await meta(db)).position, 1);
+    const entry = await readEntry(history, 1);
+    assert.deepEqual(
+      JSON.parse(entry.record).map((r: { table_name: string }) => r.table_name),
+      ["analyses", "receipts"],
+    );
   } finally {
-    db.close();
+    await db.end();
+    await drop();
   }
 });
-test("a journal failure fences later writes, then restart drains the outbox exactly once", (t) => {
-  const root = temporary(t),
-    history = temporary(t);
-  let db = openStore(root, "test");
-  const key = { actor: "operator", epoch: meta(db).epoch, mutation: "a", request: { name: "x" } };
-  reconcile(db, history);
-  const log = openJournal(history, meta(db), true);
+test("journal failure blocks acknowledgement and later writes until restart drains the outbox", async (t) => {
+  const history = temporary(t),
+    { database, drop } = await isolated();
+  let db = await openStore(database, "tenant");
   try {
-    log.exec(
-      "CREATE TRIGGER interrupt BEFORE INSERT ON history BEGIN SELECT RAISE(ABORT,'offline'); END;",
-    );
-    const run = () =>
+    const key = { actor: "operator", epoch: (await meta(db)).epoch, mutation: "a", request: {} };
+    await reconcile(db, history);
+    const blocked = join(history, recordName(1));
+    await mkdir(blocked);
+    const save = () =>
       commit(
         db,
         history,
         key,
-        () => {},
-        () => {
-          db.exec("INSERT INTO analyses VALUES('a','v')");
+        async () => {},
+        async () => {
+          await db.query("INSERT INTO analyses VALUES('a','v')");
           return "ack";
         },
       );
-    assert.throws(run, /offline/);
-    assert.throws(
-      () =>
-        commit(
-          db,
-          history,
-          { ...key, mutation: "b" },
-          () => {},
-          () => 42,
-        ),
-      /offline/,
+    await assert.rejects(save());
+    await assert.rejects(
+      commit(
+        db,
+        history,
+        { ...key, mutation: "b" },
+        async () => {},
+        async () => 42,
+      ),
     );
-    assert.equal(checkpoint(log).position, 0);
-    assert.equal(meta(db).position, 1);
-    db.close();
-    db = openStore(root, "test");
-    log.exec("DROP TRIGGER interrupt");
-    reconcile(db, history);
-    assert.equal(run(), "ack");
-    assert.equal(checkpoint(log).position, 1);
-    assert.equal(log.prepare("SELECT count(*) AS n FROM history").get()?.n, 1);
+    assert.equal((await checkpoint(history)).position, 0);
+    assert.equal((await meta(db)).position, 1);
+    await db.end();
+    db = await openStore(database, "tenant");
+    await assert.rejects(reconcile(db, history, true));
+    await rm(blocked, { recursive: true });
+    await reconcile(db, history);
+    assert.equal(await save(), "ack");
+    assert.equal((await checkpoint(history)).position, 1);
+    assert(!(await one(db, "SELECT 1 FROM outbox")));
   } finally {
-    db.close();
-    log.close();
+    await db.end();
+    await drop();
   }
 });

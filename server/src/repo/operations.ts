@@ -1,25 +1,32 @@
-import { timedSearch } from "./search";
+import { timedSearch, type Candidates } from "./search";
 import { annotate } from "./edits";
 import type { Viewer } from "./access";
-import type { Commit } from "../../../web/src/repository/protocol";
+import type { Commit, Query } from "../../../web/src/repository/protocol";
 import { publish, type Approval, type Staged } from "./reports";
 import { inspect, replaceGrants, type Operator, type Replacement } from "./operators";
 import { list, changes, readItems, readResource, pageView } from "./views";
-import { meta, type Store } from "./store";
-export type Settings = { root: string; tenant: string; history: string; readOnly?: boolean };
+import { meta, one, type Store } from "./store";
+export type Settings = {
+  database: string;
+  tenant: string;
+  history: string;
+  candidates?: Candidates;
+  readOnly?: boolean;
+};
 export function operations(settings: Settings) {
   return {
     read: {
-      timedSearch,
+      timedSearch: (db: Store, viewer: Viewer, query: Query, cancel: Int32Array, start: number) =>
+        timedSearch(db, viewer, query, cancel, start, settings.candidates),
       list,
       inspect,
       changes,
       readItems,
       readResource,
       pageView,
-      status: (db: Store) => ({
-        epoch: meta(db).epoch,
-        queryOnly: db.prepare("PRAGMA query_only").get()?.query_only === 1,
+      status: async (db: Store) => ({
+        epoch: (await meta(db)).epoch,
+        queryOnly: (await one(db, "SHOW transaction_read_only"))?.transaction_read_only === "on",
       }),
     },
     write: {
@@ -29,9 +36,7 @@ export function operations(settings: Settings) {
         publish(db, settings.history, who, confirmation, staged),
       replaceGrants: (db: Store, who: Operator, request: Replacement) =>
         replaceGrants(db, settings.history, who, request),
-      ready: (db: Store) => meta(db).position,
+      ready: async (db: Store) => (await meta(db)).position,
     },
   };
 }
-export type Operations = ReturnType<typeof operations>;
-export type Job = { action: string; args: unknown[] };

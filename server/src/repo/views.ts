@@ -10,24 +10,24 @@ import {
   type Revision,
 } from "../../../web/src/repository/protocol";
 import { activeViewer, allowed, permitted, type Viewer } from "./access";
-import { atomic, digest, meta, type Store } from "./store";
+import { atomic, digest, meta, one, rows, type Store } from "./store";
 import { check } from "./contract";
 
-export const visible = "(l.audience='shared' OR l.author=$viewer) AND l.removed=0";
+export const visible = "(l.audience='shared' OR l.author=$2) AND NOT l.removed";
 export const headFields = `p.id,p.analysis,p.title,p.latest,
- max(p.editedAt,coalesce(m.editedAt,0)) editedAt,p.version || coalesce(m.version,'') version`;
-export const personalJoin = "LEFT JOIN personal m ON m.page=p.id AND m.author=$viewer";
-export const parameters = (v: Viewer) => ({
-  $groups: JSON.stringify(v.groups),
-  $viewer: v.author.id,
-});
-export function head(db: Store, v: Viewer, page: string) {
-  activeViewer(db, v);
-  const row = db
-    .prepare(`SELECT ${headFields} FROM pages p ${personalJoin} WHERE p.id=$page AND ${allowed}`)
-    .get({ ...parameters(v), $page: page });
+ greatest(p.edited_at,m.edited_at)::float8 AS "editedAt",p.version||coalesce(m.version,'') AS version`;
+export const personalJoin = "LEFT JOIN personal m ON m.page=p.id AND m.author=$2";
+export async function head(db: Store, v: Viewer, page: string) {
+  await activeViewer(db, v);
+  const row = await one<Head>(
+    db,
+    `SELECT ${headFields} FROM pages p ${personalJoin} WHERE p.id=$3 AND ${allowed}`,
+    v.groups,
+    v.author.id,
+    page,
+  );
   check(row, "missing");
-  return row as Head;
+  return row;
 }
 export function pageView(
   db: Store,
@@ -35,62 +35,74 @@ export function pageView(
   page: string,
   known?: string,
   previous?: [string, string][],
-): PageView | null {
+) {
   return atomic(
     db,
-    () => {
-      const current = head(db, v, page);
+    async (): Promise<PageView | null> => {
+      const current = await head(db, v, page);
       if (current.version === known) return null;
-      const revisions = db
-        .prepare("SELECT descriptor FROM reports WHERE page=? ORDER BY ordinal")
-        .all(page)
-        .map((r) => JSON.parse(String(r.descriptor)) as Revision);
-      const permittedLayers = db
-        .prepare(`SELECT l.id,l.author,l.label,l.name,l.audience,l.version,l.previous,l.retained FROM layers l
-    WHERE l.page=$page AND ${visible} ORDER BY l.created,l.id`)
-        .all({ $page: page, $viewer: v.author.id });
-      const versions = new Map(previous);
-      const refs = db.prepare(
-        "SELECT id,version FROM items WHERE page=? AND layer=? AND position>=? ORDER BY position",
+      const revisions = (
+        await rows<{ descriptor: Revision }>(
+          db,
+          "SELECT descriptor FROM reports WHERE page=$1 ORDER BY ordinal",
+          page,
+        )
+      ).map((r) => r.descriptor);
+      const permittedLayers = await rows(
+        db,
+        `SELECT l.id,l.author,l.label,l.name,l.audience,l.version,l.previous,l.retained
+      FROM layers l WHERE l.page=$1 AND ${visible} ORDER BY l.created,l.id`,
+        page,
+        v.author.id,
       );
-      const layers = permittedLayers.map((row): LayerView => {
-        const match = versions.get(String(row.id));
-        const retain =
-          match === row.version ? "all" : match === row.previous ? Number(row.retained) : 0;
-        return {
-          id: String(row.id),
-          author: { id: String(row.author), name: String(row.label) },
-          name: String(row.name),
-          audience: row.audience as LayerView["audience"],
-          version: String(row.version),
+      const versions = new Map(previous);
+      const layers: LayerView[] = [];
+      for (const row of permittedLayers) {
+        const match = versions.get(row.id);
+        const retain = match === row.version ? "all" : match === row.previous ? row.retained : 0;
+        const refs =
+          retain === "all"
+            ? []
+            : await rows(
+                db,
+                "SELECT id,version FROM items WHERE page=$1 AND layer=$2 AND position>=$3 ORDER BY position",
+                page,
+                row.id,
+                retain,
+              );
+        layers.push({
+          id: row.id,
+          author: { id: row.author, name: row.label },
+          name: row.name,
+          audience: row.audience,
+          version: row.version,
           ...(retain && { retain }),
-          items:
-            retain === "all"
-              ? []
-              : refs
-                  .all(page, row.id!, retain)
-                  .map((item) => [String(item.id), String(item.version)]),
-        };
-      });
+          items: refs.map((r) => [r.id, r.version]),
+        });
+      }
       return { ...current, revisions, layers };
     },
     "read",
   );
 }
-export function readItems(db: Store, v: Viewer, page: string, body: Items): Payloads {
+export function readItems(db: Store, v: Viewer, page: string, body: Items) {
   return atomic(
     db,
-    () => {
-      const current = head(db, v, page);
+    async (): Promise<Payloads> => {
+      const current = await head(db, v, page);
       check(body.version === current.version, "stale");
-      const find =
-        db.prepare(`SELECT i.data FROM items i JOIN layers l ON i.page=l.page AND i.layer=l.id
-    WHERE i.page=$page AND i.layer=$layer AND i.id=$item AND ${visible}`);
-      return body.items.map(([layer, item]): Payloads[number] => {
-        const row = find.get({ $page: page, $layer: layer, $item: item, $viewer: v.author.id });
-        check(row, "missing");
-        return [layer, JSON.parse(String(row.data))];
-      });
+      const found = await rows(
+        db,
+        `SELECT i.layer,i.data FROM unnest($3::text[],$4::text[]) WITH ORDINALITY AS x(layer,item,n)
+     JOIN items i ON i.page=$1 AND i.layer=x.layer AND i.id=x.item JOIN layers l ON l.page=i.page AND l.id=i.layer
+     WHERE ${visible} ORDER BY x.n`,
+        page,
+        v.author.id,
+        body.items.map((p) => p[0]),
+        body.items.map((p) => p[1]),
+      );
+      check(found.length === body.items.length, "missing");
+      return found.map((row) => [row.layer, row.data]);
     },
     "read",
   );
@@ -104,11 +116,15 @@ export function readResource(
 ) {
   return atomic(
     db,
-    () => {
-      permitted(db, v, page);
-      const row = db
-        .prepare("SELECT bytes,digest FROM resources WHERE page=? AND revision=? AND id=?")
-        .get(page, revision, resource);
+    async () => {
+      await permitted(db, v, page);
+      const row = await one(
+        db,
+        "SELECT bytes,digest FROM resources WHERE page=$1 AND revision=$2 AND id=$3",
+        page,
+        revision,
+        resource,
+      );
       check(row, "missing");
       check(row.bytes instanceof Uint8Array && digest(row.bytes) === row.digest, "unavailable");
       return row.bytes;
@@ -116,26 +132,31 @@ export function readResource(
     "read",
   );
 }
-
-// The token only carries an already visible sort key or a random event stamp.
-// Never expose a global generation or invalidate another user's cursor for a private edit.
-export function permissionScope(db: Store, v: Viewer) {
-  const matches = db
-    .prepare(
-      "SELECT DISTINCT analysis FROM grants WHERE groupId IN (SELECT value FROM json_each(?)) ORDER BY analysis",
-    )
-    .all(JSON.stringify(v.groups));
+async function permissionScope(db: Store, v: Viewer) {
+  const matches = await rows(
+    db,
+    "SELECT DISTINCT analysis FROM grants WHERE group_id=ANY($1::text[]) ORDER BY analysis",
+    v.groups,
+  );
   return digest(
-    JSON.stringify([meta(db).epoch, v.author.id, v.context, matches.map((m) => m.analysis)]),
+    JSON.stringify([
+      (await meta(db)).epoch,
+      v.author.id,
+      v.context,
+      matches.map((m) => m.analysis),
+    ]),
   );
 }
-function latest(db: Store, v: Viewer) {
-  return String(
-    db
-      .prepare(`SELECT e.stamp FROM events e JOIN pages p ON p.id=e.page
-  WHERE (e.viewer='' OR e.viewer=$viewer) AND ${allowed} ORDER BY e.sequence DESC LIMIT 1`)
-      .get(parameters(v))?.stamp ?? "",
+async function latest(db: Store, v: Viewer) {
+  const row = await one(
+    db,
+    `SELECT e.stamp FROM events e WHERE (e.viewer='' OR e.viewer=$2) AND EXISTS(
+   SELECT 1 FROM grants g WHERE g.analysis=e.analysis AND g.group_id=ANY($1::text[]))
+   ORDER BY e.sequence DESC LIMIT 1`,
+    v.groups,
+    v.author.id,
   );
+  return row?.stamp ?? "";
 }
 function tag(v: Viewer, scope: string, body: string) {
   return createHmac("sha256", v.cursorKey)
@@ -163,52 +184,48 @@ function open(v: Viewer, scope: string, value: string) {
   return data;
 }
 export type Position = Pick<Head, "id" | "editedAt">;
-export function windowOf<T extends Head>(
+
+export async function windowOf<T extends Head>(
   db: Store,
   v: Viewer,
   scope: string,
   after: string | undefined,
-  select: (key: Position) => T[],
-): Listing<T> {
-  activeViewer(db, v);
+  select: (key: Position) => Promise<T[]>,
+): Promise<Listing<T>> {
+  await activeViewer(db, v);
   let current: string | undefined;
-  const signature = () =>
-    (current ??= JSON.stringify([scope, permissionScope(db, v), latest(db, v)]));
+  const signature = async () =>
+    (current ??= JSON.stringify([scope, await permissionScope(db, v), await latest(db, v)]));
   const key =
     after === undefined
       ? { id: "", editedAt: Number.MAX_SAFE_INTEGER }
-      : (open(v, signature(), after) as Position);
-  const rows = select(key);
-  const last = rows[batchSize - 1];
+      : (open(v, await signature(), after) as Position);
+  const items = await select(key),
+    last = items[batchSize - 1];
   return {
-    rows: rows.slice(0, batchSize),
+    rows: items.slice(0, batchSize),
     after:
-      rows.length > batchSize && last
-        ? sign(v, signature(), {
+      items.length > batchSize && last
+        ? sign(v, await signature(), {
             id: last.id,
             editedAt: last.editedAt,
-            expires: Date.now() + 300_000,
+            expires: Date.now() + 300000,
           })
         : null,
   };
 }
-// Read the two disjoint ordered streams through their own recency indexes.
-// The outer merge sorts at most twice the requested window.
+// Merge the disjoint shared and personal streams at the visible sort key.
 export const recentSql = `SELECT * FROM (
-  SELECT * FROM (SELECT ${headFields} FROM pages p INDEXED BY recent ${personalJoin}
-   WHERE p.editedAt<=$time AND (p.editedAt<$time OR p.id>$last)
-   AND (m.editedAt IS NULL OR p.editedAt>=m.editedAt) AND ${allowed}
-   ORDER BY p.editedAt DESC,p.id LIMIT $limit)
+  (SELECT ${headFields} FROM pages p ${personalJoin}
+   WHERE p.edited_at<=$3 AND (p.edited_at<$3 OR p.id>$4) AND (m.edited_at IS NULL OR p.edited_at>=m.edited_at) AND ${allowed}
+   ORDER BY p.edited_at DESC,p.id LIMIT $5)
   UNION ALL
-  SELECT * FROM (SELECT ${headFields} FROM personal m INDEXED BY mine CROSS JOIN pages p ON p.id=m.page
-   WHERE m.author=$viewer AND m.editedAt<=$time AND (m.editedAt<$time OR m.page>$last)
-   AND m.editedAt>p.editedAt AND ${allowed}
-   ORDER BY m.editedAt DESC,m.page LIMIT $limit)
- ) ORDER BY editedAt DESC,id LIMIT $limit`;
+  (SELECT ${headFields} FROM personal m JOIN pages p ON p.id=m.page
+   WHERE m.author=$2 AND m.edited_at<=$3 AND (m.edited_at<$3 OR m.page>$4) AND m.edited_at>p.edited_at AND ${allowed}
+   ORDER BY m.edited_at DESC,m.page LIMIT $5)
+ ) AS authorised ORDER BY "editedAt" DESC,id LIMIT $5`;
 export function recent(db: Store, v: Viewer, key: Position, limit: number) {
-  return db
-    .prepare(recentSql)
-    .all({ ...parameters(v), $last: key.id, $time: key.editedAt, $limit: limit }) as Head[];
+  return rows<Head>(db, recentSql, v.groups, v.author.id, key.editedAt, key.id, limit);
 }
 export function list(db: Store, v: Viewer, after?: string) {
   return atomic(
@@ -220,30 +237,44 @@ export function list(db: Store, v: Viewer, after?: string) {
 export function changes(db: Store, v: Viewer, since?: string) {
   return atomic(
     db,
-    () => {
-      activeViewer(db, v);
-      const scope = "changes/" + permissionScope(db, v);
+    async () => {
+      await activeViewer(db, v);
+      const scope = "changes/" + (await permissionScope(db, v));
       const prior = since === undefined ? undefined : open(v, scope, since);
       const at = prior?.stamp
-        ? db.prepare("SELECT sequence FROM events WHERE stamp=?").get(prior.stamp)?.sequence
+        ? (await one(db, "SELECT sequence FROM events WHERE stamp=$1", prior.stamp))?.sequence
         : 0;
       check(at !== undefined, "cursor");
-      const rows = prior
-        ? db
-            .prepare(`SELECT e.stamp,e.page FROM events e JOIN pages p ON p.id=e.page
-    WHERE e.sequence>$at AND (e.viewer='' OR e.viewer=$viewer) AND ${allowed}
-    ORDER BY e.sequence LIMIT 101`)
-            .all({ ...parameters(v), $at: at })
+      const events = prior
+        ? await rows(
+            db,
+            `SELECT e.stamp,e.page FROM events e JOIN pages p ON p.id=e.page
+     WHERE e.sequence>$3 AND (e.viewer='' OR e.viewer=$2) AND ${allowed}
+     ORDER BY e.sequence LIMIT 101`,
+            v.groups,
+            v.author.id,
+            at,
+          )
         : [];
-      const pageIds = new Set(rows.slice(0, 100).map((r) => String(r.page)));
-      const stamp = rows[99]?.stamp ?? rows.at(-1)?.stamp ?? prior?.stamp ?? latest(db, v);
+      const ids = [...new Set(events.slice(0, 100).map((r) => r.page))];
+      const stamp =
+        events[99]?.stamp ?? events.at(-1)?.stamp ?? prior?.stamp ?? (await latest(db, v));
+      const updates = ids.length
+        ? await rows<Head>(
+            db,
+            `SELECT ${headFields} FROM pages p ${personalJoin} WHERE ${allowed} AND p.id=ANY($3::text[]) ORDER BY array_position($3::text[],p.id)`,
+            v.groups,
+            v.author.id,
+            ids,
+          )
+        : [];
       return {
-        rows: [...pageIds].map((id) => head(db, v, id)),
-        more: rows.length > 100,
+        rows: updates,
+        more: events.length > 100,
         since:
           since && prior?.stamp === stamp
             ? since
-            : sign(v, scope, { stamp, expires: Date.now() + 300_000 }),
+            : sign(v, scope, { stamp, expires: Date.now() + 300000 }),
       };
     },
     "read",

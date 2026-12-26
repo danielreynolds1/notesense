@@ -1,14 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { check, id } from "./contract";
-import { atomic, meta, type Store } from "./store";
+import { atomic, meta, one, rows, type Store } from "./store";
 import { commit } from "./journal";
 import { objectId } from "./directory";
 
 export type Operator = { actor: string; tenant: string; publish: boolean; grants: boolean };
-export type Action = { analysis: string; epoch: string; mutation: string };
-export type Replacement = Action & { expected: string; groups: string[] };
-export function authorised(db: Store, who: Operator, role: "publish" | "grants") {
-  check(who.tenant === meta(db).tenant && who[role], "forbidden");
+export type Replacement = {
+  analysis: string;
+  epoch: string;
+  mutation: string;
+  expected: string;
+  groups: string[];
+};
+export async function authorised(db: Store, who: Operator, role: "publish" | "grants") {
+  const state = await meta(db);
+  check(state.tenant === who.tenant && who[role], "forbidden");
+  return state;
 }
 export function audit(
   db: Store,
@@ -17,38 +24,36 @@ export function audit(
   analysis: string,
   page: string | null,
 ) {
-  db.prepare("INSERT INTO audit(actor,operation,analysis,page,accepted) VALUES(?,?,?,?,?)").run(
-    who.actor,
-    operation,
-    analysis,
-    page,
-    Date.now(),
+  return db.query(
+    "INSERT INTO audit(actor,operation,analysis,page,accepted) VALUES($1,$2,$3,$4,$5)",
+    [who.actor, operation, analysis, page, Date.now()],
   );
 }
 export function inspect(db: Store, who: Operator, analysis: string) {
   return atomic(
     db,
-    () => {
-      authorised(db, who, who.grants ? "grants" : "publish");
-      const expected = db.prepare("SELECT grantVersion FROM analyses WHERE id=?").get(analysis);
-      const pages = db
-        .prepare("SELECT id,title,latest FROM pages WHERE analysis=? ORDER BY id")
-        .all(analysis);
-      const groups = db
-        .prepare("SELECT groupId FROM grants WHERE analysis=? ORDER BY groupId")
-        .all(analysis)
-        .map((r) => String(r.groupId));
-      const log = db
-        .prepare(
-          "SELECT actor,operation,page,accepted,outcome FROM audit WHERE analysis=? ORDER BY id DESC LIMIT 100",
-        )
-        .all(analysis);
+    async () => {
+      const { epoch } = await authorised(db, who, who.grants ? "grants" : "publish");
+      const expected = await one(db, "SELECT grant_version FROM analyses WHERE id=$1", analysis);
+      const pages = await rows<{ id: string; title: string; latest: string }>(
+        db,
+        "SELECT id,title,latest FROM pages WHERE analysis=$1 ORDER BY id",
+        analysis,
+      );
+      const groups = (
+        await rows(db, "SELECT group_id FROM grants WHERE analysis=$1 ORDER BY group_id", analysis)
+      ).map((r) => String(r.group_id));
+      const log = await rows(
+        db,
+        "SELECT actor,operation,page,accepted,outcome FROM audit WHERE analysis=$1 ORDER BY id DESC LIMIT 100",
+        analysis,
+      );
       return {
         analysis,
-        epoch: meta(db).epoch,
-        expected: expected ? String(expected.grantVersion) : null,
-        groups,
+        epoch,
+        expected: expected ? String(expected.grant_version) : null,
         pages,
+        groups,
         log,
       };
     },
@@ -60,11 +65,10 @@ export function replaceGrants(db: Store, history: string, who: Operator, action:
     expected = id(action.expected);
   check(Array.isArray(action.groups) && action.groups.length <= 4096);
   const groups = [...new Set(action.groups.map(objectId))].sort();
-  const { epoch, mutation } = action;
   const key = {
     actor: who.actor,
-    epoch: id(epoch),
-    mutation: id(mutation),
+    epoch: id(action.epoch),
+    mutation: id(action.mutation),
     request: { operation: "grants", analysis, expected, groups },
   };
   return commit(
@@ -72,16 +76,16 @@ export function replaceGrants(db: Store, history: string, who: Operator, action:
     history,
     key,
     () => authorised(db, who, "grants"),
-    () => {
+    async () => {
       const version = randomUUID();
-      const result = db
-        .prepare("UPDATE analyses SET grantVersion=? WHERE id=? AND grantVersion=?")
-        .run(version, analysis, expected);
-      check(result.changes === 1, "stale");
-      db.prepare("DELETE FROM grants WHERE analysis=?").run(analysis);
-      const insert = db.prepare("INSERT INTO grants VALUES(?,?)");
-      for (const group of groups) insert.run(analysis, group);
-      audit(db, who, "grants", analysis, null);
+      const result = await db.query(
+        "UPDATE analyses SET grant_version=$1 WHERE id=$2 AND grant_version=$3",
+        [version, analysis, expected],
+      );
+      check(result.rowCount === 1, "stale");
+      await db.query("DELETE FROM grants WHERE analysis=$1", [analysis]);
+      await db.query("INSERT INTO grants SELECT $1,unnest($2::text[])", [analysis, groups]);
+      await audit(db, who, "grants", analysis, null);
       return { analysis, version, groups };
     },
   );

@@ -1,65 +1,66 @@
-import type { StatementSync } from "node:sqlite";
-import { batchSize, type Query, type Hit, type Head } from "../../../web/src/repository/protocol";
+import {
+  batchSize,
+  type Query,
+  type Hit,
+  type Head,
+  type Listing,
+} from "../../../web/src/repository/protocol";
 import { excerpt, fold } from "../normalise";
 import { check } from "./contract";
-import { atomic, type Store } from "./store";
+import { atomic, meta, rows, type Store, type Meta } from "./store";
 import { allowed, activeViewer, type Viewer } from "./access";
-import { headFields, parameters, personalJoin, recent, visible, windowOf } from "./views";
+import { headFields, personalJoin, recentSql, visible, windowOf } from "./views";
 
-export function trigrams(value: string) {
-  const points = Array.from(value);
-  if (points.length < 3) return null;
-  const last = points.length - 3;
-  const quoted = new Set<string>();
-  for (let i = 0; i <= Math.min(23, last); i++) {
-    const start = last > 23 ? Math.floor((i * last) / 23) : i;
-    quoted.add(
-      '"' +
-        points
-          .slice(start, start + 3)
-          .join("")
-          .replaceAll('"', '""') +
-        '"',
-    );
-  }
-  return [...quoted].join(" AND ");
-}
-
-const eligible = `${allowed} AND (f.layer IS NULL OR (${visible})) AND instr(f.normal,$query)>0`;
-const audience = "LEFT JOIN layers l ON l.page=f.page AND l.id=f.layer";
-const at = "max(p.editedAt,coalesce(m.editedAt,0))";
-// Anchor the plan on FTS rowids. Check access before grouping or taking
-// lookahead. Never cap candidate rowids (denied matches may vastly outnumber hits).
-export const indexedSql = `SELECT DISTINCT ${headFields}
-  FROM lookup CROSS JOIN fragments f ON f.id=lookup.rowid CROSS JOIN pages p ON p.id=f.page
-  ${personalJoin} ${audience}
-  WHERE lookup MATCH $pattern AND ${eligible}
-  AND (${at}<$time OR (${at}=$time AND p.id>$last))
-  ORDER BY editedAt DESC,p.id LIMIT ${batchSize + 1}`;
-const best = `SELECT f.field,f.source,f.display,f.normal FROM fragments f
-  JOIN pages p ON p.id=f.page ${audience}
-  WHERE f.page=$page AND ${eligible}
-  ORDER BY CASE f.field WHEN 'title' THEN 0 WHEN 'note' THEN 1 ELSE 2 END,f.source,f.part LIMIT 1`;
-function match(
-  statement: StatementSync,
-  page: Head,
-  params: ReturnType<typeof parameters>,
+// The optional benchmark adapter supplies only candidate IDs. Null requires
+// a complete native query (lagging checkpoint, timeout, incomplete batch).
+export type Candidates = (
   query: string,
-): Hit | undefined {
-  const row = statement.get({ ...params, $page: page.id, $query: query });
-  if (!row) return;
-  const field = row.field as Hit["field"];
+  state: Meta,
+  cancel?: Int32Array,
+) => Promise<string[] | null>;
+type Matched = Head & { source: string; display: string; normal: string; field: Hit["field"] };
+const audience = "LEFT JOIN layers l ON l.page=f.page AND l.id=f.layer";
+const eligible = `(f.layer IS NULL OR (${visible}))`;
+const priority = "CASE f.field WHEN 'title' THEN 0 WHEN 'note' THEN 1 ELSE 2 END,f.source,f.part";
+const at = "greatest(p.edited_at,m.edited_at)";
+const columns = "f.field,f.source,f.display,f.normal";
+const candidateSql = (predicate: string) => `SELECT * FROM (
+ SELECT DISTINCT ON (p.id) ${headFields},${columns}
+ FROM fragments f JOIN pages p ON p.id=f.page ${personalJoin} ${audience}
+ WHERE ${predicate} AND ${eligible} AND ${allowed}
+   AND (${at}<$3 OR (${at}=$3 AND p.id>$4))
+ ORDER BY p.id,${priority}
+) AS matches ORDER BY "editedAt" DESC,id LIMIT ${batchSize + 1}`;
+export const indexedSql = candidateSql("f.normal LIKE $5 ESCAPE '!'");
+const secondarySql = candidateSql("f.page=ANY($6::text[]) AND strpos(f.normal,$5)>0");
+// Always permit only eligible pages into the window. A single lateral
+// join finds the best eligible fragment per page without a client round trip per row.
+export const scanSql = `SELECT h.*,best.* FROM (${recentSql}) AS h
+ LEFT JOIN LATERAL (
+   SELECT ${columns} FROM fragments f ${audience}
+   WHERE f.page=h.id AND ${eligible} AND strpos(f.normal,$6)>0
+   ORDER BY ${priority} LIMIT 1
+ ) AS best ON true ORDER BY h."editedAt" DESC,h.id`;
+export const patternFor = (query: string) => "%" + query.replace(/[!%_]/g, "!$&") + "%";
+function hit({ normal, display, source, ...page }: Matched, query: string): Hit {
   return {
     ...page,
-    field,
-    excerpt: excerpt(String(row.display), String(row.normal), query),
-    ...(field === "report" && { revision: String(row.source) }),
+    excerpt: excerpt(display, normal, query),
+    ...(page.field === "report" && { revision: source }),
   };
 }
-export function search(db: Store, v: Viewer, input: Query, cancel?: Int32Array) {
-  const query = fold(input.query.trim()),
-    pattern = trigrams(query);
+type Timings = { secondary: number; fallback: boolean; used: boolean };
+export async function search(
+  db: Store,
+  v: Viewer,
+  input: Query,
+  cancel?: Int32Array,
+  candidates?: Candidates,
+  spans?: Timings,
+): Promise<Listing<Hit>> {
+  const query = fold(input.query.trim());
   check(query);
+  const indexed = /[\p{Letter}\p{Number}]{3}/u.test(query);
   const checkActive = () => {
     check(!cancel || !Atomics.load(cancel, 0), "busy");
     check(!Atomics.load(v.revoked, 0) && v.validUntil > Date.now(), "sign_in");
@@ -67,48 +68,69 @@ export function search(db: Store, v: Viewer, input: Query, cancel?: Int32Array) 
   return atomic(
     db,
     () =>
-      windowOf<Hit>(db, v, "search/" + query, input.after, (key) => {
-        const params = parameters(v);
-        const text = db.prepare(best);
+      windowOf<Hit>(db, v, "search/" + query, input.after, async (key) => {
         const hits: Hit[] = [];
+        const windowSize = indexed ? 96 : 512;
         let position = key;
-        // One window for common terms. Short inputs have no trigrams and
-        // use the same ordered scan, checking cancellation between each page.
         do {
           checkActive();
-          const window = recent(db, v, position, 96);
-          for (const page of window) {
-            checkActive();
-            const hit = match(text, page, params, query);
-            if (hit) hits.push(hit);
+          const window = await rows<Matched>(
+            db,
+            scanSql,
+            v.groups,
+            v.author.id,
+            position.editedAt,
+            position.id,
+            windowSize,
+            query,
+          );
+          checkActive();
+          for (const row of window) {
+            if (row.field) hits.push(hit(row, query));
             if (hits.length > batchSize) return hits;
           }
-          if (window.length < 96) return hits;
+          if (window.length < windowSize) return hits;
           position = window.at(-1)!;
-        } while (!pattern);
+        } while (!indexed);
+        const params = [v.groups, v.author.id, key.editedAt, key.id];
+        let ids: string[] | null = null;
+        if (candidates) {
+          const start = performance.now(),
+            state = await meta(db);
+          ids = await candidates(query, state, cancel).catch(() => null);
+          if (spans) {
+            spans.secondary = performance.now() - start;
+            spans.used = ids !== null;
+            spans.fallback = ids === null;
+          }
+          checkActive();
+        }
+        const found =
+          ids === null
+            ? await rows<Matched>(db, indexedSql, ...params, patternFor(query))
+            : await rows<Matched>(db, secondarySql, ...params, query, ids);
         checkActive();
-        const rows = db.prepare(indexedSql).all({
-          ...params,
-          $pattern: pattern,
-          $query: query,
-          $time: key.editedAt,
-          $last: key.id,
-        }) as Head[];
-        checkActive();
-        return rows.map((row) => match(text, row, params, query)!);
+        return found.map((r) => hit(r, query));
       }),
     "read",
   );
 }
-export function timedSearch(
+export async function timedSearch(
   db: Store,
   viewer: Viewer,
   input: Query,
   cancel: Int32Array,
   submitted: number,
+  candidates?: Candidates,
 ) {
-  const start = performance.now();
-  const result = search(db, viewer, input, cancel);
-  activeViewer(db, viewer);
-  return { result, queue: start - submitted, sqlite: performance.now() - start };
+  const start = performance.now(),
+    spans: Timings = { secondary: 0, fallback: false, used: false };
+  const result = await search(db, viewer, input, cancel, candidates, spans);
+  await activeViewer(db, viewer);
+  return {
+    result,
+    queue: start - submitted,
+    database: performance.now() - start - spans.secondary,
+    ...spans,
+  };
 }

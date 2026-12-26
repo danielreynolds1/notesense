@@ -1,56 +1,105 @@
-import { fold } from "../../../web/src/sync/fold";
+import { fold } from "../../../web/src/repository/fold";
 import { noteFragments } from "../fragments";
-import { atomic, type Store } from "./store";
+import { atomic, one, rows, type Store } from "./store";
+import { check } from "./contract";
 import type { StoredItem } from "../../../web/src/storage/document";
 
-export function reportText(
+export type Fragment = {
+  page: string;
+  layer: string | null;
+  field: "title" | "report" | "note";
+  source: string;
+  part: number;
+  display: string;
+  normal: string;
+};
+export function reportFragments(
+  page: string,
+  title: string,
+  revision: string,
+  blocks: readonly string[],
+): Fragment[] {
+  const result: Fragment[] = [
+    { page, layer: null, field: "title", source: "", part: 0, display: title, normal: fold(title) },
+  ];
+  for (const [part, display] of blocks.entries())
+    if (display.trim())
+      result.push({
+        page,
+        layer: null,
+        field: "report",
+        source: revision,
+        part,
+        display,
+        normal: fold(display),
+      });
+  return result;
+}
+export function itemFragments(page: string, layer: string, item: StoredItem): Fragment[] {
+  return noteFragments(layer, item).map(({ source, part, text }) => ({
+    page,
+    layer,
+    field: "note",
+    source,
+    part,
+    display: text,
+    normal: fold(text),
+  }));
+}
+export async function insertFragments(db: Store, values: Fragment[]) {
+  if (!values.length) return;
+  await db.query(
+    `INSERT INTO fragments SELECT * FROM jsonb_populate_recordset(null::fragments,$1)
+   ON CONFLICT(page,field,source,part) DO UPDATE SET display=excluded.display,normal=excluded.normal
+   WHERE fragments.display<>excluded.display`,
+    [JSON.stringify(values)],
+  );
+}
+export async function reportText(
   db: Store,
   page: string,
   title: string,
   revision: string,
   blocks: readonly string[],
 ) {
-  db.prepare("DELETE FROM fragments WHERE page=? AND field='report'").run(page);
-  const insert = db.prepare(
-    "INSERT INTO fragments(page,field,source,part,display,normal) VALUES(?,?,?,?,?,?)",
+  await db.query("DELETE FROM fragments WHERE page=$1 AND field='report'", [page]);
+  await insertFragments(db, reportFragments(page, title, revision, blocks));
+}
+export const noteText = (db: Store, page: string, layer: string, item: StoredItem) =>
+  insertFragments(db, itemFragments(page, layer, item));
+export async function checkIndex(db: Store) {
+  const index = await one(
+    db,
+    "SELECT indisvalid AND indisready AS valid FROM pg_index WHERE indexrelid='fragment_infix'::regclass",
   );
-  db.prepare(`INSERT INTO fragments(page,field,source,part,display,normal) VALUES(?,'title','',0,?,?)
-    ON CONFLICT(page,field,source,part) DO UPDATE SET display=excluded.display,normal=excluded.normal
-    WHERE fragments.display<>excluded.display`).run(page, title, fold(title));
-  for (const [i, block] of blocks.entries())
-    if (block.trim()) insert.run(page, "report", revision, i, block, fold(block));
+  check(index?.valid, "unavailable");
 }
-export function noteText(db: Store, page: string, layer: string, item: StoredItem) {
-  if (item.kind !== "text") return;
-  const insert = db.prepare(
-    "INSERT INTO fragments(page,layer,field,source,part,display,normal) VALUES(?,?,'note',?,?,?,?)",
-  );
-  for (const { source, part, text } of noteFragments(layer, item))
-    insert.run(page, layer, source, part, text, fold(text));
-}
-
-export function checkIndex(db: Store) {
-  db.exec("INSERT INTO lookup(lookup,rank) VALUES('integrity-check',1)");
-}
-// Canonical report text and active typed items are the only rebuild inputs.
-export function rebuildText(db: Store) {
-  return atomic(db, () => {
-    db.exec("DELETE FROM fragments");
-    for (const r of db
-      .prepare(
-        "SELECT p.id,p.title,p.latest,r.blocks FROM pages p JOIN reports r ON r.page=p.id AND r.id=p.latest",
-      )
-      .iterate()) {
-      reportText(db, String(r.id), String(r.title), String(r.latest), JSON.parse(String(r.blocks)));
+export async function rebuildText(db: Store) {
+  await atomic(db, async () => {
+    await db.query("TRUNCATE fragments");
+    await db.query(
+      "DECLARE published CURSOR FOR SELECT p.id,p.title,p.latest,r.blocks FROM pages p JOIN reports r ON r.page=p.id AND r.id=p.latest",
+    );
+    for (;;) {
+      const batch = await rows(db, "FETCH 500 FROM published");
+      if (!batch.length) break;
+      await insertFragments(
+        db,
+        batch.flatMap((r) => reportFragments(r.id, r.title, r.latest, r.blocks)),
+      );
     }
-    for (const r of db
-      .prepare(
-        "SELECT i.page,i.layer,i.data FROM items i JOIN layers l ON i.page=l.page AND i.layer=l.id WHERE l.removed=0 AND json_extract(i.data,'$.kind')='text'",
-      )
-      .iterate()) {
-      noteText(db, String(r.page), String(r.layer), JSON.parse(String(r.data)));
+    await db.query(
+      "DECLARE typed CURSOR FOR SELECT i.page,i.layer,i.data FROM items i JOIN layers l ON i.page=l.page AND i.layer=l.id WHERE NOT l.removed AND i.data->>'kind'='text'",
+    );
+    for (;;) {
+      const batch = await rows(db, "FETCH 1000 FROM typed");
+      if (!batch.length) break;
+      await insertFragments(
+        db,
+        batch.flatMap((r) => itemFragments(r.page, r.layer, r.data)),
+      );
     }
-    db.exec("INSERT INTO lookup(lookup) VALUES('rebuild')");
-    checkIndex(db);
+    await db.query("ANALYZE fragments");
+    await checkIndex(db);
   });
 }

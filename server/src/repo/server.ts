@@ -20,7 +20,7 @@ function routes(app: FastifyInstance, pool: RepositoryPool) {
     reply.raw.once("close", abort);
     try {
       const start = performance.now();
-      const { result, queue, sqlite } = await pool.read(
+      const { result, queue, database, secondary, used, fallback } = await pool.read(
         "timedSearch",
         req.viewer,
         input,
@@ -30,7 +30,9 @@ function routes(app: FastifyInstance, pool: RepositoryPool) {
       const spans = {
         directory: req.directoryMs,
         queue,
-        sqlite,
+        database,
+        ...(used && { secondary }),
+        ...(fallback && { fallback: secondary }),
         service: performance.now() - start + req.directoryMs,
       };
       reply.header(
@@ -91,11 +93,20 @@ export type ServerOptions = Settings & {
   workers?: number;
   operator?: OperatorOptions;
 };
-export function repositoryServer(options: ServerOptions) {
-  const { root, tenant, history, provider, readOnly = false } = options;
+export async function repositoryServer(options: ServerOptions) {
+  const { database, tenant, history, provider, readOnly = false } = options;
   check(provider.tenant === tenant, "forbidden");
   const app = Fastify({ logger: false, requestTimeout: 30_000 });
-  const pool = new RepositoryPool({ root, tenant, history, readOnly }, options.workers);
+  const pool = await RepositoryPool.start(
+    {
+      database,
+      tenant,
+      history,
+      readOnly,
+      ...(options.candidates && { candidates: options.candidates }),
+    },
+    options.workers,
+  );
   let operators: FastifyInstance | undefined;
   app.addHook("onReady", async () => {
     if (options.operator) operators = await openSocket(pool, options.operator);

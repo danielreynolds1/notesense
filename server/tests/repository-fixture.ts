@@ -12,6 +12,7 @@ import { repositoryServer } from "../src/repo/server";
 import { changed, reconcile } from "../src/repo/journal";
 import type { Viewer } from "../src/repo/access";
 import { directory, dynamics, login, staff, tenant, testGroup } from "./directory";
+import { isolated } from "./databases";
 import { temporary } from "./helpers";
 
 export const expected = {
@@ -37,94 +38,93 @@ export function reader(person: keyof typeof expected): Viewer {
     validUntil: Date.now() + 3600_000,
   };
 }
-export function addReport(db: Store, page: string, analysis: string, at: number) {
-  const rev = page + "-one",
-    resource = page + "-layout",
-    layout = Buffer.from("layout for " + page);
+export async function addReport(db: Store, page: string, analysis: string, at: number) {
+  const revision = page + "-one",
+    id = page + "-layout",
+    bytes = Buffer.from("layout for " + page);
   const title = analysis === "VIB-17" ? "Bearing vibration" : "Thermal survey";
-  db.prepare("INSERT INTO pages VALUES(?,?,?,?,?,?)").run(
+  await db.query("INSERT INTO pages VALUES($1,$2,$3,$4,$5,$6)", [
     page,
     analysis,
     title,
-    rev,
+    revision,
     at,
     randomUUID(),
-  );
+  ]);
   const descriptor = {
-    id: rev,
+    id: revision,
     ordinal: 1,
-    layout: { id: resource, digest: digest(layout), bytes: layout.length },
+    layout: { id, digest: digest(bytes), bytes: bytes.length },
     images: [],
   };
-  db.prepare("INSERT INTO reports VALUES(?,?,?,?,?,?,?,?,?)").run(
+  await db.query("INSERT INTO reports VALUES($1,$2,1,$3,'[]','[]',$4,'html','digest')", [
     page,
-    rev,
-    1,
-    JSON.stringify(descriptor),
-    "[]",
-    "[]",
+    revision,
+    descriptor,
     Buffer.from("source"),
-    "html",
-    "digest",
-  );
-  db.prepare("INSERT INTO resources VALUES(?,?,?,?,?)").run(
+  ]);
+  await db.query("INSERT INTO resources VALUES($1,$2,$3,$4,$5)", [
     page,
-    rev,
-    resource,
-    layout,
-    digest(layout),
-  );
-  changed(db, page, "", at);
+    revision,
+    id,
+    bytes,
+    digest(bytes),
+  ]);
+  await changed(db, page, "", at);
 }
-export function seed(db: Store) {
-  atomic(db, () => {
-    db.exec("INSERT INTO analyses VALUES('VIB-17','start'),('THM-04','start')");
-    const grant = db.prepare("INSERT INTO grants VALUES(?,?)");
-    grant.run("VIB-17", dynamics);
-    grant.run("VIB-17", testGroup);
-    grant.run("THM-04", testGroup);
-    addReport(db, "vib", "VIB-17", 1);
-    addReport(db, "thermal", "THM-04", 2);
+export async function seed(db: Store) {
+  await atomic(db, async () => {
+    await db.query("INSERT INTO analyses VALUES('VIB-17','start'),('THM-04','start')");
+    await db.query("INSERT INTO grants VALUES('VIB-17',$1),('VIB-17',$2),('THM-04',$2)", [
+      dynamics,
+      testGroup,
+    ]);
+    await addReport(db, "vib", "VIB-17", 1);
+    await addReport(db, "thermal", "THM-04", 2);
     for (const person of Object.values(staff))
-      db.prepare("INSERT INTO people VALUES(?)").run(person);
-    for (const [index, [layer, name, author, audience]] of [
-      ["sam-circle", "Observation", "Sam", "shared"],
-      ["sam-hypothesis", "Check the sensor mount", "Sam", "private"],
-      ["mei-table", "Observation", "Mei", "shared"],
-      ["mei-calibration", "Calibration", "Mei", "private"],
-    ].entries()) {
-      db.prepare(
-        "INSERT INTO layers(page,id,author,label,audience,name,folded,version,created) VALUES('vib',?,?,?,?,?,?,?,?)",
-      ).run(layer!, staff[author!]!, author!, audience!, name!, name!.toLowerCase(), "v1", index);
-      db.prepare("INSERT INTO items VALUES('vib',?,'one','first',0,?)").run(
-        layer!,
-        JSON.stringify(encodeItem({ ...label, id: "one" })),
+      await db.query("INSERT INTO people VALUES($1)", [person]);
+    for (const [index, [layer, name, author, audience]] of (
+      [
+        ["sam-circle", "Observation", "Sam", "shared"],
+        ["sam-hypothesis", "Check the sensor mount", "Sam", "private"],
+        ["mei-table", "Observation", "Mei", "shared"],
+        ["mei-calibration", "Calibration", "Mei", "private"],
+      ] as const
+    ).entries()) {
+      await db.query(
+        "INSERT INTO layers(page,id,author,label,audience,name,folded,version,created) VALUES('vib',$1,$2,$3,$4,$5,$6,'v1',$7)",
+        [layer, staff[author], author, audience, name, name.toLowerCase(), index],
       );
+      await db.query("INSERT INTO items VALUES('vib',$1,'one','first',0,$2)", [
+        layer,
+        encodeItem({ ...label, id: "one" }),
+      ]);
     }
   });
 }
 export async function serviceFixture(t: TestContext, withData = true) {
-  const root = temporary(t),
-    history = temporary(t),
+  const { database, drop } = await isolated();
+  const history = temporary(t),
     dir = await directory();
-  const db = openStore(root, tenant);
-  reconcile(db, history);
-  if (withData) seed(db);
-  const admin = temporary(t);
-  const operator = operatorFixture(admin);
-  const app = repositoryServer({
-    root,
+  const db = await openStore(database, tenant);
+  const operator = operatorFixture(temporary(t));
+  let app: Awaited<ReturnType<typeof repositoryServer>>;
+  t.after(async () => {
+    await app?.close();
+    await db.end();
+    await dir.close();
+    await drop();
+  });
+  await reconcile(db, history);
+  if (withData) await seed(db);
+  app = await repositoryServer({
+    database,
     tenant,
     history,
     provider: dir.provider,
     operator: operator.options,
   });
   await app.ready();
-  t.after(async () => {
-    await app.close();
-    db.close();
-    await dir.close();
-  });
   const signIn = async (person: string) => {
     dir.config.person = person;
     return login(app);
@@ -147,7 +147,7 @@ export async function serviceFixture(t: TestContext, withData = true) {
       return r;
     };
   }
-  return { app, db, dir, root, history, signIn, client, operator };
+  return { app, db, dir, database, history, signIn, client, operator };
 }
 
 export function operatorFixture(root: string) {

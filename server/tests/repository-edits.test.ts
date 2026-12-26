@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { published, create, items, mei, note, sam, secret, stroke } from "./published";
-import { meta } from "../src/repo/store";
+import { meta, one } from "../src/repo/store";
 import { repositoryServer } from "../src/repo/server";
 import { api } from "../../web/src/repository/protocol";
 import { login, staff, tenant, testGroup } from "./directory";
@@ -28,8 +28,8 @@ for (const samFirst of [true, false]) {
       assert.deepEqual(view.layers.map((l) => l.author.id).sort(), [staff.Sam, staff.Mei]);
       assert(view.layers.every((l) => l.items.length === 1 && l.name === "Observations"));
       assert.equal((await s.view()).layers.length, 3);
-      assert.equal(db.prepare("SELECT count(*) AS n FROM pages").get()!.n, 1);
-      assert.equal(db.prepare("SELECT count(*) AS n FROM items").get()!.n, 3);
+      assert.equal((await one(db, "SELECT count(*)::int AS n FROM pages"))!.n, 1);
+      assert.equal((await one(db, "SELECT count(*)::int AS n FROM items"))!.n, 3);
     },
   );
 }
@@ -38,7 +38,7 @@ test("the entire batch fails for forged authors, structural changes, missing par
   const base = await s.change(create(sam)),
     foreign = await m.change(create(mei));
   const before = await s.view(),
-    position = meta(db).position;
+    position = (await meta(db)).position;
   const valid = items(sam, base, [note(sam, "Rollback")]);
   for (const extra of [
     { owner: "Mei" },
@@ -75,11 +75,11 @@ test("the entire batch fails for forged authors, structural changes, missing par
     400,
   );
   assert.deepEqual(await s.view(), before);
-  assert.equal(meta(db).position, position);
-  assert(!db.prepare("SELECT 1 FROM fragments WHERE field='note'").get());
+  assert.equal((await meta(db)).position, position);
+  assert(!(await one(db, "SELECT 1 FROM fragments WHERE field='note'")));
 });
 test("same-authored layer conflicts, authorised retries after restart and withdrawn grants", async (t) => {
-  const { s, m, root, history, dir, app, db, request } = await published(t);
+  const { s, m, database, history, dir, app, db, request } = await published(t);
   const base = await s.change(create(sam)),
     accepted = request([items(sam, base, [stroke(sam)])], "lost");
   const receipt = (await s.read("/pages/vib/commits", accepted)).json();
@@ -93,7 +93,7 @@ test("same-authored layer conflicts, authorised retries after restart and withdr
   await s.change({ kind: "rename", id: sam, name: "Circle", base: version });
   await m.change(create(mei));
   await app.close();
-  const restart = repositoryServer({ root, history, provider: dir.provider, tenant });
+  const restart = await repositoryServer({ database, history, provider: dir.provider, tenant });
   t.after(() => restart.close());
   dir.config.person = "Sam";
   const user = await login(restart);
@@ -110,8 +110,8 @@ test("same-authored layer conflicts, authorised retries after restart and withdr
     code: "replay",
   });
   assert.deepEqual((await replay({ ...accepted, epoch: "old" })).json(), { code: "epoch" });
-  assert.equal(db.prepare("SELECT count(*) AS n FROM items").get()!.n, 1);
-  assert.equal(db.prepare("SELECT count(*) AS n FROM layers").get()!.n, 2);
+  assert.equal((await one(db, "SELECT count(*)::int AS n FROM items"))!.n, 1);
+  assert.equal((await one(db, "SELECT count(*)::int AS n FROM layers"))!.n, 2);
   dir.groups.Sam = [];
   assert.deepEqual((await replay(accepted)).json(), { code: "missing" });
 });
@@ -139,7 +139,7 @@ test("remove, restore and reorder retain private authorship, attachments, omitte
   base = await s.change(items(secret, base, [a]));
   base = await s.change({ kind: "remove", id: secret, base });
   assert.equal((await s.view()).layers.length, 0);
-  assert(!db.prepare("SELECT 1 FROM fragments WHERE field='note'").get());
+  assert(!(await one(db, "SELECT 1 FROM fragments WHERE field='note'")));
   await m.save([{ kind: "restore", id: secret, base }], 404);
   const other = await m.change(create(mei));
   await m.change(items(mei, other, [stroke(mei)]));

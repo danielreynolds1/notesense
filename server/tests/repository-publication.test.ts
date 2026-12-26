@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
-import { meta } from "../src/repo/store";
+import { meta, one, rows } from "../src/repo/store";
 import { approvalFor } from "../src/repo/reports";
 import { openSocket, sendOperator } from "../src/repo/socket";
 import { RepositoryPool } from "../src/repo/pool";
@@ -19,7 +19,7 @@ test("staging, cancellation, wrong source or image, swapped bytes and lost ackno
     signIn,
   } = await serviceFixture(t, false);
   const reader = client(await signIn("Sam"));
-  const epoch = meta(db).epoch;
+  const epoch = (await meta(db)).epoch;
   const request = stage(bearing, example("Dolphin", "r1"));
   const confirm = {
     operation: "publish",
@@ -43,12 +43,12 @@ test("staging, cancellation, wrong source or image, swapped bytes and lost ackno
   await send({ ...confirm, operation: "cancel" });
   await assert.rejects(send(confirm), { code: "missing" });
   for (const table of ["pages", "reports", "resources", "events", "fragments", "audit"])
-    assert(!db.prepare("SELECT 1 FROM " + table).get());
+    assert(!(await one(db, "SELECT 1 FROM " + table)));
   await send(request);
   const receipt = await send(confirm);
   assert.deepEqual(await send(confirm), receipt);
-  assert.equal(db.prepare("SELECT count(*) AS n FROM reports").get()!.n, 1);
-  assert.equal(db.prepare("SELECT count(*) AS n FROM grants").get()!.n, 0);
+  assert.equal((await one(db, "SELECT count(*)::int AS n FROM reports"))!.n, 1);
+  assert.equal((await one(db, "SELECT count(*)::int AS n FROM grants"))!.n, 0);
   await reader("/pages/vib", undefined, 404);
   await assert.rejects(send({ ...confirm, approval: "different" }), { code: "replay" });
 });
@@ -59,7 +59,7 @@ test("publications require current approval, retain earlier resources and keep s
     client,
     signIn,
   } = await serviceFixture(t, false);
-  const epoch = meta(db).epoch;
+  const epoch = (await meta(db)).epoch;
   async function prepare(text: string, head: string | null, grantVersion: string | null) {
     const request = stage({ ...bearing, head, grantVersion }, example(text, text));
     await send(request);
@@ -104,16 +104,13 @@ test("publications require current approval, retain earlier resources and keep s
     await read(base + "source", undefined, 404);
   }
   assert.deepEqual(
-    db
-      .prepare("SELECT display FROM fragments WHERE field='report'")
-      .all()
-      .map((r) => r.display),
+    (await rows(db, "SELECT display FROM fragments WHERE field='report'")).map((r) => r.display),
     ["Second"],
   );
 });
 test("idle staging expires without a journal or visible record", async (t) => {
-  const { root, history, db } = await serviceFixture(t, false);
-  const pool = new RepositoryPool({ root, history, tenant }),
+  const { database, history, db } = await serviceFixture(t, false);
+  const pool = await RepositoryPool.start({ database, history, tenant }),
     op = operatorFixture(temporary(t));
   const local = await openSocket(pool, op.options, 15);
   try {
@@ -129,7 +126,7 @@ test("idle staging expires without a journal or visible record", async (t) => {
       }),
       { code: "missing" },
     );
-    assert.equal(meta(db).position, 0);
+    assert.equal((await meta(db)).position, 0);
   } finally {
     await local.close();
     await pool.close();

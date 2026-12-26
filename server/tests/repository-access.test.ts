@@ -80,18 +80,24 @@ test("the next directory lookup controls an open session and forbids partial or 
   assert.deepEqual((await get("/pages", undefined, 503)).json(), { code: "unavailable" });
 });
 test("a grant withdrawn while work waits is rechecked at the final transaction", async (t) => {
-  const { signIn, client, db, history, root } = await serviceFixture(t);
+  const { signIn, client, db, history, database } = await serviceFixture(t);
   const both = reader("Both"),
     get = client(await signIn("Both"));
   await get("/pages/vib");
-  const revoke = db.prepare("DELETE FROM grants WHERE analysis='VIB-17' AND groupId=?");
-  revoke.run(dynamics);
+  const revoke = (group: string) =>
+    db.query("DELETE FROM grants WHERE analysis='VIB-17' AND group_id=$1", [group]);
+  await revoke(dynamics);
   await get("/pages/vib");
-  revoke.run(testGroup);
+  await revoke(testGroup);
   await get("/pages/vib", undefined, 404);
   await get("/pages/thermal");
-  const queued = { actor: both.author.id, epoch: meta(db).epoch, mutation: "late", request: {} };
-  assert.throws(
+  const queued = {
+    actor: both.author.id,
+    epoch: (await meta(db)).epoch,
+    mutation: "late",
+    request: {},
+  };
+  await assert.rejects(
     () =>
       commit(
         db,
@@ -102,7 +108,7 @@ test("a grant withdrawn while work waits is rechecked at the final transaction",
       ),
     { code: "missing" },
   );
-  const pool = new RepositoryPool({ root, history, tenant: both.tenant }, 2);
+  const pool = await RepositoryPool.start({ database, history, tenant: both.tenant }, 2);
   try {
     const pending = pool.read("pageView", both, "thermal");
     Atomics.store(both.revoked, 0, 1);
@@ -113,9 +119,9 @@ test("a grant withdrawn while work waits is rechecked at the final transaction",
 });
 test("private activity cannot move another reader's clock or invalidate a continuation", async (t) => {
   const { signIn, client, db } = await serviceFixture(t);
-  atomic(db, () => {
+  await atomic(db, async () => {
     for (let i = 0; i < 22; i++)
-      addReport(db, "extra" + String(i).padStart(2, "0"), "VIB-17", i + 3);
+      await addReport(db, "extra" + String(i).padStart(2, "0"), "VIB-17", i + 3);
   });
   const mei = client(await signIn("Mei")),
     sam = client(await signIn("Sam"));
@@ -124,7 +130,7 @@ test("private activity cannot move another reader's clock or invalidate a contin
   const cursor = (await mei("/pages")).json().after;
   const updates = (await mei("/changes")).json().since;
   const myUpdates = (await sam("/changes")).json().since;
-  atomic(db, () => changed(db, "vib", staff.Sam!, 1000));
+  await atomic(db, async () => changed(db, "vib", staff.Sam!, 1000));
   assert.deepEqual(await sample(), before);
   assert.equal((await mei("/pages?after=" + cursor)).json().rows.length, 4);
   assert.deepEqual((await mei("/changes?since=" + updates)).json(), {
@@ -134,7 +140,37 @@ test("private activity cannot move another reader's clock or invalidate a contin
   });
   assert.equal((await sam("/changes?since=" + myUpdates)).json().rows[0].editedAt, 1000);
   await sam("/pages?after=" + cursor, undefined, 409);
-  db.exec("DELETE FROM grants WHERE analysis='VIB-17'");
+  await db.query("DELETE FROM grants WHERE analysis='VIB-17'");
   await mei("/pages?after=" + cursor, undefined, 409);
   await mei("/changes?since=" + updates, undefined, 409);
+});
+
+test("the old private protocol cannot discover, upload, replay or mutate an identically named repository page", async (t) => {
+  const { app, signIn, client, db } = await serviceFixture(t);
+  const who = await signIn("Sam"),
+    read = client(who);
+  const before = await read("/pages/vib"),
+    position = (await meta(db)).position;
+  for (const [method, path] of [
+    ["GET", "pages"],
+    ["GET", "session"],
+    ["GET", "pages/vib"],
+    ["PATCH", "pages/vib"],
+    ["POST", "uploads"],
+    ["POST", "pages/vib/commits"],
+    ["DELETE", "pages/vib"],
+    ["POST", "search"],
+  ] as const) {
+    const r = await app.inject({
+      method,
+      url: "/api/v1/" + path,
+      cookies: who.cookies,
+      headers: { ...who.headers, "x-mutation": "old" },
+      ...(method !== "GET" && { payload: { page: "vib" } }),
+    });
+    assert.equal(r.statusCode, 404);
+    assert.deepEqual(r.json(), { code: "missing" });
+  }
+  assert.equal((await read("/pages/vib")).body, before.body);
+  assert.equal((await meta(db)).position, position);
 });

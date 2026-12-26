@@ -6,13 +6,15 @@
   "scripts": {
     "operator": "node dist/src/admin.js operator",
     "init:repository": "node dist/src/init.js",
+    "checkpoint": "node dist/src/admin.js checkpoint",
     "backup": "node dist/src/admin.js backup",
     "restore": "node dist/src/admin.js restore",
-    "bench:index": "pnpm run build && node dist/tests/measure.js",
-    "bench:readers": "pnpm run build && node dist/tests/readers.js",
+    "bench:directory": "pnpm run build && node with-postgres.mjs dist/tests/permissions.js",
+    "bench:index": "pnpm run build && node with-postgres.mjs dist/tests/measure.js",
+    "bench:readers": "pnpm run build && node with-postgres.mjs dist/tests/readers.js",
     "build": "node build.mjs",
     "start": "node dist/src/main.js",
-    "test": "node --test dist/tests/*.test.js",
+    "test": "node with-postgres.mjs --test --test-concurrency=4 dist/tests/*.test.js",
     "format": "oxfmt --write .",
     "check": "oxfmt --check . && oxlint --deny-warnings src tests && tsc --noEmit && pnpm run build && pnpm test"
   },
@@ -20,10 +22,13 @@
     "@fastify/cookie": "11.1.6",
     "@fastify/static": "11.0.0",
     "fastify": "5.12.10",
-    "openid-client": "6.9.1"
+    "openid-client": "6.9.1",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "embedded-postgres": "18.7.0-beta.19",
     "esbuild": "0.28.2",
     "fontkit": "3.1.1",
     "jose": "6.3.1",

@@ -1,6 +1,6 @@
 import type { StoredItem } from "../../web/src/storage/document";
 import type { TextDocument } from "../../web/src/model/text";
-import type { Hit } from "../../web/src/sync/protocol";
+import type { Hit } from "../../web/src/repository/protocol";
 
 export type Fragment = {
   field: Hit["field"];
@@ -37,8 +37,4 @@ export function noteFragments(layer: string, item: StoredItem): Fragment[] {
   }
   blocks(item.doc.content);
   return result;
-}
-
-export function worksheetFragments(edition: string, blocks: readonly string[]): Fragment[] {
-  return blocks.map((text, part) => ({ field: "worksheet", source: edition, part, text }));
 }
