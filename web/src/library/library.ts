@@ -1,3 +1,5 @@
+import type { Known } from "../sync/pull";
+import { applyLifecycle } from "../sync/retention";
 import { resolveConflict, type Decision } from "../sync/resolve";
 import type { AccountSync } from "../sync/account";
 import type { EditorAction } from "../editor/reducer";
@@ -499,6 +501,45 @@ export class Library {
     } finally {
       this.managing = false;
       this.changed();
+    }
+  }
+
+  async reconcileLifecycle(row: Entry, head: Known) {
+    const { remote, store } = this;
+    if (!remote || !store || this.managing || this.closed) return false;
+    const { id } = row;
+    const visit = this.visitGuard();
+    const session = this.sessions.get(id);
+    const writer = session?.rights;
+    const current = () =>
+      visit() &&
+      remote === this.remote &&
+      this.sessions.get(id) === session &&
+      !remote.waiting(id) &&
+      !session?.state.text &&
+      !session?.state.activeEdit &&
+      !session?.saving &&
+      (!writer || (session?.rights === writer && writer.current()));
+    if (!current()) return false;
+    const claim = writer ? null : (await store.claim(id)).owner;
+    const token = writer?.token ?? claim?.token;
+    if (!token) return false;
+    try {
+      if (!(await applyLifecycle(remote.db, row, head, token, current, this.now))) return false;
+      // The commit already checked the active editor. Never close a page on
+      // which input began while the browser was confirming the transaction.
+      if (current() && session) {
+        this.sessions.delete(id);
+        void session.dispose();
+        if (this.active === session) {
+          this.notice = row.title + " is no longer available in the active page list.";
+          this.catalogue.delete(id);
+          await this.fallback();
+        }
+      }
+      return true;
+    } finally {
+      await claim?.release().catch(() => {});
     }
   }
 

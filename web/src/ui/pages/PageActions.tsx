@@ -41,7 +41,7 @@ export function PageActions({ library, active, detail }: Props) {
       )}
       <ActionButton
         variant="text"
-        disabled={!enabled}
+        disabled={!enabled || !!library.remote?.conflicts.has(active.id)}
         onClick={() => setConfirm({ visit, base, remove: true })}
       >
         <Icon name="trash" className="size-4" />
@@ -71,7 +71,9 @@ export function PageActions({ library, active, detail }: Props) {
           <p className="mt-1 text-xs text-muted">{detail}</p>
           <p id={titleId + "-description"} className="mt-3 text-readout">
             {confirm.remove
-              ? "You can restore this page from Trash for 30 days. After that, both saved versions are permanently removed."
+              ? library.remote
+                ? "This page will be hidden here immediately. You can restore it for 30 days from account acceptance. After that, both saved versions and all editions are permanently removed."
+                : "You can restore this page from Trash for 30 days. After that, both saved versions are permanently removed."
               : "Restore the save from " +
                 date +
                 "? The current page becomes the previous version and this page’s Undo and Redo history clears."}

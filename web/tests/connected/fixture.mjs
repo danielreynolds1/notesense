@@ -150,3 +150,31 @@ export async function current(page, title) {
   await page.getByRole("searchbox").waitFor({ state: "hidden" });
   await button(page, "Pages, " + title).waitFor();
 }
+
+export const trashList = (page) => page.getByRole("list", { name: "Trashed pages" });
+export const recent = (page) => page.getByRole("list", { name: "Recent pages" });
+export async function showTrash(page) {
+  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
+  if (!(await trashList(page).isVisible()))
+    await page.locator("summary").filter({ hasText: /Trash/ }).click();
+  await trashList(page).waitFor();
+}
+export async function removePage(page) {
+  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
+  await button(page, "Move to Trash").click();
+  await button(page.getByRole("dialog", { name: /Move .* to Trash/ }), "Move to Trash").click();
+  await page.getByRole("searchbox").waitFor({ state: "hidden" });
+}
+export async function reauthenticate(page) {
+  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
+  const redirect = page.waitForResponse((r) => r.url().includes("/api/v1/callback"));
+  await button(page, "Sign in again").click();
+  await redirect;
+  await title(page).waitFor();
+}
+export async function refreshSync(page) {
+  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
+  const done = page.waitForResponse((res) => res.url().includes("/api/v1/changes?"));
+  await button(page, "Retry sync").click();
+  await done;
+}

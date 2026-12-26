@@ -17,6 +17,8 @@ export type Operation = {
   revision: number;
   writeId: string;
   frozen?: boolean;
+  submitted?: boolean;
+  title?: string;
 };
 export type Pending = {
   id: string;

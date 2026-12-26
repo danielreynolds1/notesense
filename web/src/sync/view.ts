@@ -16,6 +16,7 @@ export type Conflict = {
 };
 
 export class AccountView {
+  readonly trash = new Map<string, Head>();
   readonly heads = new Map<string, Known>();
   readonly confirmed = new Map<string, { version: string; writeId: string; epoch: string }>();
   readonly queues = new Map<string, Pending>();
@@ -38,6 +39,11 @@ export class AccountView {
     this.generation++;
     this.library.changed();
   }
+  remember(head: Known) {
+    this.heads.set(head.id, head);
+    if ("retired" in head || head.expiresAt === null) this.trash.delete(head.id);
+    else this.trash.set(head.id, head);
+  }
   async reload() {
     const db = this.db;
     const { heads, queues, conflicts } = await transact(
@@ -51,9 +57,10 @@ export class AccountView {
       }),
     );
     this.heads.clear();
+    this.trash.clear();
     this.queues.clear();
     this.conflicts.clear();
-    for (const head of heads) this.heads.set(head.id, head);
+    for (const head of heads) this.remember(head);
     for (const queue of queues) this.queues.set(queue.id, queue);
     for (const conflict of conflicts) this.conflicts.set(conflict.id, conflict);
     this.invalidate();
@@ -77,8 +84,11 @@ export class AccountView {
         epoch: base.epoch,
       });
     else this.confirmed.delete(id);
-    if (head) this.heads.set(id, head);
-    else this.heads.delete(id);
+    if (head) this.remember(head);
+    else {
+      this.heads.delete(id);
+      this.trash.delete(id);
+    }
     if (queue) this.queues.set(id, queue);
     else this.queues.delete(id);
     if (conflict) this.conflicts.set(id, conflict);

@@ -3,7 +3,9 @@ import { request, transact } from "../storage/database";
 import { AccountView } from "./view";
 import type { Client } from "./client";
 import { lead, LostLease } from "./leader";
-import { ServiceError } from "./protocol";
+import { cancelRemoval, requestRestore, rejectRestore } from "./lifecycle";
+import { deletion } from "./retention";
+import { ServiceError, type Head } from "./protocol";
 import { pull, sameHead, type Known } from "./pull";
 import { deliver } from "./push";
 import { pending, type Guard } from "./queue";
@@ -21,6 +23,7 @@ export class AccountSync extends AccountView {
   private rerun = false;
   private stopped = false;
   private round = new AbortController();
+  private expiry: ReturnType<typeof setTimeout> | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private poll: ReturnType<typeof setInterval>;
   private attempt = 0;
@@ -42,7 +45,10 @@ export class AccountSync extends AccountView {
   }
   load() {
     return (this.ready ??= this.library.prepare().then(async () => {
-      if (this.library.store) await this.reload();
+      if (this.library.store) {
+        await this.reload();
+        await this.reconcile();
+      }
     }));
   }
   connect(client: Client | null) {
@@ -62,6 +68,7 @@ export class AccountSync extends AccountView {
     this.stopped = true;
     this.round.abort();
     clearInterval(this.poll);
+    clearTimeout(this.expiry);
     clearTimeout(this.timer);
     this.channel?.close();
   }
@@ -81,6 +88,7 @@ export class AccountSync extends AccountView {
     if (id) await this.read(id);
     else await this.reload();
     await this.library.refresh();
+    await this.reconcile();
     if (id && this.queues.has(id)) this.wake();
     else await this.updateActive();
   }
@@ -106,6 +114,59 @@ export class AccountSync extends AccountView {
     if (!active?.base || !active.rights || !this.active(active.id) || this.opening.has(active.id))
       return;
     await refreshPage(this, this.client, active.id, this.library.visitGuard(), true);
+  }
+  async trashAction(action: Head | { id: string; mutation: string }) {
+    const { library } = this;
+    const current = library.visitGuard();
+    const valid = () => current() && !this.stopped;
+    try {
+      if ("mutation" in action) await cancelRemoval(this.db, action.id, action.mutation, valid);
+      else await requestRestore(this.db, action, library.nextId(), valid, library.now);
+      if (!valid()) return;
+      await this.read(action.id);
+      await library.refresh();
+      this.channel?.postMessage(action.id);
+      this.wake();
+    } catch {
+      if (valid()) {
+        library.notice =
+          "This Trash request could not be applied. Check the latest sync status and try again.";
+        library.changed();
+        this.wake();
+      }
+    }
+  }
+  private async reconcile() {
+    clearTimeout(this.expiry);
+    if (this.stopped) return;
+    let changed = false;
+    const now = this.library.now();
+    for (const row of this.library.catalogue.values()) {
+      const head = this.heads.get(row.id);
+      if (!head || this.waiting(row.id) || row.deletedAt === deletion(head, now)) continue;
+      if (await this.library.reconcileLifecycle(row, head)) {
+        changed = true;
+        await this.read(row.id);
+        this.channel?.postMessage(row.id);
+      }
+    }
+    if (changed) await this.library.refresh();
+    let delay = Infinity;
+    for (const head of this.trash.values()) {
+      const left = head.expiresAt! - now;
+      if (left > 0) delay = Math.min(delay, left);
+      else if (this.library.catalogue.has(head.id) && !this.waiting(head.id))
+        delay = Math.min(delay, 60000);
+    }
+    clearTimeout(this.expiry);
+    if (Number.isFinite(delay) && !this.stopped)
+      this.expiry = setTimeout(
+        () => {
+          this.invalidate();
+          void this.reconcile().catch(() => this.failed());
+        },
+        Math.min(2147483647, delay),
+      );
   }
   wake(delay = 0) {
     if (this.stopped || !this.client?.current()) return;
@@ -133,7 +194,7 @@ export class AccountSync extends AccountView {
     let changed = false;
     await pull(this.db, client, guard, this.library.nextId, (rows) => {
       if (rows.length) changed = true;
-      for (const row of rows) this.heads.set(row.id, row);
+      for (const row of rows) this.remember(row);
     });
     this.error = "";
     if (changed) {
@@ -165,7 +226,7 @@ export class AccountSync extends AccountView {
         await guard(table);
         if (!(await request(table("heads").getKey(id)))) table("heads").put(head, id);
       });
-      this.heads.set(id, head);
+      this.remember(head);
     }
     await competing(this.db, client, conflict, head, guard);
     await this.read(id);
@@ -188,9 +249,11 @@ export class AccountSync extends AccountView {
           break;
         }
         try {
+          const lifecycle = this.queues.get(id)?.operations[0]?.kind;
           const sent = await deliver(this.db, client, id, this.library.nextId, guard);
           await this.read(id);
           this.channel?.postMessage(id);
+          if (sent && lifecycle !== "save") await this.library.refresh();
           if (!sent || !this.queues.has(id)) break;
           if (i === 7) this.rerun = true;
         } catch (error) {
@@ -198,6 +261,14 @@ export class AccountSync extends AccountView {
             error instanceof ServiceError &&
             ["stale", "missing", "retired", "epoch", "replay"].includes(error.code)
           ) {
+            if (await rejectRestore(this.db, id, guard)) {
+              await this.collect(client, guard);
+              await this.read(id);
+              this.library.notice =
+                "Restore was not accepted. The account page changed or its recovery period ended.";
+              this.channel?.postMessage(id);
+              break;
+            }
             await this.conflict(client, id, guard, error.code === "epoch");
             break;
           }
@@ -207,6 +278,7 @@ export class AccountSync extends AccountView {
       this.failures.delete(id);
       return false;
     } catch (error) {
+      if (client.current()) await this.read(id).catch(() => {});
       if (client.current() && !(error instanceof LostLease))
         this.failures.set(
           id,
@@ -255,7 +327,10 @@ export class AccountSync extends AccountView {
         round.signal,
       );
       if (!acquired) retry = true;
-      if (client.current()) await this.updateActive();
+      if (client.current()) {
+        await this.reconcile();
+        await this.updateActive();
+      }
       if (!retry) this.attempt = 0;
     } catch (error) {
       if (client.current() && !round.signal.aborted) {

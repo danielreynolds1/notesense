@@ -7,6 +7,7 @@ import { Icon } from "../Icon";
 import { ImportDialog } from "./ImportDialog";
 import { SyncDetails } from "./SyncDetails";
 import { LibraryPicker } from "./LibraryPicker";
+import { AccountTrash } from "./AccountTrash";
 import { PageActions } from "./PageActions";
 import { detail, status } from "./status";
 
@@ -102,7 +103,7 @@ export function PagePanel({ library, active, details, close }: Props) {
   const visit = library.activation;
   const rows = library.rows();
   const filtered = library.rows(query);
-  const trash = library.trash.rows();
+  const trash = library.remote ? [] : library.trash.rows();
   useEffect(() => {
     void library.refresh();
   }, [library]);
@@ -297,37 +298,41 @@ export function PagePanel({ library, active, details, close }: Props) {
           })}
         </ul>
         {!filtered.length && <p className="p-3 text-center text-muted">No matching pages</p>}
-        <details className="border-t border-line pt-2">
-          <summary className="cursor-pointer rounded-lg px-2 py-2 font-medium text-readout hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent">
-            Trash ({trash.length})
-          </summary>
-          {!trash.length && (
-            <p className="px-3 py-2 text-xs text-muted">
-              Trash is empty. Removed pages stay here for 30 days.
-            </p>
-          )}
-          <ul aria-label="Trashed pages">
-            {trash.map((row) => (
-              <li key={row.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                <div className="min-w-0">
-                  <p className="font-medium">{row.title}</p>
-                  <p className="text-xs text-muted">{detail(row, trash)}</p>
-                  <p className="text-xs text-muted">
-                    Expires {new Date(row.deletedAt! + retention).toLocaleString()}
-                  </p>
-                </div>
-                <ActionButton
-                  variant="text"
-                  label={"Restore " + row.title}
-                  disabled={library.managing || !library.store}
-                  onClick={() => void library.restoreTrash(row, visit)}
-                >
-                  Restore
-                </ActionButton>
-              </li>
-            ))}
-          </ul>
-        </details>
+        {library.remote ? (
+          <AccountTrash sync={library.remote} />
+        ) : (
+          <details className="border-t border-line pt-2">
+            <summary className="cursor-pointer rounded-lg px-2 py-2 font-medium text-readout hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent">
+              Trash ({trash.length})
+            </summary>
+            {!trash.length && (
+              <p className="px-3 py-2 text-xs text-muted">
+                Trash is empty. Removed pages stay here for 30 days.
+              </p>
+            )}
+            <ul aria-label="Trashed pages">
+              {trash.map((row) => (
+                <li key={row.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="font-medium">{row.title}</p>
+                    <p className="text-xs text-muted">{detail(row, trash)}</p>
+                    <p className="text-xs text-muted">
+                      Expires {new Date(row.deletedAt! + retention).toLocaleString()}
+                    </p>
+                  </div>
+                  <ActionButton
+                    variant="text"
+                    label={"Restore " + row.title}
+                    disabled={library.managing || !library.store}
+                    onClick={() => void library.restoreTrash(row, visit)}
+                  >
+                    Restore
+                  </ActionButton>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {!details && (
           <p className="border-t border-line pt-3 text-xs leading-5 text-muted">{localOnly}</p>
         )}

@@ -1,9 +1,10 @@
-import { requireCurrent } from "../storage/catalogue";
+import { findEntry, requireCurrent } from "../storage/catalogue";
 import { accountStores, documentStores, request, transact, type Tables } from "../storage/database";
 import { readEditions } from "../storage/editions";
 import type { StoredItem } from "../storage/document";
 import { files, pack, type PartSource } from "./content";
 import { difference, type Outline } from "./delta";
+import { recoveryMs } from "./protocol";
 import type { Change, Command, Head, Manifest, Patch, Result } from "./protocol";
 import {
   baseKey,
@@ -143,10 +144,17 @@ export async function sources(db: IDBDatabase, flight: Flight): Promise<PartSour
 }
 
 export function markSubmitted(db: IDBDatabase, command: Command, guard?: Guard) {
-  return transact(db, ["pins", "sync"], "readwrite", async (table) => {
+  return transact(db, ["pins", "sync", "pending"], "readwrite", async (table) => {
     await guard?.(table);
     const flight = await readFlight(table, command.id);
     requireCurrent(flight?.request.command.mutation === command.mutation);
+    if (command.action === "trash") {
+      const queue = await pending(table, command.id);
+      const op = queue?.operations[0];
+      requireCurrent(queue && op?.mutation === command.mutation);
+      op.submitted = true;
+      table("pending").put(queue, command.id);
+    }
     flight.submitted = true;
     table("pins").put(flight, flightKey(command.id));
   });
@@ -200,7 +208,10 @@ export async function acknowledge(db: IDBDatabase, result: Result, guard?: Guard
       first.kind === "save"
         ? await request(table("pins").get(outlineKey(id, mutation)))
         : base?.outline;
-    const title = outline?.title ?? (latest && !("retired" in latest) ? latest.title : undefined);
+    const title =
+      first.title ??
+      outline?.title ??
+      (latest && !("retired" in latest) ? latest.title : undefined);
     requireCurrent(
       title &&
         result.version &&
@@ -234,7 +245,21 @@ export async function acknowledge(db: IDBDatabase, result: Result, guard?: Guard
         baseKey(id),
       );
       table("pins").delete(outlineKey(id, mutation));
-    } else if (base) table("pins").put({ ...base, head }, baseKey(id));
+    } else {
+      // A metadata-only restore must never bless an older cached document.
+      if (base && base.head.version === flight.request.command.base)
+        table("pins").put({ ...base, head }, baseKey(id));
+      const row = await findEntry(table, id);
+      if (
+        row &&
+        row.writeId === first.writeId &&
+        queue.operations.length === 1 &&
+        (!latest || latest.sequence <= head.sequence)
+      ) {
+        const deletedAt = head.expiresAt === null ? null : head.expiresAt - recoveryMs;
+        table("catalogue").put({ ...row, deletedAt, generation: row.generation + 1 }, id);
+      }
+    }
     table("pins").delete(flightKey(id));
     queue.operations.shift();
     queue.base = head.version;

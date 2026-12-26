@@ -105,7 +105,7 @@ export async function refreshPage(
       ready,
     );
     if (!ready()) return false;
-    view.heads.set(id, head);
+    view.remember(head);
     view.confirmed.set(id, {
       version: head.version,
       writeId: saved.entry.writeId,
