@@ -203,8 +203,11 @@ test("an interrupted catalogue resumes at its slice, replays concurrent removals
   expect(fetch.mock.calls.every(([url]) => /\/pages\?|\/changes\?/.test(String(url)))).toBe(true);
 });
 
-test("a transient failure retries with a bounded exponential delay", () => {
-  expect([0, 1, 2, 3, 4, 5, 6, 100].map(retryDelay)).toEqual([
-    1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000,
-  ]);
+test("transient failures spread retries across a capped exponential window", () => {
+  const attempts = [0, 1, 2, 3, 4, 5, 6, 100];
+  const delays = (fraction: number) =>
+    attempts.map((attempt) => retryDelay(attempt, () => fraction));
+  expect(delays(0)).toEqual([500, 1000, 2000, 4000, 8000, 15000, 15000, 15000]);
+  expect(delays(0.5)).toEqual([750, 1500, 3000, 6000, 12000, 22500, 22500, 22500]);
+  expect(delays(1 - Number.EPSILON)).toEqual([1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000]);
 });

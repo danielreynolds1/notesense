@@ -15,7 +15,12 @@ import { refreshPage } from "./open";
 
 const retryable = (error: unknown) =>
   !(error instanceof ServiceError) || ["busy", "unavailable", "incomplete"].includes(error.code);
-export const retryDelay = (attempt: number) => Math.min(30000, 1000 * 2 ** Math.min(5, attempt));
+// Spread retries across the second half of each window so devices that
+// lose connectivity together do not all return at the same instant.
+export function retryDelay(attempt: number, random = Math.random) {
+  const ceiling = Math.min(30000, 1000 * 2 ** Math.min(5, attempt));
+  return Math.round(ceiling * (0.5 + random() / 2));
+}
 
 export class AccountSync extends AccountView {
   client: Client | null = null;
