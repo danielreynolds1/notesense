@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "init:repository": "node dist/src/init.js",
     "backup": "node dist/src/admin.js backup",
     "restore": "node dist/src/admin.js restore",
     "bench:index": "pnpm run build && node dist/tests/measure.js",

@@ -11,11 +11,11 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 2. Define the replacement protocol and store
 
-- [ ] 2.1 Define the [repository protocol](design.md#4-send-explicit-author-edits-and-merge-only-permitted-changes) with separate reader views, report revisions, explicit authored edits, outcomes and errors. Test round trips and rejection of owner IDs, whole-page saves and unsupported versions.
-- [ ] 2.2 Create the [fresh repository schema](design.md#1-use-one-repository-database-per-installation) with tenant identities, grants, pages, resources, layers, items, versions and composite ownership constraints. Test restart, foreign parent rejection and refusal to initialise over a legacy data root.
-- [ ] 2.3 Replace per-owner routing in the SQLite worker pool with a bounded repository writer and readers. Test WAL, durability, foreign keys, FTS5 support, read-only mode, overload and writer progress under queued reads.
-- [ ] 2.4 Build a common atomic commit path for receipts, visible change markers and a protected recovery journal. Inject failures before commit and during journal flush. Verify no partial result, blocked unsafe acknowledgements and repeatable recovery after restart.
-- [ ] 2.5 Document the new API, storage layout and startup checks in `server/README.md`. Follow the documented setup with an empty test directory and verify there are no owner databases or provisioned grants.
+- [x] 2.1 Define the [repository protocol](design.md#4-send-explicit-author-edits-and-merge-only-permitted-changes) with separate reader views, report revisions, explicit authored edits, outcomes and errors. Test round trips and rejection of owner IDs, whole-page saves and unsupported versions.
+- [x] 2.2 Create the [fresh repository schema](design.md#1-use-one-repository-database-per-installation) with tenant identities, grants, pages, resources, layers, items, versions and composite ownership constraints. Test restart, foreign parent rejection and refusal to initialise over a legacy data root.
+- [x] 2.3 Replace per-owner routing in the SQLite worker pool with a bounded repository writer and readers. Test WAL, durability, foreign keys, FTS5 support, read-only mode, overload and writer progress under queued reads.
+- [x] 2.4 Build a common atomic commit path for receipts, visible change markers and a protected recovery journal. Inject failures before commit and during journal flush. Verify no partial result, blocked unsafe acknowledgements and repeatable recovery after restart.
+- [x] 2.5 Document the new API, storage layout and startup checks in `server/README.md`. Follow the documented setup with an empty test directory and verify there are no owner databases or provisioned grants.
 
 ## 3. Authenticate engineers and resolve current groups
 

@@ -5,7 +5,7 @@ import manifest from "./package.json" with { type: "json" };
 rmSync("dist", { recursive: true, force: true });
 await build({
   entryPoints: globSync([
-    "src/{main,admin,offline,*.worker}.ts",
+    "src/{main,admin,init,offline,*.worker}.ts",
     "tests/*.test.ts",
     "tests/connected.ts",
     "tests/workload.ts",
