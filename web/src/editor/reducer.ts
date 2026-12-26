@@ -17,6 +17,7 @@ import {
 } from "../model/page";
 import {
   createViewport,
+  findDocument,
   fit,
   hasArea,
   pan,
@@ -66,7 +67,7 @@ export type EditorState = Readonly<{
   revisionVisit: number;
   selectedLayerId: string;
   view: Viewport;
-  fitPending: boolean;
+  pendingFit: "notes" | "document" | null;
   tools: Tools;
   history: PageHistory;
   activeEdit: ActiveEdit | null;
@@ -106,6 +107,7 @@ export type EditorAction =
   | { type: "view/pan"; displacement: Point; start?: Viewport }
   | { type: "view/zoom"; direction: ZoomDirection; anchor?: Point }
   | { type: "view/reset" }
+  | { type: "view/document" }
   | { type: "view/resize"; size: Size }
   | { type: "view/fit" };
 
@@ -118,7 +120,7 @@ export function initialiseEditor(page: Page): EditorState {
     revisionVisit: 0,
     selectedLayerId: top.id,
     view: createViewport(),
-    fitPending: false,
+    pendingFit: null,
     tools: initialTools,
     history: { undo: [], redo: [] },
     activeEdit: null,
@@ -135,14 +137,27 @@ function withPage(
   return page === state.page ? state : { ...state, page, selectedLayerId };
 }
 
-function withView(state: EditorState, view: Viewport, fitPending = false): EditorState {
-  if (view === state.view && fitPending === state.fitPending) return state;
-  return { ...state, view, fitPending };
+function withView(
+  state: EditorState,
+  view: Viewport,
+  pendingFit: EditorState["pendingFit"] = null,
+): EditorState {
+  if (view === state.view && pendingFit === state.pendingFit) return state;
+  return { ...state, view, pendingFit };
 }
 
-function fitVisible(state: EditorState, view: Viewport): EditorState {
+function fitView(
+  state: EditorState,
+  view: Viewport,
+  target: EditorState["pendingFit"],
+): EditorState {
+  if (!target || (target === "document" && !state.revisionId)) return withView(state, view);
   // Wait for layout without retaining stale bounds if the user changes visibility.
-  if (!hasArea(view.size)) return withView(state, view, true);
+  if (!hasArea(view.size)) return withView(state, view, target);
+  if (target === "document") {
+    const revision = selectedRevision(state.page.background, state.revisionId);
+    return withView(state, revision ? findDocument(view, revision.layout.bounds) : view);
+  }
   return withView(state, fit(view, visibleBounds(displayedPage(state))));
 }
 
@@ -191,7 +206,7 @@ function transition(state: EditorState, action: EditorAction): EditorState {
         revisionVisit: state.revisionVisit + 1,
         activeEdit: null,
         selection: null,
-        fitPending: false,
+        pendingFit: null,
       };
     }
     case "selection/start":
@@ -279,10 +294,12 @@ function transition(state: EditorState, action: EditorAction): EditorState {
     case "view/reset":
       return withView(state, reset(state.view));
     case "view/fit":
-      return fitVisible(state, state.view);
+      return fitView(state, state.view, "notes");
+    case "view/document":
+      return fitView(state, state.view, "document");
     case "view/resize": {
       const view = resize(state.view, action.size);
-      return state.fitPending ? fitVisible(state, view) : withView(state, view);
+      return fitView(state, view, state.pendingFit);
     }
   }
 }

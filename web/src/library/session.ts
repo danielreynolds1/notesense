@@ -61,6 +61,8 @@ export class Session {
   ) {
     this.id = named.page.id;
     this.state = initialiseEditor(named.page);
+    if (!base && this.state.revisionId)
+      this.state = reduceEditor(this.state, { type: "view/document" });
     this.title = named.title;
     this.editedAt = base?.entry.editedAt ?? host.now();
   }
@@ -109,6 +111,7 @@ export class Session {
     this.state = next;
     if (
       before.selectedLayerId !== next.selectedLayerId ||
+      before.revisionId !== next.revisionId ||
       before.view.zoom !== next.view.zoom ||
       before.view.centre !== next.view.centre
     )

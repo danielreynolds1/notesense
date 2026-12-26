@@ -1,6 +1,8 @@
 import type { Dispatch } from "react";
 import type { EditorAction } from "../../editor/reducer";
 import type { DocumentBackground } from "../../model/background";
+import { ActionButton } from "../ActionButton";
+import { Icon } from "../Icon";
 
 type Props = {
   background: DocumentBackground;
@@ -29,6 +31,16 @@ export function DocumentBar({ background, revisionId, dispatch }: Props) {
           ))}
         </select>
       </label>
+      <ActionButton
+        variant="text"
+        label="Find document"
+        onClick={() => dispatch({ type: "view/document" })}
+      >
+        <Icon name="page" className="size-4" />
+        <span>
+          Find <span className="icon-nav:hidden">document</span>
+        </span>
+      </ActionButton>
     </section>
   );
 }
