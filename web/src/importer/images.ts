@@ -1,6 +1,7 @@
 import {
   jpegSize,
   pngSize,
+  validPngChunks,
   totalPixels,
   withinImageLimits,
   maxImageBytes,
@@ -24,6 +25,8 @@ function embedded(source: string) {
   const type = header[1]?.toLowerCase() === "png" ? "image/png" : "image/jpeg";
   const size = type === "image/png" ? pngSize(bytes) : jpegSize(bytes);
   if (!size || !withinImageLimits(size)) return null;
+  // Some browser decoders accept a damaged PNG if it still yields pixels.
+  if (type === "image/png" && !validPngChunks(bytes)) return null;
   return { size, bytes, type };
 }
 

@@ -40,12 +40,13 @@ test("malformed, active, external and oversized resources retain a fixed diagnos
     alter((v) => v.setUint32(37, 0x6163544c)),
     alter((v) => v.setUint32(16, 50000)),
     alter((v) => v.setUint32(41, 0)),
+    alter((v) => v.setUint32(v.byteLength - 4, 0)),
     "data:image/svg+xml;base64,PHN2Zy8+",
   ].map((source) => content.image(source, "Missing bar chart", { width: { px: 200 } }));
   const spy = vi.spyOn(globalThis, "createImageBitmap");
   try {
     expect(await resolveImages(content)).toEqual([]);
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled();
     expect(content.warnings).toHaveLength(nodes.length);
     for (const n of nodes) {
       expect(n.text).toBe("Missing bar chart");
@@ -64,6 +65,8 @@ test("cap total pixel work before attempting any extra decode", async () => {
   const large = alter((v) => {
     v.setUint32(16, 4000);
     v.setUint32(20, 4000);
+    // CRC-32 of the fixture's IHDR with its two dimensions set to 4000.
+    v.setUint32(29, 0xee7fe302);
   });
   content.image(large, "first");
   content.image(large, "second");
