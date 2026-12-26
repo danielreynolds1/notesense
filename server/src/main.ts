@@ -1,6 +1,16 @@
 import { resolve } from "node:path";
 import { createServer } from "./app";
 
-const app = createServer(resolve("../web/dist"));
-await app.listen({ host: "127.0.0.1", port: Number(process.env.PORT ?? 3000) });
+process.umask(0o077);
+const app = createServer({
+  webRoot: resolve("../web/dist"),
+  data: resolve(process.env.NOTESENSE_DATA ?? "data"),
+  workers: Number(process.env.NOTESENSE_WORKERS ?? 4),
+});
+try {
+  await app.listen({ host: "127.0.0.1", port: Number(process.env.PORT ?? 3000) });
+} catch (error) {
+  await app.close();
+  throw error;
+}
 for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => void app.close());
