@@ -6,14 +6,14 @@
 The page title SHALL open a flat list of the active library's pages searchable by case-insensitive title substring. Connected account search SHALL also include eligible page content. Users SHALL be able to create, rename and open pages from this list. Titles SHALL be trimmed, nonblank and allowed to repeat. The list SHALL identify the current page, show the most recently edited pages first and distinguish duplicates even when edit times match.
 
 #### Scenario: Find two pages with the same name
-- **GIVEN** two pages named Algebra have the same displayed last edit time
-- **WHEN** the user searches for "GEB"
+- **GIVEN** two pages named Bearing vibration have the same displayed last edit time
+- **WHEN** the user searches for "VIB"
 - **THEN** both rows appear with distinct identifying details and selecting either loads its own notes
 - **AND** clearing the query restores the complete list without changing the open page
 
 #### Scenario: Rename without losing identity
-- **WHEN** the user renames a page to "  Week 2  ", tries a whitespace-only title and then cancels
-- **THEN** the blank title is rejected and the header and row still show Week 2 for the same page
+- **WHEN** the user renames a page to "  Run 2  ", tries a whitespace-only title and then cancels
+- **THEN** the blank title is rejected and the header and row still show Run 2 for the same page
 - **AND** navigating its canvas does not change its last edit time
 
 #### Scenario: Search the active library
