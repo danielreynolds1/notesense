@@ -1,3 +1,4 @@
+import type { AccountSync } from "../sync/account";
 import type { EditorAction } from "../editor/reducer";
 import type { Preview } from "../importer/client";
 import { createPage } from "../model/page";
@@ -27,6 +28,7 @@ function recent(a: Row, b: Row) {
 
 export class Library {
   store: PageStore | null = null;
+  remote: AccountSync | null = null;
   active: Session | null = null;
   readonly sessions = new Map<string, Session>();
   readonly catalogue = new Map<string, Entry>();
@@ -80,9 +82,39 @@ export class Library {
   private async startup() {
     const intent = this.intent;
     await this.ensureStore();
+    await this.remote?.load().catch(() => {});
     const last = await this.store?.preference().catch(() => null);
     if (intent === this.intent && !this.closed)
       await this.fallback(typeof last === "string" ? last : undefined);
+  }
+
+  prepare() {
+    return this.ensureStore();
+  }
+
+  visitGuard() {
+    const { activation, intent, store } = this;
+    return () =>
+      !this.closed &&
+      !this.managing &&
+      this.activation === activation &&
+      this.intent === intent &&
+      this.store === store;
+  }
+
+  received(snapshot: Snapshot) {
+    const { id } = snapshot.entry;
+    this.catalogue.set(id, snapshot.entry);
+    const session = this.sessions.get(id);
+    if (!session) return;
+    if (session === this.active) {
+      session.replace(snapshot);
+      this.activation++;
+    } else {
+      this.sessions.delete(id);
+      void session.dispose();
+    }
+    this.changed();
   }
 
   private async ensureStore() {
@@ -176,6 +208,7 @@ export class Library {
     for (const session of this.sessions.values()) {
       if (session.dirty || session === this.active) rows.set(session.id, session);
     }
+    this.remote?.merge(rows, this.catalogue);
     const search = query.trim().toLowerCase();
     return [...rows.values()]
       .filter((row) => row.title.toLowerCase().includes(search))
@@ -184,7 +217,7 @@ export class Library {
 
   private async fallback(preferred?: string) {
     const intent = ++this.intent;
-    const rows = this.rows();
+    const rows = this.rows().filter((row) => !this.remote || this.catalogue.has(row.id));
     const preferredRow = rows.find((row) => row.id === preferred);
     if (preferredRow) rows.unshift(...rows.splice(rows.indexOf(preferredRow), 1));
     for (const row of rows) {
@@ -258,7 +291,11 @@ export class Library {
 
   async open(id: string) {
     if (this.managing) return false;
-    return this.visit(id, ++this.intent);
+    const intent = ++this.intent;
+    const current = this.visitGuard();
+    if (this.remote && !(await this.remote.open(id, current))) return false;
+    if (this.closed || intent !== this.intent) return false;
+    return this.visit(id, intent);
   }
 
   private async visit(id: string, intent: number, report = true) {
@@ -369,6 +406,7 @@ export class Library {
   saved(session: Session, first: boolean) {
     if (this.sessions.get(session.id) !== session || !session.base) return;
     this.catalogue.set(session.id, session.base.entry);
+    this.remote?.local(session.id);
     if (first && this.active === session) this.rememberActive(session);
   }
 
@@ -438,6 +476,7 @@ export class Library {
       const trashed = await store.trash(base.entry, active.rights!.token, "remove");
       if (this.closed) return;
       this.catalogue.set(active.id, trashed);
+      this.remote?.local(active.id);
       this.sessions.delete(active.id);
       this.trash.schedule();
       await active.dispose();
@@ -495,6 +534,7 @@ export class Library {
       });
       if (this.closed || this.active !== session) return;
       this.catalogue.set(session.id, restored.entry);
+      this.remote?.local(session.id);
       session.replace(restored);
       this.notice = null;
       this.activate(session);
@@ -571,12 +611,14 @@ export class Library {
   }
 
   async resume() {
+    this.remote?.wake();
     await Promise.all([...this.sessions.values()].map((session) => session.rights?.check()));
     await this.refresh();
   }
 
   async close() {
     this.closed = true;
+    this.remote?.stop();
     this.trash.stop();
     this.intent++;
     await Promise.all([...this.sessions.values()].map((session) => session.dispose()));

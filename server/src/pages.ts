@@ -104,6 +104,18 @@ export function active(db: Db, id: string, version?: string) {
   return head;
 }
 
+export function readHead(db: Db, id: string, version?: string): Head {
+  const {
+    title,
+    generation,
+    version: current,
+    editedAt,
+    sequence,
+    expiresAt,
+  } = active(db, id, version);
+  return { id, title, version: current, generation, editedAt, sequence, expiresAt };
+}
+
 export function readPage(db: Db, id: string, version?: string, metadataOnly = false): RemotePage {
   return transaction(
     db,

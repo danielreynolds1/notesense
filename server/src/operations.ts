@@ -2,7 +2,7 @@ import { search } from "./search";
 import { list, changes } from "./catalogue";
 import { maintain } from "./maintenance";
 import { publish } from "./publication";
-import { availability, readPage, readItems, readObject } from "./pages";
+import { availability, readHead, readPage, readItems, readObject } from "./pages";
 import { stage, progress } from "./uploads";
 import { sessions } from "./sessions";
 import { identity, provision, settings, type Db } from "./database";
@@ -22,6 +22,7 @@ export function operations(root: string) {
     },
     write: { settings, identity, stage, publish, maintain },
     read: {
+      readHead,
       availability,
       search,
       settings,

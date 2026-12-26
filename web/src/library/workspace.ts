@@ -1,5 +1,6 @@
 import { openAccount, openDatabase } from "../storage/database";
 import { localStore } from "../storage/local";
+import { AccountSync } from "../sync/account";
 import { removeDownloads } from "../sync/cache";
 import { initialiseEpoch } from "../sync/queue";
 import { Client, beginSignIn, sessionInfo, revoke } from "../sync/client";
@@ -10,6 +11,7 @@ import { Library } from "./library";
 type Access = Omit<Account, "csrf">;
 type Profile = { access: Access; selected: boolean } | { locked: string };
 const profileKey = "notesense.profile";
+const selectionKey = "notesense.selectedLibrary";
 function profile(): Profile | null {
   try {
     const raw = localStorage.getItem(profileKey);
@@ -142,15 +144,19 @@ export class Workspace {
   private resetClient() {
     this.client?.stop();
     this.client = null;
+    this.account?.remote?.connect(null);
   }
   private lock() {
     this.refreshAbort?.abort();
     this.resetClient();
     const old = this.account;
+    sessionStorage.removeItem(selectionKey);
     this.access = null;
     this.account = null;
     this.library = this.browser;
     if (old) {
+      old.remote?.stop();
+      old.remote = null;
       // Settle before React unmounts the editor. A quota failure in another
       // tab remains accessible only after this same owner authenticates again.
       this.held.set(old.owner!, old);
@@ -182,6 +188,8 @@ export class Workspace {
           },
         );
     }
+    this.account.remote ??= new AccountSync(this.account);
+    this.account.remote.connect(this.client);
     this.changed();
   }
   async refresh(initial = false): Promise<void> {
@@ -232,7 +240,10 @@ export class Workspace {
         this.connect(prior.access, null);
       } else this.changed();
     }
-    if (initial && selected && !this.browser.unsafe && this.access) await this.select(true);
+    if (initial && this.access && !this.browser.unsafe) {
+      const tab = sessionStorage.getItem(selectionKey);
+      if (tab === this.access.owner || (!tab && selected)) await this.select(true);
+    }
   }
 
   private async safe() {
@@ -265,6 +276,7 @@ export class Workspace {
       if (!(await this.safe()) || !this.valid(access.context) || this.access !== access) return;
       const previous = this.library;
       save({ access, selected: account });
+      sessionStorage.setItem(selectionKey, account ? access.owner : "browser");
       this.library = next;
       this.changed();
       await previous.suspend();
@@ -280,6 +292,7 @@ export class Workspace {
       result = await copySaved(this.browser, account, client, selection, fresh, allowed);
       if (result === "copied" && allowed() && this.access && client.current()) {
         save({ access: this.access, selected: true });
+        sessionStorage.setItem(selectionKey, this.access.owner);
         this.library = account;
         this.changed();
         await this.browser.suspend();
@@ -300,6 +313,8 @@ export class Workspace {
         if (removed.length) {
           await account.close();
           this.account = this.make(access.owner);
+          this.account.remote = new AccountSync(this.account);
+          this.account.remote.connect(this.client);
         }
         this.message =
           "Removed " +

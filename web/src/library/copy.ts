@@ -60,6 +60,10 @@ export async function copySaved(
   } finally {
     await owner.release();
   }
-  if (allowed()) await account.open(id);
+  if (allowed()) {
+    await account.refresh();
+    account.remote?.local(id);
+    await account.open(id);
+  }
   return "copied";
 }

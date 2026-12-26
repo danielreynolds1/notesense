@@ -51,6 +51,14 @@ export function routes(app: FastifyInstance, pool: Pool, clock?: () => number, r
       },
     });
   }
+  app.get<Call>(api + "/pages/:id/head", async (req) =>
+    pool.read(
+      req.account.owner,
+      "readHead",
+      token(req.params.id),
+      req.query.version === undefined ? undefined : token(req.query.version),
+    ),
+  );
   app.get<Call>(api + "/pages/:id/availability", async (req) =>
     pool.read(req.account.owner, "availability", token(req.params.id)),
   );

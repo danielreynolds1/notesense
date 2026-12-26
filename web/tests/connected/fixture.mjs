@@ -124,3 +124,29 @@ export async function copy(page, fresh = false) {
   await page.getByRole("searchbox").waitFor({ state: "hidden" });
   await saved(page);
 }
+
+export const synced = async (page) => {
+  try {
+    await button(page, /^Save details, Saved locally, Synced/).waitFor({ timeout: 10000 });
+  } catch (error) {
+    const info = await page.locator("body").innerText();
+    throw new Error(info.slice(0, 400), { cause: error });
+  }
+};
+export async function signed(device) {
+  const { context, open } = await device();
+  const page = await open();
+  await signIn(page);
+  await select(page);
+  return { page, context, open, name: "notesense-account-" + (await session(page)).owner };
+}
+export async function dot(page) {
+  await button(page, "Pen").click();
+  await page.getByRole("application").click();
+  await saved(page);
+}
+export async function current(page, title) {
+  await page.getByRole("list", { name: "Recent pages" }).getByText(title, { exact: true }).click();
+  await page.getByRole("searchbox").waitFor({ state: "hidden" });
+  await button(page, "Pages, " + title).waitFor();
+}

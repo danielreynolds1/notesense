@@ -5,6 +5,7 @@ import { retention } from "../../storage/trash";
 import { ActionButton } from "../ActionButton";
 import { Icon } from "../Icon";
 import { ImportDialog } from "./ImportDialog";
+import { SyncDetails } from "./SyncDetails";
 import { LibraryPicker } from "./LibraryPicker";
 import { PageActions } from "./PageActions";
 import { detail, status } from "./status";
@@ -175,6 +176,7 @@ export function PagePanel({ library, active, details, close }: Props) {
             <p className="text-xs leading-5 text-muted">{localOnly}</p>
           </div>
         )}
+        <SyncDetails library={library} active={active} />
         <PageWarnings library={library} active={active} />
         <input
           className={field}
@@ -194,7 +196,7 @@ export function PagePanel({ library, active, details, close }: Props) {
           }}
         />
         <ul aria-label="Recent pages" className="flex flex-col gap-1">
-          {filtered.map((row) => {
+          {filtered.slice(0, 50).map((row) => {
             const current = row.id === active.id;
             const session = library.sessions.get(row.id);
             const problem = library.unreadable.get(row.id);
@@ -220,6 +222,11 @@ export function PagePanel({ library, active, details, close }: Props) {
                         {detail(row, rows)}
                       </span>
                       <span className="block text-xs text-selection-ink">
+                        {library.owner &&
+                          !current &&
+                          (library.catalogue.has(row.id)
+                            ? "Available offline"
+                            : "Needs connection")}
                         {current && (active.readOnly ? "Current · Reopen" : "Current")}
                         {session?.dirty && (current ? " · " : "") + status(session)}
                       </span>

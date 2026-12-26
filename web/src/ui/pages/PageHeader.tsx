@@ -3,6 +3,8 @@ import type { Library } from "../../library/library";
 import type { Session } from "../../library/session";
 import { Icon } from "../Icon";
 import { PagePanel } from "./PagePanel";
+import { useWorkspace } from "../workspace";
+import { syncStatus } from "./SyncDetails";
 import { feedback } from "./status";
 
 type Props = { library: Library; active: Session };
@@ -10,6 +12,11 @@ type Props = { library: Library; active: Session };
 export function PageHeader({ library, active }: Props) {
   const [panel, setPanel] = useState<"pages" | "details" | null>(null);
   const { primary, warning, alert } = feedback(library, active);
+  const workspace = useWorkspace();
+  const sync = syncStatus(library, active, workspace?.offline);
+  const other =
+    library.remote && [...library.remote.failures.keys()].some((id) => id !== active.id);
+  const summary = sync + (other ? " · Other sync failed" : "");
   return (
     <>
       <h1 className="min-w-0 border-l border-line pl-3 text-base font-medium stacked:pl-1 stacked:text-sm">
@@ -32,7 +39,12 @@ export function PageHeader({ library, active }: Props) {
       </h1>
       <button
         type="button"
-        aria-label={"Save details, " + primary + (warning ? ", " + warning : "")}
+        aria-label={
+          "Save details, " +
+          primary +
+          (warning ? ", " + warning : "") +
+          (summary ? ", " + summary : "")
+        }
         aria-haspopup="dialog"
         aria-expanded={panel === "details"}
         onClick={(event) => {
@@ -57,9 +69,14 @@ export function PageHeader({ library, active }: Props) {
           aria-label="Save status"
           aria-live="polite"
           aria-atomic="true"
-          className="inline-flex items-center gap-1.5"
+          className={
+            sync
+              ? "inline-flex max-w-40 flex-col items-end text-right leading-tight stacked:max-w-32"
+              : "inline-flex items-center gap-1.5"
+          }
         >
           <span>{primary}</span>
+          {summary && <span className="text-selection-ink">{summary}</span>}
           {warning && (
             <span
               className={`rounded-md px-1.5 py-1 ${alert ? "bg-red-50 text-red-800" : "bg-selection text-selection-ink"}`}
