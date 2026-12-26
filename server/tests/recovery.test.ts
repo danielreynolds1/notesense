@@ -185,9 +185,13 @@ test("run the recovery commands, revoke sessions and cursors, refuse stale write
   const idp = await issuer();
   t.after(() => idp.close());
   const app = service(root, idp);
+  t.after(() => app.close());
   const a = await login(app);
   const { owner, epoch } = a.account;
   const db = openLibrary(root, owner);
+  t.after(() => {
+    if (db.isOpen) db.close();
+  });
   const request = await create(db, epoch);
   const initial = await publish(db, request, 1);
   const cursor = list(db, "active").changes;
@@ -216,6 +220,9 @@ test("run the recovery commands, revoke sessions and cursors, refuse stale write
     assert.equal(fresh.account.owner, owner);
     assert.notEqual(fresh.account.epoch, epoch);
     const check = openLibrary(dest, owner);
+    t.after(() => {
+      if (check.isOpen) check.close();
+    });
     assert.throws(() => changes(check, cursor), { code: "cursor" });
     await assert.rejects(publish(check, request), { code: "epoch" });
     await assert.rejects(publish(check, pending), { code: "epoch" });

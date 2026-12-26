@@ -24,7 +24,7 @@ const editText = (text: string) =>
       content: [{ type: "paragraph", attrs: { align: "left" }, content: [{ type: "text", text }] }],
     }),
   );
-const attached = attachItems(page, "notes", new Set([labelA.id]), "one", "Q2");
+const attached = attachItems(page, "notes", new Set([labelA.id]), "one", "bearing-rms");
 const added = (id: string, index: number): Patch => ({
   formatVersion: 2,
   layers: [{ id, put: [encodeItem(arrow)], insert: [[index, arrow.id]] }],

@@ -61,7 +61,7 @@ test("restore a live backup, keep newer offline and acknowledged device work, th
   await rename(page, "Reef updated after backup");
   await synced(page);
   await openPanel(page);
-  await current(page, "Growth");
+  await current(page, "Bearing vibration");
   await synced(page);
   await context.setOffline(true);
   await rename(page, "Offline lesson");
@@ -76,7 +76,7 @@ test("restore a live backup, keep newer offline and acknowledged device work, th
   const access = await session(check.page);
   assert.equal(access.owner, old.owner);
   assert.notEqual(access.epoch, old.epoch);
-  assert.deepEqual(await lookup(check.page, "Dolphin"), [[id("Growth"), "note"]]);
+  assert.deepEqual(await lookup(check.page, "Dolphin"), [[id("Bearing vibration"), "note"]]);
   assert.deepEqual(await lookup(check.page, "Reef"), [[id("Reef"), "title"]]);
   for (const query of ["Remove afterwards", "updated after backup", "Offline lesson"])
     assert.deepEqual(await lookup(check.page, query), []);
@@ -104,7 +104,7 @@ test("restore a live backup, keep newer offline and acknowledged device work, th
   const queued = await readRows(page, name, "pending");
   assert.equal(queued.length, 1);
   const copy = queued[0].id;
-  assert.notEqual(copy, id("Growth"));
+  assert.notEqual(copy, id("Bearing vibration"));
   assert.deepEqual(await lookup(check.page, "Offline lesson"), []);
 
   await app.restart(recovered);
@@ -114,7 +114,7 @@ test("restore a live backup, keep newer offline and acknowledged device work, th
   assert.deepEqual(await lookup(check.page, "Offline lesson"), [[copy, "title"]]);
   assert.deepEqual(
     await lookup(check.page, "Dolphin"),
-    [copy, id("Growth")].sort().map((id) => [id, "note"]),
+    [copy, id("Bearing vibration")].sort().map((id) => [id, "note"]),
   );
   await review("Reef updated after backup").click();
   const created = page.waitForResponse(

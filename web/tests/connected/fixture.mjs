@@ -116,7 +116,7 @@ export async function readRows(page, name, store) {
 export async function preview(
   page,
   append = false,
-  path = append ? "tests/fixtures/lesson.md" : "tests/fixtures/worksheet.html",
+  path = append ? "tests/fixtures/bearing-vibration.md" : "tests/fixtures/bearing-vibration.html",
 ) {
   await openPanel(page);
   await button(page, append ? "Import background revision" : "Import document").click();

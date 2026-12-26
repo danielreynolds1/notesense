@@ -31,7 +31,7 @@ export function lesson(text: string, id = "one") {
   const source = {
     ...first.source,
     bytes: new TextEncoder().encode(
-      '<img alt="Three increasing bars" src="data:image/png;base64,' +
+      '<img alt="Bearing velocity in mm/s over 100 s, peaking at 60 s" src="data:image/png;base64,' +
         Buffer.from(first.assets[0]!.bytes).toString("base64") +
         '"><p>' +
         text +

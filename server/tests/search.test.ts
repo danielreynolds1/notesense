@@ -83,7 +83,7 @@ test("one match per page, title then note then worksheet, only the latest import
   const { db, epoch } = library(temporary(t));
   try {
     const make = (id: string, withNote: boolean) => {
-      const page = createPage(id, "notes", lesson("Answer"));
+      const page = createPage(id, "notes", lesson("Signal"));
       return withNote
         ? updateLayer(page, "notes", (l) => ({ ...l, items: [label, { ...label, id: "repeat" }] }))
         : page;
@@ -92,11 +92,11 @@ test("one match per page, title then note then worksheet, only the latest import
       const page = make(id, id !== "worksheet");
       await publish(
         db,
-        await create(db, epoch, { page, title: id === "title" ? "Answer" : "Identical" }),
+        await create(db, epoch, { page, title: id === "title" ? "Signal" : "Identical" }),
         1,
       );
     }
-    const result = search(db, { query: "answer" });
+    const result = search(db, { query: "Signal" });
     assert.deepEqual(
       result.rows.map((r) => [r.id, r.field, r.edition]),
       [
@@ -122,7 +122,7 @@ test("cursor traversal covers every distinct ID, ignoring expired snapshots and 
       patch.layers[0]!.order = [label.id];
       await publish(db, write(epoch, id, null, patch), 5);
     }
-    for (const query of ["same", "answer", "a", "am"]) {
+    for (const query of ["same", "Signal", "a", "am"]) {
       const found: Hit[] = [];
       let page = search(db, { query });
       for (;;) {

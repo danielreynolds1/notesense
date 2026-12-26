@@ -88,7 +88,7 @@ test("an expired session during upload leaves the edition available until the ow
   const redirect = page.waitForResponse((r) => r.url().includes("/api/v1/callback"));
   await button(page, "Sign in again").click();
   await redirect;
-  await button(page, "Pages, Growth").waitFor();
+  await button(page, "Pages, Bearing vibration").waitFor();
   await synced(page);
   assert.equal((await readRows(page, name, "pending")).length, 0);
   inspect(data, owner, (db) => {

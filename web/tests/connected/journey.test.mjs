@@ -49,10 +49,10 @@ async function prepare(device, url) {
   assert.equal(counts.images, 2);
   await fixture.close();
   const page = await open();
-  await button(page, "Pages, Growth").waitFor();
+  await button(page, "Pages, Bearing vibration").waitFor();
   await signIn(page);
   const account = await session(page);
-  assert.deepEqual(await lookup(page, "highest value"), []);
+  assert.deepEqual(await lookup(page, "occurred at 120 s"), []);
   await copy(page);
   await synced(page);
   return { page, context, id, open, name: "notesense-account-" + account.owner };
@@ -122,10 +122,11 @@ test("a two-device illustrated worksheet stays editable and searchable through c
   const tablet = await signed(device);
   tablet.context.setDefaultTimeout(15000);
   const lesson = [[id, "worksheet"]];
-  assert.deepEqual(await lookup(page, "highest value"), lesson);
+  assert.deepEqual(await lookup(page, "occurred at 120 s"), lesson);
+  assert.deepEqual(await lookup(page, "occurred at 60 s"), []);
   assert.deepEqual(await lookup(page, "Dolphin"), []);
   await openPanel(tablet.page);
-  await current(tablet.page, "Growth");
+  await current(tablet.page, "Bearing vibration");
   await synced(tablet.page);
   const transfer = await checkDot(laptop, tablet);
   t.diagnostic(
@@ -135,7 +136,7 @@ test("a two-device illustrated worksheet stays editable and searchable through c
       transfer.received +
       " bytes.",
   );
-  assert.deepEqual(await lookup(tablet.page, "highest value"), lesson);
+  assert.deepEqual(await lookup(tablet.page, "occurred at 120 s"), lesson);
   await offlineJourney(t, app, device, advance, laptop, tablet, transfer.id);
 });
 
@@ -146,7 +147,7 @@ async function offlineJourney(t, app, device, advance, laptop, tablet, dotId) {
   await context.setOffline(true);
   await textNote(page, "Dolphin anatomy");
   await page.reload();
-  await button(page, "Pages, Growth").waitFor();
+  await button(page, "Pages, Bearing vibration").waitFor();
   await page.locator("[data-text-id]").filter({ hasText: "Dolphin anatomy" }).waitFor();
   assert.equal((await readRows(page, name, "images")).length, 2);
   assert.equal((await readRows(page, name, "pending")).length, 1);
@@ -203,7 +204,7 @@ async function offlineJourney(t, app, device, advance, laptop, tablet, dotId) {
 
   app.config.subject = "Bob";
   const other = await signed(device);
-  for (const query of ["Dolphin", "highest value", "Laptop version"])
+  for (const query of ["Dolphin", "occurred at 120 s", "Laptop version"])
     assert.deepEqual(await lookup(other.page, query), []);
   await other.context.close();
   app.config.subject = "Alice";
@@ -213,7 +214,7 @@ async function offlineJourney(t, app, device, advance, laptop, tablet, dotId) {
     .getByText(/^Expires /)
     .waitFor();
   assert.deepEqual(await lookup(page, "olph"), [[copyId, "note"]]);
-  assert.deepEqual(await lookup(page, "highest value"), [[copyId, "worksheet"]]);
+  assert.deepEqual(await lookup(page, "occurred at 120 s"), [[copyId, "worksheet"]]);
   advance(720 * 3600000);
   await app.restart();
   const after = await signed(device);

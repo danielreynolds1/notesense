@@ -38,19 +38,19 @@ test("download a listed worksheet on demand and reuse both editions when receivi
   const received = [];
   second.page.on("request", (req) => received.push(req));
   await openPanel(second.page);
-  const growth = second.page
+  const report = second.page
     .getByRole("list", { name: "Recent pages" })
-    .getByText("Growth", { exact: true });
-  await growth.waitFor();
+    .getByText("Bearing vibration", { exact: true });
+  await report.waitFor();
   assert.equal((await readRows(second.page, second.name, "images")).length, 0);
   assert.equal(received.filter((r) => r.url().includes("/objects/")).length, 0);
   await second.context.setOffline(true);
-  await growth.click();
+  await report.click();
   await second.page.getByText(/^Connect to download this page/).waitFor();
   assert.equal((await readRows(second.page, second.name, "catalogue")).length, 0);
   await second.context.setOffline(false);
   await second.page.getByText(/Alice.*Offline/).waitFor({ state: "hidden" });
-  await current(second.page, "Growth");
+  await current(second.page, "Bearing vibration");
   await synced(second.page);
   assert.equal(received.filter((r) => r.url().includes("/objects/")).length, 6);
   assert.equal((await readRows(second.page, second.name, "images")).length, 2);
@@ -75,7 +75,7 @@ test("download a listed worksheet on demand and reuse both editions when receivi
   assert.equal(received.filter((r) => r.url().includes("/objects/")).length, 0);
   await second.context.setOffline(true);
   await second.page.reload();
-  await button(second.page, "Pages, Growth").waitFor();
+  await button(second.page, "Pages, Bearing vibration").waitFor();
   await button(second.page, "Fit visible notes").click();
   assert.equal((await readRows(second.page, second.name, "images")).length, 2);
   await second.page.locator("[data-stroke-id]").first().waitFor({ state: "attached" });
@@ -94,7 +94,7 @@ test("a second tab can remove a clean download while an offline edition stays pr
   await button(peer, /^Save details, Read-only/).waitFor();
   await select(peer, false);
   await context.setOffline(true);
-  await preview(page, false, "tests/fixtures/lesson.md");
+  await preview(page, false, "tests/fixtures/bearing-vibration.md");
   await accept(page);
   await openPanel(peer);
   await peer.getByText("Offline storage", { exact: true }).click();
@@ -104,5 +104,5 @@ test("a second tab can remove a clean download while an offline edition stays pr
   assert.equal((await readRows(peer, name, "backgrounds")).length, 1);
   assert.equal((await readRows(peer, name, "pending")).length, 1);
   await page.reload();
-  await button(page, "Pages, Measuring growth").waitFor();
+  await button(page, "Pages, Bearing vibration review").waitFor();
 });

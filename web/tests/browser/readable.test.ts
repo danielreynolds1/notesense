@@ -1,8 +1,8 @@
 import { expect, test, vi } from "vitest";
 import { prepareDocument } from "../../src/importer/client";
 import { printed, readable } from "../../src/importer/readable";
-import worksheet from "../fixtures/worksheet.html?raw";
-import lesson from "../fixtures/lesson.md?raw";
+import report from "../fixtures/bearing-vibration.html?raw";
+import correction from "../fixtures/bearing-vibration.md?raw";
 import hostile from "../fixtures/untrusted.html?raw";
 
 async function extract(input: string, format: "html" | "markdown") {
@@ -16,16 +16,16 @@ async function extract(input: string, format: "html" | "markdown") {
   return fragments;
 }
 test("shared converter agrees with saved HTML and Markdown through wrapping and images", async () => {
-  for (const [text, format] of [
-    [worksheet, "html"],
-    [lesson, "markdown"],
+  for (const [text, format, seconds] of [
+    [report, "html", 60],
+    [correction, "markdown", 120],
   ] as const) {
     const result = await extract(text, format);
-    expect(result).toContain("Circle the highest value.");
+    expect(result).toContain(`The peak vibration occurred at ${seconds} s.`);
     expect(result.join(" ")).not.toMatch(
-      /Q2|base64|Three increasing bars|example.invalid|not-searchable/,
+      /vibration-trace|bearing-rms|base64|Bearing velocity in mm|example.invalid|not-searchable/,
     );
-    expect(result).toContain("Measuring growth");
+    expect(result.join(" ")).toContain("RMS velocity");
   }
 });
 test("preserve literal code, nested labels and cell boundaries", async () => {
@@ -49,10 +49,8 @@ test("a visible placeholder is text, tiny or discarded attributes are not", asyn
   try {
     const text = (await extract(hostile, "html")).join(" ");
     expect(text).toContain("Keep the link label");
-    expect(text).not.toMatch(/worksheet-canary|localStorage|url\(|Submit answers/);
-    expect(send.mock.calls.some((call) => String(call[0]).includes("worksheet-canary"))).toBe(
-      false,
-    );
+    expect(text).not.toMatch(/analysis-canary|localStorage|url\(|Submit report/);
+    expect(send.mock.calls.some((call) => String(call[0]).includes("analysis-canary"))).toBe(false);
   } finally {
     send.mockRestore();
   }

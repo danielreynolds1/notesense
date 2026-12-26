@@ -27,18 +27,18 @@ test("edited fragments agree with an external-content rebuild and ink never reto
         )
         .all('"' + token + '"');
     assert.equal(hits("dol").length, 1);
-    assert.equal(hits("ans").length, 2);
+    assert.equal(hits("sig").length, 2);
     // No SQL row changes, including FTS shadow tables, for identical text.
     const changes = () => db.prepare("SELECT total_changes() AS n").get()!.n;
     const before = changes();
     transaction(db, () =>
       project(db, manifest, [
         ["notes", encodeItem(line)],
-        ["answers", { ...label, bounds: { ...label.bounds, left: 37 } }],
+        ["findings", { ...label, bounds: { ...label.bounds, left: 37 } }],
       ]),
     );
     assert.equal(changes(), before);
-    const next = updateLayer(page, "answers", (l) => ({
+    const next = updateLayer(page, "findings", (l) => ({
       ...l,
       items: [
         {
@@ -68,8 +68,8 @@ test("edited fragments agree with an external-content rebuild and ink never reto
     assert.equal(hits("dol")[0]!.field, "note");
     assert.equal(hits("wha")[0]!.source, "two");
     assert.equal(hits("mat").length, 0);
-    assert.equal(hits("ans").length, 1);
-    const snapshot = () => ["mat", "bio", "dol", "wha", "ans", "cel"].map(hits);
+    assert.equal(hits("sig").length, 1);
+    const snapshot = () => ["mat", "bio", "dol", "wha", "sig", "cel"].map(hits);
     const expected = snapshot();
     checkIndex(db);
     // Simulate a damaged inverted index while retaining canonical text.

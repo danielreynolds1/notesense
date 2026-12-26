@@ -88,7 +88,7 @@ test("account preview and cancellation never send document bytes or searchable w
   await preview(page, true);
   await accept(page, true);
   await page.reload();
-  await button(page, "Pages, Growth").waitFor();
+  await button(page, "Pages, Bearing vibration").waitFor();
   assert.equal((await readRows(page, name, "backgrounds")).length, 2);
   assert.equal((await readRows(page, name, "pending")).length, 1);
   assert.deepEqual(traffic, []);

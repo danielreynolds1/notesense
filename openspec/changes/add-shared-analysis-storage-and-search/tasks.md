@@ -4,10 +4,10 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 1. Establish the regression baseline
 
-- [ ] 1.1 Update `web/tests/browser/readable.test.ts` to use the bearing HTML and Markdown fixtures, current canary and measured phrases. Run that suite and confirm hostile content, text boundaries and source mismatches still fail safely.
-- [ ] 1.2 Align the illustrated source and approved image description in `server/tests/writes.ts`, the anchor in the conflict fixture and the Findings/Signal expectations in projection and search. Run the affected suites, including rejection of a deliberately mismatched layout.
-- [ ] 1.3 Replace obsolete fixture paths, titles and assertions in the connected harness. Run the two-report flow and verify HTML import, Markdown correction and latest-only search without changing user-authored legacy examples.
-- [ ] 1.4 Make service and issuer cleanup unconditional in recovery tests. Reproduce an interrupted test and verify the server test runner exits without a forced exit. Record the starting results of both packages' `pnpm run check` and the connected suite.
+- [x] 1.1 Update `web/tests/browser/readable.test.ts` to use the bearing HTML and Markdown fixtures, current canary and measured phrases. Run that suite and confirm hostile content, text boundaries and source mismatches still fail safely.
+- [x] 1.2 Align the illustrated source and approved image description in `server/tests/writes.ts`, the anchor in the conflict fixture and the Findings/Signal expectations in projection and search. Run the affected suites, including rejection of a deliberately mismatched layout.
+- [x] 1.3 Replace obsolete fixture paths, titles and assertions in the connected harness. Run the two-report flow and verify HTML import, Markdown correction and latest-only search without changing user-authored legacy examples.
+- [x] 1.4 Make service and issuer cleanup unconditional in recovery tests. Reproduce an interrupted test and verify the server test runner exits without a forced exit. Record the starting results of both packages' `pnpm run check` and the connected suite.
 
 ## 2. Define the replacement protocol and store
 
