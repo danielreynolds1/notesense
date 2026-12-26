@@ -58,3 +58,11 @@ Run `pnpm run build && node --test dist/tests/uploads.test.js dist/tests/reads.t
 4. Fetch `GET /pages/page?manifest=1` for references or omit the flag to include editable item values. POST the returned version and up to 4,096 missing layer and item ID pairs to `/pages/page/items`. Use `GET /pages/page/objects/object?version=<version>` for a referenced object. On HTTP 412 discard the partial download and restart at the new head. Validate identities, checksums and document structure before installing the result.
 
 Only a published, active page grants access to its objects. The server serves them as inert attachments. Unpublished bytes never appear in catalogue or search results.
+
+## Search text
+
+Search matches a literal substring of the current title, completed text boxes and the latest published worksheet. It folds Unicode case and normalises composed accents, so “oLpH” finds “Dolphin” and “STRASSE” finds “Straße”. It preserves accents, punctuation and displayed code. Bold inside a word and automatic line wrapping keep words intact. Explicit breaks, list items, paragraphs, separate boxes and table cells stay distinct. “Dol” and “phin” in neighbouring cells do not form a hit.
+
+The import reader checks the logical HTML or Markdown blocks against the frozen layout in a bounded worker. A visible link label or placeholder caption contributes text. A link destination, script, discarded attribute, anchor ID, filename as metadata or embedded image supplies none. A filename used as the actual page title remains searchable as a title. The service rejects a mismatch before publication. Viewing an older edition on a device never changes the index.
+
+Ink, uncommitted drafts, earlier saves and Trash supply no matches. Each owner has a separate FTS5 index. Only changed strings are retokenised. Rebuild from the text rows and check agreement before serving a recovered library. In `server/` run `pnpm run build && node --test dist/tests/{fragments,extract,normalise,projection}.test.js`. In `web/` run `pnpm exec vitest run tests/browser/readable.test.ts` to compare real editor previews with extracted text.

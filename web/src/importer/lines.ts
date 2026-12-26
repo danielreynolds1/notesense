@@ -1,5 +1,5 @@
 import type { Drawing, Region } from "../model/background";
-import type { Block, Style } from "./content";
+import { textChunks, type Block, type Style } from "./content";
 import { imageSize } from "./images";
 import { Typesetter, type Word } from "./typography";
 
@@ -49,11 +49,7 @@ export class Lines {
       this.addPiece({ image: node, width, ascent: height, descent: 0 });
     } else if (node.kind === "text") {
       const text = node.text ?? "";
-      if (text.length > 1_000_000) throw new Error("Shorten this text block before importing.");
-      const chunks = style.preserve
-        ? text.match(/[^\n]+|\n/g)
-        : text.match(/[^ \t\r\n\f]+|[ \t\r\n\f]+/g);
-      for (const chunk of chunks ?? []) {
+      for (const chunk of textChunks(text, style.preserve)) {
         if (!style.preserve && /^[ \t\r\n\f]/.test(chunk)) {
           this.space = style;
           continue;

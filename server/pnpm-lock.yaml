@@ -197,6 +197,9 @@ importers:
       openid-client:
         specifier: 6.9.1
         version: 6.9.1
+      unicode-case-folding:
+        specifier: 2.1.0
+        version: 2.1.0
     devDependencies:
       '@types/node':
         specifier: 26.6.12
@@ -1053,6 +1056,9 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
+  unicode-case-folding@2.1.0:
+    resolution: {integrity: sha512-2eASTy6/kWvKIQbh4QSbfDN7yoT9QhV083XaOg1Yn7jFCX81R1OnuAr13G2nNYC/BOzeIDCfjj0uC39P/R5Sxw==}
+
 snapshots:
 
   '@esbuild/aix-ppc64@0.28.2':
@@ -1681,3 +1687,5 @@ snapshots:
       '@typescript/typescript-win32-x64': 7.1.2
 
   undici-types@8.9.0: {}
+
+  unicode-case-folding@2.1.0: {}

@@ -27,12 +27,12 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 4. Derive and maintain searchable text
 
-- [ ] 4.1 Extract title and committed rich-text fragments in stable order. Test inline formatting, wrapped words, nested lists, hard breaks, separate boxes, non-text items and unfinished drafts against [eligible content](specs/page-search/spec.md).
-- [ ] 4.2 Share the bounded, passive HTML and Markdown conversion before wrapping. Test headings, cells, code, link labels, placeholders and literal markup. Verify discarded attributes, URLs, scripts, marker keys and image bytes provide no hits or resource requests.
-- [ ] 4.3 Verify imported fragments against the approved layout in an isolated worker, including existing format 2 documents. Test both historical fixtures and mismatched or unsupported input, preserving the approved layout and refusing unsafe publication.
-- [ ] 4.4 Normalise text and queries consistently and map matches back to readable excerpts. Test Unicode case folding, combining accents, punctuation, non-BMP characters, whitespace trimming and length changes without shifting or splitting the displayed match.
-- [ ] 4.5 Add the per-account external-content trigram index, incremental fragment replacement, integrity check and rebuild. Compare rebuilt and incremental results after renames, changed boxes and edition switches. Count zero retokenised fragments for ink, movement and other non-text changes.
-- [ ] 4.6 Document indexed fields, boundaries, excluded material and the newest published edition rule. Check the examples against the same HTML, Markdown and typed-note fixtures.
+- [x] 4.1 Extract title and committed rich-text fragments in stable order. Test inline formatting, wrapped words, nested lists, hard breaks, separate boxes, non-text items and unfinished drafts against [eligible content](specs/page-search/spec.md).
+- [x] 4.2 Share the bounded, passive HTML and Markdown conversion before wrapping. Test headings, cells, code, link labels, placeholders and literal markup. Verify discarded attributes, URLs, scripts, marker keys and image bytes provide no hits or resource requests.
+- [x] 4.3 Verify imported fragments against the approved layout in an isolated worker, including existing format 2 documents. Test both historical fixtures and mismatched or unsupported input, preserving the approved layout and refusing unsafe publication.
+- [x] 4.4 Normalise text and queries consistently and map matches back to readable excerpts. Test Unicode case folding, combining accents, punctuation, non-BMP characters, whitespace trimming and length changes without shifting or splitting the displayed match.
+- [x] 4.5 Add the per-account external-content trigram index, incremental fragment replacement, integrity check and rebuild. Compare rebuilt and incremental results after renames, changed boxes and edition switches. Count zero retokenised fragments for ink, movement and other non-text changes.
+- [x] 4.6 Document indexed fields, boundaries, excluded material and the newest published edition rule. Check the examples against the same HTML, Markdown and typed-note fixtures.
 
 ## 5. Publish updates, lifecycle changes and receipts atomically
 

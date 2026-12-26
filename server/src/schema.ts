@@ -35,3 +35,24 @@ export const pages = `
     part INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(upload,part)
   ) STRICT, WITHOUT ROWID;
 `;
+
+export const searchIndex = `
+  CREATE TABLE fragments (
+    id INTEGER PRIMARY KEY, page TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+    field TEXT NOT NULL, source TEXT NOT NULL, part INTEGER NOT NULL, position INTEGER NOT NULL,
+    display TEXT NOT NULL, normal TEXT NOT NULL, UNIQUE(page,field,source,part)
+  ) STRICT;
+  CREATE VIRTUAL TABLE lookup USING fts5(
+    normal,content='fragments',content_rowid='id',tokenize='trigram case_sensitive 1',detail=none,columnsize=0
+  );
+  CREATE TRIGGER index_fragment AFTER INSERT ON fragments BEGIN
+    INSERT INTO lookup(rowid,normal) VALUES(new.id,new.normal);
+  END;
+  CREATE TRIGGER unindex_fragment AFTER DELETE ON fragments BEGIN
+    INSERT INTO lookup(lookup,rowid,normal) VALUES('delete',old.id,old.normal);
+  END;
+  CREATE TRIGGER update_fragment AFTER UPDATE OF normal ON fragments WHEN old.normal<>new.normal BEGIN
+    INSERT INTO lookup(lookup,rowid,normal) VALUES('delete',old.id,old.normal);
+    INSERT INTO lookup(rowid,normal) VALUES(new.id,new.normal);
+  END;
+`;

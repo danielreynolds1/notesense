@@ -106,3 +106,8 @@ export class Content {
     return this;
   }
 }
+
+export function textChunks(text: string, preserve = false) {
+  if (text.length > 1_000_000) throw new Error("Shorten this text block before importing.");
+  return (preserve ? text.match(/[^\n]+|\n/g) : text.match(/[^ \t\r\n\f]+|[ \t\r\n\f]+/g)) ?? [];
+}
