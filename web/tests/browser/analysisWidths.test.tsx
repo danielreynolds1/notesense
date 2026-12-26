@@ -175,7 +175,7 @@ test("preview wide documents without scrolling the page and accept both destinat
   }
 });
 
-test("follow the report walkthrough from the empty measurement cell through two corrections", async () => {
+test("follow the graph and measurement independently through both corrections in the guide", async () => {
   const { library, store } = await savedPages();
   await render(<LibraryEditor library={library} />);
   async function accept(content: string, name: string, first = false) {
@@ -191,49 +191,77 @@ test("follow the report walkthrough from the empty measurement cell through two 
   await accept(htmlReport, "bearing-vibration.html", true);
   const active = library.active!;
   const current = () => selectedRevision(active.state.page.background, active.state.revisionId)!;
-  const measurement = () => current().layout.regions.find((r) => r.key === "bearing-rms")!.bounds;
-  const position = () => {
-    const { left, right, top, bottom } = measurement();
-    const { centre, zoom } = active.state.view;
-    return { x: ((left + right) / 2 - centre.x) * zoom, y: ((top + bottom) / 2 - centre.y) * zoom };
-  };
-  await button("Find document").click();
-  await button("Pen").click();
-  const { x, y } = position();
+  const region = (key: string) => current().layout.regions.find((r) => r.key === key)!.bounds;
   const pen = syntheticPointer(canvas().element());
-  pen("pointerdown", x - 5, y);
-  pen("pointermove", x, y + 5);
-  pen("pointerup", x + 5, y - 5);
-  await button("Select").click();
-  pen("pointerdown", x - 20, y - 20);
-  pen("pointerup", x + 20, y + 20);
-  await button("Attach to anchor").click();
-  await page.getByRole("combobox", { name: "Anchor target" }).selectOptions("bearing-rms");
-  await button("Attach").click();
-  const note = active.state.page.layers[0]!.items[0]!;
-  expect(note.binding?.key).toBe("bearing-rms");
+  async function mark(key: string, x: number, y: number, offsets: [number, number][]) {
+    await button("Pen").click();
+    const { centre, zoom } = active.state.view;
+    const sx = (x - centre.x) * zoom,
+      sy = (y - centre.y) * zoom;
+    offsets.forEach(([dx, dy], i) => {
+      const type = i === 0 ? "pointerdown" : i === offsets.length - 1 ? "pointerup" : "pointermove";
+      pen(type, sx + dx, sy + dy);
+    });
+    await button("Select").click();
+    pen("pointerdown", sx - 20, sy - 20);
+    pen("pointerup", sx + 20, sy + 20);
+    await button("Attach to anchor").click();
+    await page.getByRole("combobox", { name: "Anchor target" }).selectOptions(key);
+    await button("Attach").click();
+    const item = active.state.page.layers[0]!.items.at(-1)!;
+    expect(item.binding?.key).toBe(key);
+    return item;
+  }
+  await button("Find document").click();
+  const graph = region("vibration-trace");
+  const circle = await mark(
+    "vibration-trace",
+    graph.left + 72,
+    graph.top + 13,
+    Array.from({ length: 17 }, (_, i) => [
+      9 * Math.cos((i * Math.PI) / 8),
+      9 * Math.sin((i * Math.PI) / 8),
+    ]),
+  );
+  const cell = region("bearing-rms");
+  const tick = await mark(
+    "bearing-rms",
+    (cell.left + cell.right) / 2,
+    (cell.top + cell.bottom) / 2,
+    [
+      [-5, 0],
+      [0, 5],
+      [5, -5],
+    ],
+  );
   await button("Hide Layer 1").click();
   expect(canvas().element().querySelector("[data-stroke-id]")).toBeNull();
   await accept(markdownReport, "bearing-vibration.md");
   await button("Show Layer 1").click();
   await button("Find document").click();
-  const resolve = () => frame(active.state.page.background, active.state.revisionId)!.resolve(note);
-  const moved = resolve();
+  const view = () => frame(active.state.page.background, active.state.revisionId)!;
+  const moved = view().resolve(tick);
   expect(moved.missing).toBe(false);
-  expect(moved.item.bounds).not.toEqual(note.bounds);
-  expect(
-    Math.abs(
-      (moved.item.bounds.left + moved.item.bounds.right) / 2 -
-        (measurement().left + measurement().right) / 2,
-    ),
-  ).toBeLessThan(2);
+  expect(moved.item.bounds).not.toEqual(tick.bounds);
+  const paragraph = region("bearing-rms");
+  const x = (moved.item.bounds.left + moved.item.bounds.right) / 2;
+  expect(Math.abs(x - (paragraph.left + paragraph.right) / 2)).toBeLessThan(2);
+  const corrected = view().resolve(circle);
+  expect(corrected.missing).toBe(false);
+  const trace = region("vibration-trace");
+  const { left, right, top, bottom } = corrected.item.bounds;
+  // The orange peak in the corrected JPEG is at (483, 42).
+  expect(Math.abs((left + right) / 2 - trace.left - 483)).toBeLessThan(9);
+  expect(Math.abs((top + bottom) / 2 - trace.top - 42)).toBeLessThan(9);
   await accept(markdownReport.replace("{#bearing-rms}\n", ""), "unmarked.md");
   await button("1 unanchored note").click();
   await button("Locate bearing-rms, Layer 1 · Stroke 1").click();
-  expect(resolve().item.bounds).toEqual(moved.item.bounds);
+  expect(view().resolve(tick)).toMatchObject({ missing: true, item: moved.item });
+  expect(view().resolve(circle)).toMatchObject({ missing: false, item: corrected.item });
   const head = (await store.read(active.id)).entry;
   await chooser().selectOptions("1 · bearing-vibration.html");
-  expect(resolve().item).toBe(note);
+  expect(view().resolve(tick).item).toBe(tick);
+  expect(view().resolve(circle).item).toBe(circle);
   expect(button("1 unanchored note").query()).toBeNull();
   expect((await store.read(active.id)).entry).toEqual(head);
 });
