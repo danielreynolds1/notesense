@@ -51,6 +51,7 @@ export class Library {
     private connect: Connect,
     readonly nextId: () => string,
     readonly now = Date.now,
+    readonly owner: string | null = null,
   ) {}
 
   subscribe = (listener: () => void) => {

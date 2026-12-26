@@ -60,7 +60,7 @@ Follow the [design](design.md) and the linked scenarios. Paths start at the work
 
 ## 8. Separate account and browser storage
 
-- [ ] 8.1 Introduce a library identity in storage, writer locks, preferences and navigation. Add separately versioned account stores for heads, pending operations, pinned content, conflicts and cursors. Test identical page IDs across two owners and the untouched schema 2 browser database, including blocked and newer versions.
+- [x] 8.1 Introduce a library identity in storage, writer locks, preferences and navigation. Add separately versioned account stores for heads, pending operations, pinned content, conflicts and cursors. Test identical page IDs across two owners and the untouched schema 2 browser database, including blocked and newer versions.
 - [ ] 8.2 Add sign-in, **This browser** and **Account** selection and session resumption. Test fresh anonymous startup, provider failure, switching and an expired session. Verify sign-in alone uploads no pages or queries and an automatic blank stays temporary.
 - [ ] 8.3 Cache only the complete, versioned app shell and static resources for connected installations. Test offline restart and an interrupted shell update. Inspect the cache to exclude API, account, callback and search data.
 - [ ] 8.4 Protect active work on sign-out or account switch, lock the previous account across tabs, invalidate outstanding operations and defer offline revocation safely. Test offline sign-out followed by restart, A to B switching, stale results and recovery of A's unsent work only after A signs back in.
