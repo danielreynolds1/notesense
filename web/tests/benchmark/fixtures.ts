@@ -1,4 +1,7 @@
 import { openDatabase } from "../../src/storage/database";
+import { listPages } from "../../src/storage/catalogue";
+import { editions } from "../../src/storage/editions";
+import { union } from "../../src/model/geometry";
 import { readPage, savePage } from "../../src/storage/pages";
 import { preference } from "../../src/storage/preferences";
 import { claimPage } from "../../src/storage/writers";
@@ -46,4 +49,42 @@ async function inspect(id: string) {
     })),
   };
 }
-Object.assign(window, { seed, inspectPage: inspect });
+// Compare the accepted layout to what is actually painted in the separate
+// editor tab. Never inject test state into the editor's React tree.
+async function inspectWorksheet(title: string) {
+  const data = await db;
+  const rows = (await listPages(data)).filter((row) => row.title === title);
+  if (rows.length !== 1) throw new Error("Expected one saved page named " + title);
+  const { page, entry, recovery } = await readPage(data, rows[0]!.id);
+  return {
+    entry,
+    recovery,
+    place: await preference(data, page.id),
+    items: page.layers.flatMap((l) =>
+      l.items.map(({ id, kind, bounds, binding }) => ({ id, kind, bounds, binding })),
+    ),
+    editions: editions(page.background).map(({ id, layout, source, assets }) => {
+      const words = layout.drawings.filter(
+        (d) => d.kind === "run" && ["highest", "value"].includes(d.text),
+      );
+      return {
+        id,
+        name: source.name,
+        bytes: source.bytes.length,
+        bounds: layout.bounds,
+        drawings: layout.drawings.length,
+        images: assets.map((image) => ({ id: image.id, bytes: image.bytes.length })),
+        chart: layout.drawings.find((d) => d.kind === "image")?.bounds,
+        phrase: words.length === 2 ? union(words.map((w) => w.bounds)) : null,
+        cell: layout.regions.find((r) => r.key === "Q2")?.bounds,
+      };
+    }),
+  };
+}
+
+Object.assign(window, {
+  seed,
+  inspectPage: inspect,
+  inspectWorksheet,
+  placeFor: async (id: string) => preference(await db, id),
+});
