@@ -1,5 +1,9 @@
 # NoteSense web editor
 
+Use NoteSense to review engineering analyses. Circle a peak on a graph, highlight a measurement in a table or write an observation beside an image. The report stays read-only beneath your annotation layers.
+
+This editor saves pages in one browser. The [shared repository contract](../docs/analysis-repository.md) describes planned group access and private notes. Hiding a local layer changes what you see. Locking it protects against accidental edits. Neither makes the notes private.
+
 NoteSense opens the last editable page in this browser. On first use you get a blank, unbounded **Untitled page**. No account or note service is required. A first stroke, finished text box, layer change or page rename saves this automatic blank. **New page** keeps a new page even when empty.
 
 Draw a diagram on one layer and highlight it on another. You can erase whole strokes, hide a layer or change the order of the layers. The editor opens in **Pan** with your selected layer, centre and zoom. Add rich text labels with **Text**. Choose **Done** or press Escape to finish a box. **Finish text to save** means the open draft is still in this tab.
