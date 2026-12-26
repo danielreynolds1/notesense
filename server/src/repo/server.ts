@@ -3,6 +3,7 @@ import assets from "@fastify/static";
 import { api } from "../../../web/src/repository/protocol";
 import { connectedShell } from "../shell";
 import { identity, type Provider } from "./identity";
+import { openSocket, type OperatorOptions } from "./socket";
 import { RepositoryPool } from "./pool";
 import type { Settings } from "./operations";
 import { check, id, readRequest } from "./contract";
@@ -40,13 +41,25 @@ function routes(app: FastifyInstance, pool: RepositoryPool) {
       .send(Buffer.from(bytes));
   });
 }
-export type ServerOptions = Settings & { provider: Provider; webRoot?: string; workers?: number };
+export type ServerOptions = Settings & {
+  provider: Provider;
+  webRoot?: string;
+  workers?: number;
+  operator?: OperatorOptions;
+};
 export function repositoryServer(options: ServerOptions) {
   const { root, tenant, history, provider, readOnly = false } = options;
   check(provider.tenant === tenant, "forbidden");
   const app = Fastify({ logger: false, requestTimeout: 30_000 });
   const pool = new RepositoryPool({ root, tenant, history, readOnly }, options.workers);
-  app.addHook("onClose", () => pool.close());
+  let operators: FastifyInstance | undefined;
+  app.addHook("onReady", async () => {
+    if (options.operator) operators = await openSocket(pool, options.operator);
+  });
+  app.addHook("onClose", async () => {
+    await operators?.close();
+    await pool.close();
+  });
   const guard = identity(app, provider, pool.epoch);
   app.register(async (scoped) => {
     scoped.addHook("onRequest", guard);

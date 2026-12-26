@@ -1,3 +1,6 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { sendOperator, type Credentials } from "../src/repo/socket";
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import { randomUUID } from "node:crypto";
@@ -107,7 +110,16 @@ export async function serviceFixture(t: TestContext, withData = true) {
   const db = openStore(root, tenant);
   reconcile(db, history);
   if (withData) seed(db);
-  const app = repositoryServer({ root, tenant, history, provider: dir.provider });
+  const admin = temporary(t);
+  const operator = operatorFixture(admin);
+  const app = repositoryServer({
+    root,
+    tenant,
+    history,
+    provider: dir.provider,
+    operator: operator.options,
+  });
+  await app.ready();
   t.after(async () => {
     await app.close();
     db.close();
@@ -135,5 +147,28 @@ export async function serviceFixture(t: TestContext, withData = true) {
       return r;
     };
   }
-  return { app, db, dir, root, history, signIn, client };
+  return { app, db, dir, root, history, signIn, client, operator };
+}
+
+export function operatorFixture(root: string) {
+  const options = { socket: join(root, "ops"), allowlist: join(root, "roles.json") };
+  const publisher = { tenant, id: "publisher", key: randomUUID() },
+    admin = { tenant, id: "admin", key: randomUUID() },
+    second = { tenant, id: "second", key: randomUUID() };
+  writeFileSync(
+    options.allowlist,
+    JSON.stringify({
+      tenant,
+      operators: [publisher, admin, second].map(({ id, key }) => ({
+        id,
+        sha256: digest(key),
+        grants: id !== "publisher",
+        publish: id === "publisher",
+      })),
+    }),
+    { mode: 0o600 },
+  );
+  const send = <T = unknown>(command: object, credentials: Credentials = publisher) =>
+    sendOperator<T>(options.socket, credentials, command);
+  return { options, publisher, admin, second, send };
 }

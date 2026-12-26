@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "operator": "node dist/src/admin.js operator",
     "init:repository": "node dist/src/init.js",
     "backup": "node dist/src/admin.js backup",
     "restore": "node dist/src/admin.js restore",

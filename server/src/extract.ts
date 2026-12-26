@@ -1,8 +1,8 @@
 import { Worker } from "node:worker_threads";
 import type { DocumentRevision } from "../../web/src/model/background";
 import { printed } from "../../web/src/importer/readable";
-import { ServiceError } from "../../web/src/sync/protocol";
-import { ensure } from "./contract";
+import { RepositoryError as ServiceError } from "../../web/src/repository/protocol";
+import { check as ensure } from "./repo/contract";
 
 export async function extract(
   revision: Pick<DocumentRevision, "layout" | "source">,

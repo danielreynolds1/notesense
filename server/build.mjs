@@ -8,6 +8,7 @@ await build({
     "src/{main,admin,init,offline,*.worker}.ts",
     "tests/*.test.ts",
     "tests/connected.ts",
+    "tests/service.ts",
     "tests/workload.ts",
     "tests/measure.ts",
     "tests/readers.ts",

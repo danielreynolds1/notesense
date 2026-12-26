@@ -44,3 +44,46 @@ Obtain the current context from `GET /api/v2/session`. Send it as `X-Context`. S
 - Use `GET /pages/vib/revisions/vib-one` and its `/resources/vib-layout` child to inspect a revision and its display bytes in the access fixture. Use the actual returned identifiers in production. A missing parent, foreign identifier, denied page, other author's private layer or mixed denied batch returns the same 404 with `{"code":"missing"}`. An invalid session returns 401. A directory outage returns 503.
 
 In the [worked example](../docs/analysis-repository.md), Sam (Dynamics) reads VIB-17, Mei (Test) and a member of both groups read VIB-17 once and THM-04 once, and Jo sees neither. Each sees Shared work plus their own Only me work on accessible pages. A private edit cannot change anyone else's list order, versions or feed. Reproduce these HTTP exchanges with `pnpm run build && node --test dist/tests/repository-{identity,access}.test.js` in a shell with brace expansion.
+
+## Publish and correct a report
+
+Enable the local tool by setting both `NOTESENSE_SOCKET` (a short absolute Unix socket path in a private 0700 directory) and `NOTESENSE_OPERATOR_CONFIG` (a private 0600 file) on the service. Keep them outside the web root. Without both, leave the operator interface disabled. Use a restricted service-account launcher on the host to give each authorised operator access to the tool with their own credential. Never forward the socket through the web server. Rotate keys or change roles by replacing the allowlist and restarting the service.
+
+Generate a separate random 32-byte secret for each operator, encoded as 64 hex characters. Store the **hex string** as `key` in a 0600 credential file with `id` and `tenant`. Hash that string as UTF-8, without a newline. The service file contains only digests, with the same tenant as the repository. For example, replace the placeholders in this configuration.
+
+```json
+{
+  "tenant": "<tenant object ID>",
+  "operators": [
+    { "id": "reports", "sha256": "<digest of reports key>", "publish": true, "grants": false },
+    { "id": "access", "sha256": "<digest of access key>", "publish": false, "grants": true }
+  ]
+}
+```
+
+Run the CLI from `server/` with the same socket path, a graphical desktop and Playwright Chromium installed (`pnpm --dir ../web exec playwright install chromium`). The CLI opens an isolated preview without a web listener. Only approved passive layout and PNG display resources are available to readers. Operator authority grants no reader access. Keep each credential path in that operator's environment as `NOTESENSE_OPERATOR_FILE`. Do not put a key on the command line.
+
+1. As **reports**, prepare the supplied example, including the separate sensor setup illustration. In a private working directory use a fresh filename for the generated HTML. The converter accepts an HTML or Markdown source of up to 16 MiB with embedded images. Review the title, target, warnings, graph, table, empty cell and image. Choose **Cancel** to discard or **Publish approved report** to commit. Incomplete previews expire in 15 minutes. A newly created analysis starts with no grants.
+
+   ```sh
+   node ../web/tests/fixtures/bearing.mjs "$WORK/bearing.html"
+   pnpm run operator publish VIB-17 vib new "Bearing vibration" "$WORK/bearing.html"
+   ```
+
+2. As **access**, inspect the observed `epoch` and `expected` grant version, and supply both with a unique operation ID. Substitute tenant group object IDs for Dynamics and Test. Replace the **entire** group set. Omit all groups to revoke every grant. An out-of-date version requires inspection and a new decision.
+
+   ```sh
+   pnpm run operator inspect VIB-17
+   pnpm run operator grants VIB-17 "$EPOCH" "$EXPECTED" "$MUTATION" "$DYNAMICS" "$TEST"
+   ```
+
+3. Sign in as a group member and open the page. As **reports**, obtain the page's `latest` value from `inspect`. Review the corrected scale and current grants before confirming. A changed report head or grant version requires another preview.
+
+   ```sh
+   pnpm run operator inspect VIB-17
+   pnpm run operator publish VIB-17 vib "$LATEST" "Bearing vibration" ../web/tests/fixtures/bearing-vibration.md
+   ```
+
+4. Open the new default revision and revisit the first. Both keep the same page identity. Inspect the latest 100 management events with `inspect`. The audit records who committed which operation, the target, time and outcome. It contains no annotation text. To resolve a lost publish reply run `pnpm run operator retry "$EPOCH" "$MUTATION" "$APPROVAL"` with the three printed retry arguments. For a grant change repeat the original command unchanged. An expired uncommitted stage requires fresh review.
+
+The automated walkthrough is `pnpm run build && (cd ../web && node --test tests/connected/publish.test.mjs)`. It exercises the local socket and the same preview in headless Chromium with separate publisher, administrator and reader identities.

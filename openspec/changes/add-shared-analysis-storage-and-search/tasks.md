@@ -34,11 +34,11 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 5. Publish and correct reports
 
-- [ ] 5.1 Add the [restricted operator interface](specs/analysis-publication/spec.md) with separate authenticated publisher and grant administrator permissions and an audit trail. Test role separation, wrong tenant, ordinary engineer denial and the absence of automatic reading privileges.
-- [ ] 5.2 Implement idempotent grant-set replacement against the expected state. Test concurrent administrators, revocation racing a writer, a zero-grant analysis and an audit record without note contents.
-- [ ] 5.3 Stage an approved HTML or Markdown report through the existing converter with an explicit target, preview, warnings and confirmation. Verify cancellation, idle cleanup, corrupt or swapped bytes and source/layout mismatch leave no visible publication.
-- [ ] 5.4 Publish immutable revisions and display assets atomically with the expected report head. Test lost replies, concurrent corrections and access to older approved layouts without exposing original source or staging resources.
-- [ ] 5.5 Document a reproducible operator walkthrough using the bearing report and correction. Run it with separate publisher, administrator and reader identities and verify the graph, table, empty cell and setup image retain approved geometry.
+- [x] 5.1 Add the [restricted operator interface](specs/analysis-publication/spec.md) with separate authenticated publisher and grant administrator permissions and an audit trail. Test role separation, wrong tenant, ordinary engineer denial and the absence of automatic reading privileges.
+- [x] 5.2 Implement idempotent grant-set replacement against the expected state. Test concurrent administrators, revocation racing a writer, a zero-grant analysis and an audit record without note contents.
+- [x] 5.3 Stage an approved HTML or Markdown report through the existing converter with an explicit target, preview, warnings and confirmation. Verify cancellation, idle cleanup, corrupt or swapped bytes and source/layout mismatch leave no visible publication.
+- [x] 5.4 Publish immutable revisions and display assets atomically with the expected report head. Test lost replies, concurrent corrections and access to older approved layouts without exposing original source or staging resources.
+- [x] 5.5 Document a reproducible operator walkthrough using the bearing report and correction. Run it with separate publisher, administrator and reader identities and verify the graph, table, empty cell and setup image retain approved geometry.
 
 ## 6. Commit independent annotations
 

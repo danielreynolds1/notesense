@@ -73,7 +73,7 @@ export const schema = `
  ) STRICT;
  CREATE TABLE audit(
   id INTEGER PRIMARY KEY, actor TEXT NOT NULL, operation TEXT NOT NULL, analysis TEXT NOT NULL,
-  page TEXT, accepted INTEGER NOT NULL
+  page TEXT, accepted INTEGER NOT NULL, outcome TEXT NOT NULL DEFAULT 'committed'
  ) STRICT;
  CREATE TABLE fragments(
   id INTEGER PRIMARY KEY, page TEXT NOT NULL REFERENCES pages(id), layer TEXT,
