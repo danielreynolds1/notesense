@@ -55,6 +55,7 @@ export async function readPage(
   db: IDBDatabase,
   id: string,
   which: "current" | "previous" = "current",
+  includeRemoved = false,
 ): Promise<Snapshot> {
   const { entry, revision, raw, keys, items, missing, recovery, verified } = await transact(
     db,
@@ -62,7 +63,7 @@ export async function readPage(
     "readonly",
     async (table) => {
       const entry = await findEntry(table, id);
-      requireCurrent(entry && entry.id === id && entry.deletedAt === null);
+      requireCurrent(entry && entry.id === id && (includeRemoved || entry.deletedAt === null));
       const revision = entry[which];
       valid(revision && Number.isSafeInteger(revision) && revision > 0);
       const range = pageRange(id);
@@ -139,7 +140,7 @@ export async function readCopy(
   return { page: { ...source.page, id: newId }, title: source.title + suffix };
 }
 
-function prepare({ base, page, title }: Save, revision: number) {
+function prepare({ base, page, title }: Pick<Save, "page" | "base" | "title">, revision: number) {
   const prefix = publishedPrefix(page.background, base?.page.background);
   const index: ItemIndex = new Map();
   const changed: [IDBValidKey, StoredItem][] = [];
@@ -172,6 +173,32 @@ function prepare({ base, page, title }: Save, revision: number) {
     }
   }
   return { document, changed, retire, index, published: prefix.length };
+}
+
+// Conflict recovery can publish two complete pages in a single transaction.
+// The caller has already acquired both writers and checked the old versions.
+export function writeInitial(table: Tables, named: NamedPage, writeId: string, editedAt: number) {
+  const { page, title } = named;
+  const { id } = page;
+  const { document, changed } = prepare({ ...named, base: null }, 1);
+  const savedAt = Date.now();
+  const entry: Entry = {
+    id,
+    title,
+    editedAt,
+    savedAt,
+    writeId,
+    current: 1,
+    previous: null,
+    previousTime: null,
+    generation: 1,
+    deletedAt: null,
+  };
+  publish(table, id, editions(page.background), 0);
+  for (const [key, payload] of changed) table("items").add(payload, key);
+  table("revisions").add({ writeId, savedAt, document } satisfies Revision, [id, 1]);
+  table("catalogue").add(entry, id);
+  return { entry, outline: document };
 }
 
 export type Commit = (table: Tables, entry: Entry, document: Outline) => Promise<void>;

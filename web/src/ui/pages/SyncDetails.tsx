@@ -1,5 +1,6 @@
 import type { Library } from "../../library/library";
 import type { Session } from "../../library/session";
+import { ConflictReview } from "./ConflictReview";
 import { ActionButton } from "../ActionButton";
 import { useWorkspace } from "../workspace";
 
@@ -33,6 +34,7 @@ export function SyncDetails({ library, active }: { library: Library; active: Ses
   if (!sync || !workspace) return null;
   const pending = new Set([
     ...sync.queues.keys(),
+    ...sync.conflicts.keys(),
     ...sync.failures.keys(),
     ...sync.downloads.keys(),
   ]);
@@ -62,6 +64,7 @@ export function SyncDetails({ library, active }: { library: Library; active: Ses
             {[...pending].map((id) => {
               const label =
                 library.catalogue.get(id)?.title ?? sync.active(id)?.title ?? "#" + id.slice(-6);
+              const conflict = sync.conflicts.get(id);
               const failure = sync.failures.get(id) ?? sync.downloads.get(id);
               return (
                 <li
@@ -77,6 +80,7 @@ export function SyncDetails({ library, active }: { library: Library; active: Ses
                           ? "Syncing"
                           : "Pending sync")}
                   </span>
+                  {conflict && <ConflictReview library={library} conflict={conflict} />}
                   {failure && (
                     <ActionButton
                       variant="text"

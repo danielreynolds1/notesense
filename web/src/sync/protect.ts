@@ -3,7 +3,7 @@ import { request, transact } from "../storage/database";
 import type { Client } from "./client";
 import { pending, type Guard } from "./queue";
 import type { Conflict } from "./view";
-import type { Known } from "./pull";
+import { sameHead, type Known } from "./pull";
 import { download } from "./receive";
 
 export const otherKey = (id: string) => [id, "competing"];
@@ -44,8 +44,8 @@ export async function competing(
     await guard(table);
     const latest: Known | undefined = await request(table("heads").get(id));
     const saved: Conflict | undefined = await request(table("conflicts").get(id));
-    requireCurrent(latest?.sequence === server.sequence && saved?.copyId === conflict.copyId);
+    requireCurrent(sameHead(latest, server) && saved?.copyId === conflict.copyId);
     table("pins").put(value, otherKey(id));
-    table("conflicts").put({ ...saved, ready: true, server }, id);
+    table("conflicts").put({ ...saved, epoch: client.account.epoch, ready: true, server }, id);
   });
 }

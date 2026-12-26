@@ -153,3 +153,16 @@ export async function pull(
     position = next;
   }
 }
+
+export function sameHead(a: Known | undefined, b: Known | undefined) {
+  return (
+    !!a &&
+    !!b &&
+    a.id === b.id &&
+    a.generation === b.generation &&
+    a.sequence === b.sequence &&
+    ("retired" in a
+      ? "retired" in b
+      : !("retired" in b) && a.version === b.version && a.expiresAt === b.expiresAt)
+  );
+}

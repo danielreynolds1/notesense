@@ -1,3 +1,4 @@
+import { resolveConflict, type Decision } from "../sync/resolve";
 import type { AccountSync } from "../sync/account";
 import type { EditorAction } from "../editor/reducer";
 import type { Preview } from "../importer/client";
@@ -495,6 +496,52 @@ export class Library {
       if (!this.closed) await this.fallback();
     } catch (error) {
       this.notice = "Could not move the page to Trash. " + describe(error);
+    } finally {
+      this.managing = false;
+      this.changed();
+    }
+  }
+
+  async resolve(decision: Decision, visit: number) {
+    const { remote, store } = this;
+    const { id, copyId } = decision.conflict;
+    const session = this.sessions.get(id);
+    const writer = session?.rights;
+    if (!remote || !store || this.closed || this.managing || visit !== this.activation)
+      return false;
+    const intent = ++this.intent;
+    const valid = () =>
+      !this.closed &&
+      store === this.store &&
+      remote === this.remote &&
+      intent === this.intent &&
+      visit === this.activation &&
+      this.sessions.get(id) === session &&
+      !session?.dirty &&
+      !session?.saving &&
+      !session?.state.activeEdit &&
+      !session?.state.text &&
+      (!writer || (session?.rights === writer && writer.current()));
+    this.managing = true;
+    this.changed();
+    try {
+      const target = await resolveConflict(remote.db, decision, writer?.token, this.nextId, valid);
+      if (this.closed) return true;
+      if (session) {
+        this.sessions.delete(id);
+        await session.dispose();
+      }
+      remote.failures.delete(id);
+      remote.downloads.delete(id);
+      await remote.read(id);
+      remote.local(id);
+      if (target === copyId) remote.local(copyId);
+      await this.refresh();
+      if (!this.closed && intent === this.intent && this.active?.id === id)
+        await this.fallback(target);
+      return true;
+    } catch {
+      return false;
     } finally {
       this.managing = false;
       this.changed();

@@ -4,7 +4,7 @@ import { AccountView } from "./view";
 import type { Client } from "./client";
 import { lead, LostLease } from "./leader";
 import { ServiceError } from "./protocol";
-import { pull, type Known } from "./pull";
+import { pull, sameHead, type Known } from "./pull";
 import { deliver } from "./push";
 import { pending, type Guard } from "./queue";
 import { competing, protect } from "./protect";
@@ -179,7 +179,11 @@ export class AccountSync extends AccountView {
         const conflict = this.conflicts.get(id);
         if (conflict) {
           const known = this.heads.get(id);
-          if (!conflict.ready || conflict.server?.sequence !== known?.sequence)
+          if (
+            !conflict.ready ||
+            conflict.epoch !== client.account.epoch ||
+            !sameHead(conflict.server, known)
+          )
             await this.conflict(client, id, guard, conflict.reason === "epoch");
           break;
         }
