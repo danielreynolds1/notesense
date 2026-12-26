@@ -21,18 +21,18 @@ Each new blank or imported page SHALL have one visible, selected, empty note lay
 - **AND** the background remains read-only
 
 #### Scenario: Open a copy with all layers protected
-- **GIVEN** a saved white page has a hidden Answers layer above a locked Notes layer
+- **GIVEN** a saved white page has a hidden Findings layer above a locked Notes layer
 - **WHEN** the user chooses Edit a copy
 - **THEN** the copy keeps the same two layers in order above one read-only white background, with their contents and protections intact
 - **AND** no extra layer is inserted, no hidden layer is revealed and no locked layer is unlocked
 
-#### Scenario: Reveal the worksheet
-- **GIVEN** an imported worksheet below Notes and Answers
-- **WHEN** the user draws across a diagram, moves Answers below Notes, erases the stroke and hides both layers
-- **THEN** the worksheet remains visible and unchanged beneath every note layer
+#### Scenario: Reveal the report
+- **GIVEN** an imported report below Notes and Findings
+- **WHEN** the user draws across a diagram, moves Findings below Notes, erases the stroke and hides both layers
+- **THEN** the report remains visible and unchanged beneath every note layer
 - **AND** the background row has no selection, visibility, menu, drag, lock or removal action
 
-#### Scenario: Write outside the worksheet
+#### Scenario: Write outside the report
 - **WHEN** the user pans beyond any edge of the document and writes on a visible unlocked note layer
 - **THEN** the surrounding area remains white and usable in every direction and returning to the document preserves the margin notes
 
@@ -88,8 +88,8 @@ The editor SHALL let users hide or show each note layer independently. Hiding a 
 
 #### Scenario: Organise a hidden layer
 - **GIVEN** a hidden layer named "Draft" and a different selected layer
-- **WHEN** the user renames "Draft" to "Answers", moves it above the selection and locks it
-- **THEN** "Answers" remains hidden and locked in its new position
+- **WHEN** the user renames "Draft" to "Findings", moves it above the selection and locks it
+- **THEN** "Findings" remains hidden and locked in its new position
 - **AND** the selected layer and the view stay unchanged
 
 ### Requirement: Manage a layer from its own row
@@ -110,8 +110,8 @@ Each note layer SHALL have a labelled actions menu operable by keyboard, pointer
 Users SHALL be able to rename a note layer inline, commit with Enter or Save and cancel with Escape or Cancel. The editor SHALL trim surrounding whitespace and reject blank names and names matching another layer, including the background, ignoring case. A rename SHALL preserve the layer's identity, contents, order, visibility, lock, selection and the current view.
 
 #### Scenario: Commit a new name
-- **WHEN** the user renames "Layer 1" to "  Lecture notes  " and presses Enter
-- **THEN** the row and its labelled controls use "Lecture notes" and no new layer appears
+- **WHEN** the user renames "Layer 1" to "  Test observations  " and presses Enter
+- **THEN** the row and its labelled controls use "Test observations" and no new layer appears
 
 #### Scenario: Resolve an invalid name
 - **GIVEN** another layer is named "Notes"
@@ -187,17 +187,17 @@ The editor SHALL disable Delete for locked layers and the last note layer. Every
 - **THEN** B receives selection and keyboard focus and the background stays fixed
 
 #### Scenario: Delete an unselected hidden layer
-- **GIVEN** "Notes" is selected and "Answers" is hidden, unlocked and contains marks
-- **WHEN** the user chooses Delete on "Answers" and confirms the dialog naming "Answers"
-- **THEN** "Answers" and its marks are removed and "Notes" remains selected
+- **GIVEN** "Notes" is selected and "Findings" is hidden, unlocked and contains marks
+- **WHEN** the user chooses Delete on "Findings" and confirms the dialog naming "Findings"
+- **THEN** "Findings" and its marks are removed and "Notes" remains selected
 
 #### Scenario: Preserve the final note layer
 - **WHEN** only one note layer remains, even if it is empty or hidden
 - **THEN** its Delete command is disabled and the user can still add another layer
 
 #### Scenario: Explain recovery
-- **WHEN** the user opens Delete for Answers
-- **THEN** the dialog explains that all notes on Answers will be removed and that Undo can restore them during this session
+- **WHEN** the user opens Delete for Findings
+- **THEN** the dialog explains that all notes on Findings will be removed and that Undo can restore them during this session
 - **AND** confirming and then choosing Undo restores the layer with all of its notes
 
 ### Requirement: Confirm removals requested by history
@@ -210,10 +210,10 @@ Undoing an addition and redoing a deletion SHALL apply the same named confirmati
 - **AND** confirming a retry removes the layer exactly once and makes the addition available for Redo
 
 #### Scenario: Protect a restored layer
-- **GIVEN** the user undoes the deletion of Answers and locks the restored layer
+- **GIVEN** the user undoes the deletion of Findings and locks the restored layer
 - **WHEN** the user invokes Redo
-- **THEN** the editor explains the lock and neither deletes Answers nor advances history
-- **AND** after unlocking and retrying, the dialog names Answers and focuses Cancel
+- **THEN** the editor explains the lock and neither deletes Findings nor advances history
+- **AND** after unlocking and retrying, the dialog names Findings and focuses Cancel
 
 #### Scenario: Reject an obsolete confirmation
 - **WHEN** the requested removal is no longer the next history step or the layer has become locked, absent or the final layer before confirmation

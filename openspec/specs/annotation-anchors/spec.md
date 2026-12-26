@@ -23,13 +23,13 @@ Only a unique, nonempty identifier supplied by the source for a region with fini
 ### Requirement: Place each item by its own proportions
 An attachment SHALL preserve the horizontal and vertical fractions of the centre of that item's painted stroke bounds or complete text box relative to the anchor's top left, width and height. In another revision the centre SHALL occupy the same fractions of the matching region. Each item SHALL translate independently without scaling, rotating, smoothing or rewrapping. Positions outside the region SHALL remain possible.
 
-#### Scenario: Resize and move an answer cell
+#### Scenario: Resize and move a measurement cell
 - **GIVEN** a region at (100, 100) of size 200 by 200 and a stroke centred at (150, 200) and box centred at (250, 250) attached in one operation
 - **WHEN** the same region appears at (300, 300) with size 400 by 400
 - **THEN** the stroke centre moves to (400, 500) and the box centre moves to (600, 600)
 - **AND** stroke thickness, point spacing, box dimensions, formatting, wrapping and paint order stay unchanged, although spacing between the two items changes
 
-#### Scenario: Follow a question from the margin
+#### Scenario: Keep a margin label aligned with a graph
 - **GIVEN** a label centred at (350, 50) attached to a region at (100, 100) of size 200 by 200 and a nearby unattached dot
 - **WHEN** the region changes to (300, 300) with size 400 by 400
 - **THEN** the label centre moves to (800, 200) and the dot retains its original page point
@@ -55,20 +55,20 @@ If the selected revision lacks a usable match, the editor SHALL keep the item at
 - **AND** their missing-anchor warnings disappear and hidden layers stay hidden
 
 ### Requirement: Use the displayed position for every note operation
-Painting, clipping, hit testing, text editing, selection, movement, resizing, erasure and Fit SHALL use the same item geometry in the selected revision, including fallback positions. Explicit placement edits SHALL update the shared proportions against the region used for display. When no earlier region exists the editor SHALL use the saved placement's reference region. Merely viewing a revision SHALL leave saved geometry intact.
+Painting, clipping, hit testing, text editing, selection, movement, resizing, erasure and Fit SHALL use the same item geometry in the selected revision, including fallback positions. Explicit placement edits SHALL use the displayed region to update the item's proportions for every revision. When no earlier region exists the editor SHALL use the saved placement's reference region. Merely viewing a revision SHALL leave saved geometry intact.
 
 #### Scenario: Work at the new position
 - **WHEN** an attached stroke moves outside its original bounds in another revision and the user selects and erases it
 - **THEN** the old position misses, the displayed position hits and the deletion applies to every revision
 - **AND** Undo restores the same stroke at the position for the currently displayed revision
 
-#### Scenario: Move an answer while its anchor is missing
-- **GIVEN** Q2 is absent and the preceding compatible cell is 400 units wide
-- **WHEN** the user moves the answer 40 units right in the fallback view
-- **THEN** the answer moves 40 units there, remains flagged and moves 20 units right in an earlier 200-unit-wide Q2
+#### Scenario: Move an observation while its anchor is missing
+- **GIVEN** the bearing-rms anchor is absent and the preceding compatible cell is 400 units wide
+- **WHEN** the user moves the observation 40 units right in the fallback view
+- **THEN** the observation moves 40 units there, remains flagged and moves 20 units right in an earlier 200-unit-wide bearing-rms cell
 - **AND** returning to the fallback view preserves the new position
 
 #### Scenario: Edit an attached box
 - **WHEN** the user reopens the displayed label and adds a line or resizes its width
-- **THEN** the displayed top left stays fixed for that edit, the updated box centre determines its new relative position and the changed content is shared
+- **THEN** the displayed top left stays fixed for that edit, the updated box centre determines its new relative position and the change appears on every revision
 - **AND** editing never creates a second item or changes the anchor identity

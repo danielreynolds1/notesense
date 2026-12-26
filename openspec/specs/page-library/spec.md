@@ -14,21 +14,21 @@ The editor SHALL offer a blank Untitled page when there are no active pages, wit
 - **THEN** the editor offers a usable blank page and no abandoned empty pages have accumulated
 
 #### Scenario: Keep a page created on purpose
-- **WHEN** the user writes on the initial page, names it Algebra, chooses New page and waits for local saving to finish
+- **WHEN** the user writes on the initial page, names it Bearing vibration, chooses New page and waits for local saving to finish
 - **THEN** the new page is blank and both pages can be reopened after reload with independent layer stacks
 
 ### Requirement: Find pages by title
 The page title SHALL open a flat list of active pages searchable by case-insensitive title substring. Users SHALL be able to create, rename and open pages from this list. Titles SHALL be trimmed, nonblank and allowed to repeat. The list SHALL identify the current page, show the most recently edited pages first and distinguish duplicates even when edit times match.
 
 #### Scenario: Find two pages with the same name
-- **GIVEN** two pages named Algebra have the same displayed last edit time
-- **WHEN** the user searches for "GEB"
+- **GIVEN** two pages named Bearing vibration have the same displayed last edit time
+- **WHEN** the user searches for "VIB"
 - **THEN** both rows appear with distinct identifying details and selecting either loads its own notes
 - **AND** clearing the query restores the complete list without changing the open page
 
 #### Scenario: Rename without losing identity
-- **WHEN** the user renames a page to "  Week 2  ", tries a whitespace-only title and then cancels
-- **THEN** the blank title is rejected and the header and row still show Week 2 for the same page
+- **WHEN** the user renames a page to "  Run 2  ", tries a whitespace-only title and then cancels
+- **THEN** the blank title is rejected and the header and row still show Run 2 for the same page
 - **AND** navigating its canvas does not change its last edit time
 
 ### Requirement: Switch without crossing page boundaries
@@ -46,8 +46,8 @@ Switching SHALL preserve the outgoing page's committed work even while saving or
 Only one tab in the same browser storage area SHALL edit a given page at a time. A second tab SHALL open the saved content read-only, explain the restriction and offer Edit a copy. A read-only tab SHALL allow navigation without changing the original document, editing history or remembered view.
 
 #### Scenario: Refer to a page while editing it elsewhere
-- **GIVEN** one tab is editing Algebra
-- **WHEN** another tab opens Algebra, tries to draw, toggle a layer, rename or delete it, then pans and zooms
+- **GIVEN** one tab is editing Bearing vibration
+- **WHEN** another tab opens Bearing vibration, tries to draw, toggle a layer, rename or delete it, then pans and zooms
 - **THEN** the second tab can navigate and cannot change the original or the first tab's resumption point
 - **AND** a different page can still be edited in the second tab
 
@@ -89,7 +89,7 @@ Trash SHALL show the expiry date for each page and allow restoration under its o
 The page list SHALL offer Import document alongside New page. Confirming a new import SHALL open a fresh page in Pan with the accepted background and one selected, visible, unlocked, empty note layer. The new page SHALL have its own ID and editable title and start saving immediately, even before a note is added. File names and matching content SHALL never trigger an implicit update.
 
 #### Scenario: Import the same file twice
-- **WHEN** the user confirms two new imports of the same lesson and renames one
+- **WHEN** the user confirms two new imports of the same analysis and renames one
 - **THEN** both pages are independently available after saving and reopening, with separate titles, notes and revision lists
 - **AND** New page still creates a blank white page
 
@@ -97,9 +97,9 @@ The page list SHALL offer Import document alongside New page. Confirming a new i
 Import background revision SHALL require an explicit action and confirmation on the current editable document page. It SHALL preserve the page ID, title, existing backgrounds, note identities, layer order and protections. A cancelled, superseded or stale import SHALL have no effect. Read-only visits SHALL allow revision navigation without changing the writer's preferences or granting permission to append.
 
 #### Scenario: Add an edition to an existing page
-- **GIVEN** a page named Biology with hidden Answers above locked Notes
+- **GIVEN** a page named Thermal survey with hidden Findings above locked Notes
 - **WHEN** the user confirms a revision from a file with another name
-- **THEN** Biology remains one page, the new edition is selected and the same layers and notes remain available with unchanged protections
+- **THEN** Thermal survey remains one page, the new edition is selected and the same layers and notes remain available with unchanged protections
 
 #### Scenario: Invalidate a slow preview
 - **WHEN** a user starts importing on A, switches to B and returns to A before an old preview or confirmation completes

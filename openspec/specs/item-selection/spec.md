@@ -10,14 +10,14 @@ Let people move a diagram and its label together while leaving neighbouring note
 Select SHALL target only the selected, visible, unlocked note layer. A click or tap SHALL select the frontmost hit on that layer using the full text box or the painted stroke. Empty space SHALL clear the selection. Choosing items SHALL keep the layer and item paint order unchanged. Changing, hiding, locking or removing the selected layer SHALL clear its item selection.
 
 #### Scenario: Choose a lower layer's content
-- **GIVEN** a stroke crosses a box behind it on Answers and a mark on Review covers the intersection
-- **WHEN** the user selects Answers in the panel and taps the intersection in Select
-- **THEN** the stroke on Answers is selected and Review still paints above both items
+- **GIVEN** a stroke crosses a box behind it on Findings and a mark on Review covers the intersection
+- **WHEN** the user selects Findings in the panel and taps the intersection in Select
+- **THEN** the stroke on Findings is selected and Review still paints above both items
 - **AND** tapping within the box in a gap in the stroke selects the box
 
 #### Scenario: Invalidate a selection
-- **GIVEN** several items on Answers are selected
-- **WHEN** Answers becomes hidden or locked, another layer is selected or Answers is deleted
+- **GIVEN** several items on Findings are selected
+- **WHEN** Findings becomes hidden or locked, another layer is selected or Findings is deleted
 - **THEN** no item remains selected and Delete cannot remove the prior selection or a neighbour's items
 - **AND** restoring the layer's availability does not revive the selection
 
@@ -91,8 +91,8 @@ Only the initiating pointer SHALL control a selection, move or width resize. Esc
 ### Requirement: Attach finished items by explicit selection
 Every new stroke and text box SHALL start unattached. Only an explicit action on a nonempty selection on the selected visible, unlocked note layer SHALL attach, reassign or detach items. Attaching SHALL use one declared target from the displayed revision for the selected set and preserve each item's displayed position independently. Detaching SHALL leave the item at its current displayed position in page coordinates.
 
-#### Scenario: Lasso a handwritten answer
-- **WHEN** a user draws inside a marked answer cell, adds a margin box, lassos both and chooses Attach to anchor
+#### Scenario: Lasso a handwritten observation
+- **WHEN** a user draws inside a marked measurement cell, adds a margin box, lassos both and chooses Attach to anchor
 - **THEN** neither item is attached until the user chooses a target, including the stroke inside the cell
 - **AND** choosing the cell attaches both without a visual jump, permanent grouping, stacking change or alteration to other items
 

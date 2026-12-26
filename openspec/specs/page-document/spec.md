@@ -10,9 +10,9 @@ Preserve the entire editable page across sessions and let people recover readabl
 A saved document SHALL identify its format version separately from its local save revision and any background revision, preserve the page ID, title and background kind, and contain all note layers in back-to-front order. Each layer SHALL retain its stable ID, name, visibility, lock and complete ordered items regardless of clipping. The document SHALL exclude local view preferences, editing interactions, Undo and Redo, and storage coordination.
 
 #### Scenario: Save while nothing is on screen
-- **GIVEN** a white page with layers Notes, Draft and Answers in that paint order, with Answers hidden and locked
+- **GIVEN** a white page with layers Notes, Draft and Findings in that paint order, with Findings hidden and locked
 - **WHEN** the user pans away from every item, finishes saving and reloads
-- **THEN** all three layers retain their original IDs and settings, Answers still paints last when shown and the white background remains read-only
+- **THEN** all three layers retain their original IDs and settings, Findings still paints last when shown and the white background remains read-only
 - **AND** a later rename of the page changes neither its ID nor the document format version
 
 #### Scenario: Keep editing state separate
@@ -28,8 +28,8 @@ A saved document SHALL identify its format version separately from its local sav
 Each item SHALL retain its ID, kind and place among the other items. Strokes SHALL retain final page points, tool, width, colour, opacity and painted extent. Text SHALL retain its layout version, position, dimensions, block and list structure, alignment, breaks and styled runs. Reopening SHALL preserve fractional and negative coordinates and independent editing.
 
 #### Scenario: Reveal a mixed layer
-- **GIVEN** a hidden locked Answers layer with a formatted label followed by a highlight, a visible stroke on Notes and distant hidden text on Draft
-- **WHEN** the page is saved, reopened, Answers shown and Fit chosen
+- **GIVEN** a hidden locked Findings layer with a formatted label followed by a highlight, a visible stroke on Notes and distant hidden text on Draft
+- **WHEN** the page is saved, reopened, Findings shown and Fit chosen
 - **THEN** Fit includes the full locked label and stroke, excludes Draft and the highlight remains above the label
 - **AND** after unlocking, editing a word retains the label's ID and erasing the highlight leaves the label intact
 
@@ -51,7 +51,7 @@ The app SHALL validate a complete document before allowing edits. It SHALL decli
 - **THEN** the entire affected page is protected from partial editing and autosave, including when the item would be hidden
 
 #### Scenario: Distinguish an absent match from invalid placement data
-- **WHEN** Q2 is missing from the displayed revision but the item's saved reference to Q2 in another retained revision is valid
+- **WHEN** bearing-rms is missing from the displayed revision but the item's saved reference to bearing-rms in another retained revision is valid
 - **THEN** the page is editable with the missing-anchor warning
 - **AND** if the saved reference itself is invalid, the original is protected from editing or automatic repair
 

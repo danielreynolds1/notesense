@@ -10,7 +10,7 @@ Let people add editable explanations to handwritten notes and keep their formatt
 In Text mode, a click or tap SHALL open the frontmost text box at the page point on the selected, visible, unlocked layer. Where there is no such box, it SHALL start a new box with its top left at that point, in front of earlier items on that layer. Editing an existing box SHALL preserve its identity and paint position.
 
 #### Scenario: Label a diagram
-- **GIVEN** Answers is selected and editable beneath Review
+- **GIVEN** Findings is selected and editable beneath Review
 - **WHEN** the user taps beside a stroke in Text mode, enters two lines, finishes, then opens the box and edits the first line
 - **THEN** one editable box remains at the tapped page position with both lines and the correction
 - **AND** the stroke is unchanged and overlapping content on Review stays in front throughout
@@ -74,8 +74,8 @@ The editor SHALL keep a single session open across caret moves and formatting co
 When a user action switches pages, changes the displayed background revision or hides, locks, deletes or deselects the editing layer, the editor SHALL finish accepted text exactly once on the original page and layer using the original displayed layout before the transition. Unconfirmed composition text and late input from a closed session SHALL never change any layer, even when the original target becomes editable again.
 
 #### Scenario: Lock while composing
-- **GIVEN** the user has typed a confirmed word and is composing another on Answers
-- **WHEN** the user locks Answers, unlocks it and a delayed composition event arrives
+- **GIVEN** the user has typed a confirmed word and is composing another on Findings
+- **WHEN** the user locks Findings, unlocks it and a delayed composition event arrives
 - **THEN** only the confirmed word remains and no further edit is recorded
 
 #### Scenario: Switch away and back
@@ -89,7 +89,7 @@ When a user action switches pages, changes the displayed background revision or 
 - **THEN** the confirmed word finishes as one edit on A and becomes eligible for saving there
 - **AND** neither page receives the unconfirmed word or delayed input, even after returning to A
 
-#### Scenario: Change the layout while writing an attached answer
+#### Scenario: Change the layout while writing an attached observation
 - **GIVEN** an attached box is being edited in revision 1 and its anchor moves and doubles in width in revision 2
 - **WHEN** the user confirms a line, starts composing another and selects revision 2
 - **THEN** the first line finishes once using revision 1's position and the same updated box appears at its resolved position in revision 2

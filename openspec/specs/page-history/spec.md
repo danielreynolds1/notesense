@@ -10,9 +10,9 @@ Let users correct mistakes in the order they made them across all layers of a pa
 Undo SHALL reverse the most recent committed item or layer edit and Redo SHALL reapply the next undone edit across all layers in that page's session in this tab. A fresh committed edit after Undo SHALL clear the remaining Redo path. Page switches, title changes, save attempts, navigation, tool settings, selection, visibility, locks, previews, cancelled or ineffective actions and replay itself SHALL neither create edits nor discard that path.
 
 #### Scenario: Walk back work on two layers
-- **WHEN** the user draws a diagram on Notes, creates an explanation on Answers, then draws an arrow on Notes and invokes Undo twice
-- **THEN** the first Undo removes the arrow and the second removes the explanation, leaving the diagram intact
-- **AND** two Redos restore the explanation then the arrow
+- **WHEN** the user draws a diagram on Notes, creates an observation on Findings, then draws an arrow on Notes and invokes Undo twice
+- **THEN** the first Undo removes the arrow and the second removes the observation, leaving the diagram intact
+- **AND** two Redos restore the observation then the arrow
 
 #### Scenario: Keep Redo until a real edit
 - **GIVEN** a move has been undone
@@ -31,7 +31,7 @@ Undo SHALL reverse the most recent committed item or layer edit and Redo SHALL r
 - **AND** redoing the move on A leaves B's Redo available when B reopens
 
 #### Scenario: Recover a removed layer after switching
-- **WHEN** the user deletes Answers on A, visits B while saving A fails, returns to A, retries the save and invokes Undo
+- **WHEN** the user deletes Findings on A, visits B while saving A fails, returns to A, retries the save and invokes Undo
 - **THEN** the deleted layer and all its items return on A as one step and B stays unchanged
 
 ### Requirement: Record complete content actions
@@ -81,31 +81,31 @@ While editing a box, Undo and Redo SHALL operate within that text session only, 
 For content Undo and Redo, the editor SHALL automatically select a visible, unlocked target layer and apply the edit together. If the target is hidden or locked, it SHALL name the action, layer and each restriction and keep the step pending. It SHALL preserve the page, selection and history position on failure. Replay SHALL never change visibility, lift a lock, skip an entry or redirect work to another layer.
 
 #### Scenario: Follow an editable target
-- **GIVEN** the latest edit moved a box on Answers and Notes is selected
+- **GIVEN** the latest edit moved a box on Findings and Notes is selected
 - **WHEN** the user invokes Undo, selects Notes again and invokes Redo
-- **THEN** each command selects Answers and moves only its box in the requested direction
+- **THEN** each command selects Findings and moves only its box in the requested direction
 - **AND** both commands preserve the view centre, zoom and layer order
 
 #### Scenario: Retry a blocked step
-- **GIVEN** the next content Undo or Redo targets Answers, now hidden and locked, with Notes selected
+- **GIVEN** the next content Undo or Redo targets Findings, now hidden and locked, with Notes selected
 - **WHEN** the user invokes the command
-- **THEN** the editor identifies both restrictions on Answers, keeps Notes selected and changes no content
-- **AND** showing Answers leaves the lock blocking the same step
-- **AND** after unlocking, an explicit retry selects Answers and applies the step exactly once
+- **THEN** the editor identifies both restrictions on Findings, keeps Notes selected and changes no content
+- **AND** showing Findings leaves the lock blocking the same step
+- **AND** after unlocking, an explicit retry selects Findings and applies the step exactly once
 
 ### Requirement: Replay layer structure independently of protections
 Adding, confirming deletion of, renaming or reordering a layer SHALL each create one step. Undo and Redo SHALL preserve the identity, visibility and locks of surviving layers. Structural replay SHALL respect the same operation-specific permissions and selection rules as the Layers panel. A restored layer SHALL recover its identity, name, position, state and complete ordered contents from removal.
 
 #### Scenario: Undo an organisation change after locking
-- **WHEN** the user renames Draft to Answers, moves it up two places in one drag, hides and locks it, then invokes Undo twice
+- **WHEN** the user renames Draft to Findings, moves it up two places in one drag, hides and locks it, then invokes Undo twice
 - **THEN** the first step restores its stack position and the second restores Draft
 - **AND** it stays hidden and locked through both Undos and both Redos
 
 #### Scenario: Recover a deleted layer before its contents
-- **GIVEN** the user edits an explanation amongst strokes on Answers, hides Answers and confirms its deletion
+- **GIVEN** the user edits an observation amongst strokes on Findings, hides Findings and confirms its deletion
 - **WHEN** the user invokes Undo
-- **THEN** Answers returns hidden at its previous position with all of its items, including distant notes
-- **AND** the next Undo waits until Answers is shown and the command retried, then reverses only the explanation edit
+- **THEN** Findings returns hidden at its previous position with all of its items, including distant notes
+- **AND** the next Undo waits until Findings is shown and the command retried, then reverses only the observation edit
 
 #### Scenario: Preserve protection across layer creation replay
 - **WHEN** the user adds a layer, hides it, confirms Undo of the addition and invokes Redo
@@ -129,7 +129,7 @@ A page's session SHALL survive ordinary switches in the same tab while the under
 - **THEN** both pages have their saved contents and neither page has Undo or Redo entries
 
 ### Requirement: Keep the note history across background revisions
-Browsing, finding, previewing or appending a background revision SHALL neither create a note history entry nor remove existing Undo or Redo steps. Content history SHALL operate on the page's shared notes and resolve them in the displayed revision. Cancelled, stale and ineffective attachment actions SHALL leave both stacks intact.
+Browsing, finding, previewing or appending a background revision SHALL neither create a note history entry nor remove existing Undo or Redo steps. Content history SHALL operate on one set of notes across all revisions of the page and resolve each item in the displayed revision. Cancelled, stale and ineffective attachment actions SHALL leave both stacks intact.
 
 #### Scenario: Preserve a Redo across an import
 - **WHEN** a user undoes a stroke, appends a background revision, visits the original revision, chooses Find document and cancels an attachment

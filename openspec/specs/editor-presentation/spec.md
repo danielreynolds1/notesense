@@ -132,9 +132,9 @@ Named Undo and Redo controls SHALL show their availability and identify whether 
 - **AND** the box returns and the Redo control again indicates there is nothing to redo
 
 #### Scenario: Explain a blocked command
-- **GIVEN** the next Undo would move a box on hidden, locked Answers
+- **GIVEN** the next Undo would move a box on hidden, locked Findings
 - **WHEN** the user inspects Undo or attempts its shortcut
-- **THEN** the editor identifies the move and explains that Answers must be shown and unlocked
+- **THEN** the editor identifies the move and explains that Findings must be shown and unlocked
 - **AND** selecting Text or Select on that layer explains both restrictions while leaving Pan available
 
 #### Scenario: Keep field shortcuts local
@@ -194,7 +194,7 @@ Import document, preview, confirmation, cancellation, Import background revision
 The editor SHALL expose named attachment, reassignment and detachment actions for eligible selections. During target choice it SHALL offer identifiable regions on the document and an equivalent keyboard choice, distinguish overlapping targets and explain when none are available. Outside target choice the document SHALL remain passive. A user SHALL be able to dismiss the choice without attaching or moving notes.
 
 #### Scenario: Choose between nested targets
-- **WHEN** the user selects a box and a stroke and invokes Attach to anchor on a worksheet with a marked table and a marked cell
+- **WHEN** the user selects a box and a stroke and invokes Attach to anchor on a report with a marked table and a marked cell
 - **THEN** the user can distinguish the table and cell by identifier, select the cell by keyboard or touch and verify the resulting association
 - **AND** choosing the cell neither activates the underlying content nor leaves a mode that attaches subsequent strokes
 
@@ -206,7 +206,7 @@ The editor SHALL expose named attachment, reassignment and detachment actions fo
 The editor SHALL visibly mark affected items on visible layers and report the number with missing anchors, including off-screen items, to sighted and screen-reader users. Users SHALL be able to locate a flagged item and identify its missing anchor. Warning feedback SHALL keep gestures available, respect hidden layers and locks, and remain separate from the saved content and save status.
 
 #### Scenario: Locate a misplaced note
-- **GIVEN** an off-screen locked answer missing Q2, another missing attachment on hidden Draft and an ordinary unattached margin note
+- **GIVEN** an off-screen locked observation missing bearing-rms, another missing attachment on hidden Draft and an ordinary unattached margin note
 - **WHEN** the user opens that revision and chooses to locate the warning
-- **THEN** one affected item is reported and the view brings the locked answer and its Q2 warning into view without unlocking it
+- **THEN** one affected item is reported and the view brings the locked observation and its bearing-rms warning into view without unlocking it
 - **AND** Draft stays hidden, the margin note has no warning and returning to a matching edition clears the indicator

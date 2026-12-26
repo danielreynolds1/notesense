@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Let people annotate a local worksheet or lesson as they would a printed sheet, with a predictable layout they can revisit even when the source changes.
+Let engineers annotate graphs, measurement tables and images on a read-only analysis report and revisit the fixed layout of each revision as the report is corrected.
 
 ## Requirements
 
 ### Requirement: Preview a local document before accepting it
 The editor SHALL accept a single UTF-8 HTML or Markdown file for preview. It SHALL identify the file, intended destination and any substitutions, blocked resources or unsupported content. The user SHALL be able to inspect the complete result and confirm or cancel. Only confirmation of the current preview SHALL commit that exact layout.
 
-#### Scenario: Inspect a worksheet before creating a page
+#### Scenario: Inspect an analysis report before creating a page
 - **WHEN** the user opens a local HTML file with a title, a table and an unsupported positioned block
 - **THEN** the preview shows the supported content, explains the positioning limitation and identifies the proposed new page
 - **AND** cancelling leaves the library and backgrounds unchanged
@@ -19,29 +19,29 @@ The editor SHALL accept a single UTF-8 HTML or Markdown file for preview. It SHA
 - **THEN** the editor names the problem, prevents confirmation and lets the user choose another file without losing the existing page
 
 ### Requirement: Preserve worksheet structure and answer spaces
-The HTML subset SHALL preserve headings, paragraphs, line breaks, ordered and unordered lists, normal-flow blocks, images, tables and empty cells. It SHALL honour supported table and cell widths, answer space, borders, solid colours, alignment and inline text emphasis and size. A table's columns SHALL stay side by side. Unsupported layout SHALL be disclosed before acceptance.
+The HTML subset SHALL preserve headings, paragraphs, line breaks, ordered and unordered lists, normal-flow blocks, images, tables and empty cells. It SHALL honour supported table and cell widths, empty cell heights, borders, solid colours, alignment and inline text emphasis and size. A table's columns SHALL stay side by side. Unsupported layout SHALL be disclosed before acceptance.
 
-#### Scenario: Annotate a two-column exercise
-- **GIVEN** a worksheet with a heading, introductory paragraph, numbered instructions and a bordered table with 40% and 60% columns
-- **WHEN** the user imports it with a diagram in one cell, a centred bold prompt on a coloured background in another and an empty answer row below
-- **THEN** the diagram, prompt, column proportions, cell colours and blank answer space retain their arrangement
+#### Scenario: Annotate a two-column measurement table
+- **GIVEN** a report with a heading, introductory paragraph, numbered test steps and a bordered table with 40% and 60% columns
+- **WHEN** the user imports it with a graph in one cell, a centred bold heading on a coloured background in another and an empty cell of declared height in the row below
+- **THEN** the graph, heading, column proportions, cell colours and empty cell dimensions retain their arrangement
 - **AND** writing in the blank cell and hiding the note layer reveals the same empty cell
 
 #### Scenario: Report layout that cannot be represented
 - **WHEN** the source uses merged cells or independent absolute positioning that the importer cannot preserve
 - **THEN** the preview identifies the affected structure and shows the proposed approximation or explains why import cannot continue
-- **AND** a user never accepts a silently flattened worksheet
+- **AND** a user never accepts a silently flattened report
 
 ### Requirement: Render a structured Markdown lesson
 The Markdown subset SHALL support headings, paragraphs, emphasis, ordered and unordered lists, quotations, inline and fenced code, pipe tables, link labels and embedded images. Raw HTML within Markdown SHALL appear as inert text with an import notice. Literal markup in code SHALL remain literal.
 
-#### Scenario: Read a lesson beneath the answers
-- **WHEN** a lesson containing a heading, a paragraph with emphasis, a list, an embedded diagram, a pipe table and a fenced example is accepted
+#### Scenario: Read a report beneath the annotations
+- **WHEN** a report containing a heading, a paragraph with emphasis, a list, an embedded graph, a pipe table and a fenced example is accepted
 - **THEN** the structure, text, image and example remain legible in the same order when every note layer is hidden
 - **AND** a link label is visible with no navigation action
 
 #### Scenario: Include HTML in a Markdown file
-- **WHEN** a lesson contains an HTML block outside a code sample and a similar fragment inside the sample
+- **WHEN** a report contains an HTML block outside a code sample and a similar fragment inside the sample
 - **THEN** both appear as text, the raw block is reported and neither fragment produces controls, styling or requests
 
 ### Requirement: Keep all imported content passive
@@ -84,10 +84,10 @@ Each accepted revision SHALL preserve its origin, layout width, line breaks, tex
 ### Requirement: Browse immutable background revisions of one page
 Each confirmed revision import SHALL append a distinct, immutable background in import order and display it. Users SHALL be able to choose any retained revision without replacing the page, duplicating notes or changing the underlying layer stack. The same note items SHALL be editable across revisions, with only their displayed placement dependent on anchors.
 
-#### Scenario: Correct an answer on another edition
-- **GIVEN** two revisions of one worksheet with an answer and an unrelated hidden layer
-- **WHEN** the user edits the answer in the second revision and returns to the first
-- **THEN** the corrected answer appears there too, the other layer remains hidden and both original backgrounds remain selectable
+#### Scenario: Correct an observation on another revision
+- **GIVEN** two revisions of one report with an observation and an unrelated hidden layer
+- **WHEN** the user edits the observation in the second revision and returns to the first
+- **THEN** the corrected observation appears there too, the other layer remains hidden and both original backgrounds remain selectable
 - **AND** erasing a stroke or deleting a text box removes that item from both views
 
 #### Scenario: Return to a revision after many saves

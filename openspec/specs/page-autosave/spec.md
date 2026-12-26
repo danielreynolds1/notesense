@@ -26,7 +26,7 @@ An editable page SHALL start saving a changed document immediately without waiti
 Each save SHALL publish a page's title, ordered notes, attachments, background revisions, required assets and recovery version together or leave the prior saved state intact. Completion SHALL acknowledge only the submitted edits of the originating page. A late or repeated result SHALL never mark newer changes saved, change the active page or replace a newer saved state.
 
 #### Scenario: Acknowledge A while B is open
-- **GIVEN** A is saving a stroke and a subsequent edit hides Answers on A
+- **GIVEN** A is saving a stroke and a subsequent edit hides Findings on A
 - **WHEN** B opens and the first save of A succeeds
 - **THEN** A still has pending work, B retains its own contents and status and the next write includes both edits to A
 - **AND** a repeated result for the first save cannot change either page's status after the latest save

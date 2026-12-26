@@ -115,10 +115,10 @@ The editor SHALL provide a fit action that centres the combined bounds of all vi
 - **AND** the hidden item remains hidden and the lock stays in effect
 
 #### Scenario: Fit notes on a long document
-- **GIVEN** the current revision places a locked stroke and a missing-anchor box within combined bounds (20, 100) to (220, 300) on a much taller worksheet
+- **GIVEN** the current revision places a locked stroke and a missing-anchor box within combined bounds (20, 100) to (220, 300) on a much taller report
 - **WHEN** the user invokes Fit
 - **THEN** the centre is (120, 200) and both items fit regardless of their positions in other revisions or the height of the document
-- **AND** after hiding both layers, Fit returns to the origin at 100% with the worksheet still present
+- **AND** after hiding both layers, Fit returns to the origin at 100% with the report still present
 
 ### Requirement: Keep canvas gestures separate from editing
 Text entry, text range selection, item selection, movement and width resizing SHALL leave the view stationary. Arrow keys, Space, Enter and deletion keys in a text field SHALL retain their text behaviour. With the canvas focused and no active gesture, arrow keys SHALL resume panning. Pan and temporary pan on the canvas SHALL leave content unchanged.
@@ -143,18 +143,18 @@ Text entry, text range selection, item selection, movement and width resizing SH
 Ink and text SHALL share page coordinates, fractional placement and layer order during projection, clipping, navigation and resize. Selection, editing and movement previews SHALL leave the item in its paint position relative to other content. Hiding a layer SHALL hide both item types together.
 
 #### Scenario: Move and reveal a mixed layer
-- **GIVEN** a sketch and a two-line box on Answers overlap a mark on Review
-- **WHEN** the user edits the first line, moves the box at 125% zoom, hides Answers, pans, resizes the window and shows Answers
+- **GIVEN** a sketch and a two-line box on Findings overlap a mark on Review
+- **WHEN** the user edits the first line, moves the box at 125% zoom, hides Findings, pans, resizes the window and shows Findings
 - **THEN** both items disappear and return together at their committed page positions and the box keeps its wrapping
-- **AND** moving Review above Answers places its mark in front even when the box is selected or being edited
+- **AND** moving Review above Findings places its mark in front even when the box is selected or being edited
 
 ### Requirement: Remember the view separately for each page
 The editor SHALL remember each editable page's selected layer ID, centre in page units, zoom and selected background revision where applicable in this browser. Restoring preferences SHALL use the current viewport size and preserve layer visibility and locks. A read-only visit SHALL leave the writer's preferences alone. Missing or invalid preferences SHALL fall back safely without changing the saved document.
 
 #### Scenario: Resume after a resize
-- **GIVEN** Notes is selected below a hidden, locked Answers layer at centre (-100, 0) and 125% zoom
+- **GIVEN** Notes is selected below a hidden, locked Findings layer at centre (-100, 0) and 125% zoom
 - **WHEN** the user visits another page and returns on a narrower screen
-- **THEN** Notes is selected at the same centre and zoom, the current viewport dimensions apply and Answers stays hidden and locked
+- **THEN** Notes is selected at the same centre and zoom, the current viewport dimensions apply and Findings stays hidden and locked
 
 #### Scenario: Restore a protected selection and a fitted scale
 - **WHEN** the user selects a hidden layer, uses Fit at a zoom between button levels and reopens the page
@@ -173,8 +173,8 @@ The editor SHALL remember each editable page's selected layer ID, centre in page
 ### Requirement: Find the selected document independently of notes
 Find document SHALL position the top of the selected background near the top of the usable viewport and fit its width with a small inset, regardless of document height or note visibility. A new document page SHALL start in that view once the viewport has an area. Changing the view SHALL keep the document and all note layers aligned. Reset SHALL continue to centre the origin at 100%.
 
-#### Scenario: Recover a distant worksheet
-- **GIVEN** a tall imported worksheet with no visible notes and a view panned far away
+#### Scenario: Recover a distant report
+- **GIVEN** a tall imported report with no visible notes and a view panned far away
 - **WHEN** the user chooses Find document
 - **THEN** the heading and both outer edges of the first row are visible together and the document can continue below the viewport
 - **AND** layers remain unchanged and choosing Reset returns to (0, 0) at 100%
