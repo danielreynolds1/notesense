@@ -3,6 +3,7 @@ import type { Library } from "../../library/library";
 import type { Session } from "../../library/session";
 import type { Snapshot } from "../../storage/pages";
 import { ActionButton } from "../ActionButton";
+import { AccountCopy } from "./AccountCopy";
 import { Icon } from "../Icon";
 
 type Props = { library: Library; active: Session; detail: string };
@@ -26,6 +27,7 @@ export function PageActions({ library, active, detail }: Props) {
     base.entry.previousTime === null ? null : new Date(base.entry.previousTime).toLocaleString();
   return (
     <div className="flex flex-wrap items-center justify-between gap-1 px-3 pb-2 text-xs text-readout">
+      <AccountCopy library={library} active={active} />
       {date && <span className="w-full">Previous save · {date}</span>}
       {date && (
         <ActionButton

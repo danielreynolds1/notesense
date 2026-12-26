@@ -89,6 +89,14 @@ export function payloads(db: Db, manifest: Manifest, wanted?: ItemRequest["items
   return items;
 }
 
+export function availability(db: Db, id: string) {
+  return {
+    available: !db
+      .prepare("SELECT 1 FROM pages WHERE id=? UNION ALL SELECT 1 FROM retired WHERE id=? LIMIT 1")
+      .get(id, id),
+  };
+}
+
 export function active(db: Db, id: string, version?: string) {
   const head = current(db, id);
   ensure(head && head.expiresAt === null, "missing");

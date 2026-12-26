@@ -20,7 +20,7 @@ The title opens recent pages ordered by last edit. Search ignores case and dupli
 
 Choose the save indicator to see affected pages and the reason. If storage is full, free space and choose **Retry**. You can switch, keep editing and use Undo while the failed page stays in this tab. A successful retry saves the latest edits. If another tab has replaced the page, choose **Keep edits as a copy**. When storage cannot open, you can work on temporary pages and retry the connection without replacing existing notes.
 
-Keep this tab open while work is unsaved. The browser may warn before departure, but closing, reloading or losing the tab can discard unfinished and unsaved changes. Both local versions depend on this browser and site. Clearing site data, private browsing cleanup or storage eviction can remove both. There is no server backup.
+Keep this tab open while work is unsaved. The browser may warn before departure, but closing, reloading or losing the tab can discard unfinished and unsaved changes. Both local versions depend on this browser and site. Clearing site data, private browsing cleanup or storage eviction can remove both. Browser-only pages have no server backup.
 
 ### Recover a page
 
@@ -28,6 +28,16 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 - **Read-only recovery** means the notes passed their own checks but a background resource failed. An unavailable graph or image leaves a gap of exactly the saved size. If a layout is unavailable, the editor shows the notes at their stored coordinates on white. Check alignment against the original report before relying on those positions. You can pan, zoom, use Fit and open other pages. No edits or autosaves can replace the original.
 - Open the title to see the problem in the page list. **Recover as a copy** opens the readable previous save under a new ID with just its own editions. A damaged resource can affect both saves if both use it. Unsupported layouts, invalid references and damaged notes stay protected even on hidden layers. If neither save is readable, keep the site data and open another page. A newer release may be needed.
 - To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
+
+## Use an account on more than one device
+
+Open the title and choose **Sign in** on a [connected installation](../server/README.md). Check the name and account identifier. **This browser** and **Account** have their own lists, last page, zoom and selected revision. Signing in leaves the browser pages private. An automatic blank is temporary in either library. A saved page created in **Account** joins its outgoing queue immediately.
+
+1. In **This browser**, open a saved worksheet and wait for **Saved locally**. Open the title, choose **Copy to account** and check the page, save time and destination. **Cancel** leaves both libraries alone. **Copy page** creates an independent, editable account copy and opens it after the local save. Copy each page you choose this way. If the ID already exists, cancel or choose **Copy with a new ID**. Return to **This browser** to check the unchanged original.
+2. An account copy includes the accepted revisions, original files, layouts and embedded images. Originals may include private content or discarded markup missing from the preview. For a new account import or replacement, review the same disclosure before choosing **Create page** or **Add revision**. Preview and cancellation stay on this device.
+3. After the first connected visit, open a page to download its contents. Let the save finish. Disconnect, draw a stroke, complete a text box and wait for **Saved locally**. Close the tab, reopen the same site in the same profile while offline and check the edits. Only downloaded pages are available offline. The editor saves each finished change and the information needed to send it together. Reconnect to resume. Check sync before relying on a second device.
+4. If the session expires, the unlocked device can still edit its downloaded pages. Choose **Sign in again** as the same owner to resume transfers. A different login has its own library. **Sign out** locks the previous account in every tab and preserves unsent work. Offline sign-out finishes server revocation on reconnect.
+5. On shared computers use separate browser profiles. Anyone with profile or device access may be able to read local storage outside the editor. To reduce what stays on the device, finish your saves, close other account tabs, switch to **This browser** and open **Offline storage**. Choose **Remove downloads**. This keeps the title listing and skips pages in use, pending changes and unresolved conflicts. **Sign out** before leaving. Clearing site data can destroy unsent work and browser-only originals.
 
 ## Review a local analysis and its corrections
 

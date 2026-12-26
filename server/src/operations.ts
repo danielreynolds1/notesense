@@ -2,7 +2,7 @@ import { search } from "./search";
 import { list, changes } from "./catalogue";
 import { maintain } from "./maintenance";
 import { publish } from "./publication";
-import { readPage, readItems, readObject } from "./pages";
+import { availability, readPage, readItems, readObject } from "./pages";
 import { stage, progress } from "./uploads";
 import { sessions } from "./sessions";
 import { identity, provision, settings, type Db } from "./database";
@@ -21,7 +21,18 @@ export function operations(root: string) {
           .map((row) => String(row.owner)),
     },
     write: { settings, identity, stage, publish, maintain },
-    read: { search, settings, identity, progress, list, changes, readPage, readItems, readObject },
+    read: {
+      availability,
+      search,
+      settings,
+      identity,
+      progress,
+      list,
+      changes,
+      readPage,
+      readItems,
+      readObject,
+    },
   };
 }
 

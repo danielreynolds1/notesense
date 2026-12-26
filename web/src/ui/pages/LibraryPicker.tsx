@@ -52,6 +52,24 @@ export function LibraryPicker() {
           "Use your account on other devices. Signing in keeps browser pages here."
         )}
       </p>
+      {access && !library.owner && (
+        <details className="px-1 text-xs text-readout">
+          <summary className="cursor-pointer rounded-lg py-2 focus-visible:outline-2 focus-visible:outline-accent">
+            Offline storage
+          </summary>
+          <p>
+            Remove downloaded copies for {access.label} on this browser. Synced pages stay in the
+            account. Pages in use or awaiting sync or recovery stay here.
+          </p>
+          <ActionButton
+            variant="text"
+            disabled={busy}
+            onClick={() => void workspace.clearDownloads()}
+          >
+            Remove downloads
+          </ActionButton>
+        </details>
+      )}
       {message && (
         <output className="rounded-lg bg-panel p-2 text-xs leading-5 text-readout">
           {message}

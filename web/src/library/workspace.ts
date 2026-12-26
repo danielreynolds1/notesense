@@ -1,8 +1,10 @@
 import { openAccount, openDatabase } from "../storage/database";
 import { localStore } from "../storage/local";
+import { removeDownloads } from "../sync/cache";
 import { initialiseEpoch } from "../sync/queue";
 import { Client, beginSignIn, sessionInfo, revoke } from "../sync/client";
 import type { Account } from "../sync/protocol";
+import { copySaved, type Outcome, type Selection } from "./copy";
 import { Library } from "./library";
 
 type Access = Omit<Account, "csrf">;
@@ -266,6 +268,48 @@ export class Workspace {
       this.library = next;
       this.changed();
       await previous.suspend();
+    });
+  }
+  async copy(selection: Selection, fresh: boolean): Promise<Outcome> {
+    const { account, client } = this;
+    if (!account || !client || this.library !== this.browser) return "changed";
+    let result: Outcome = "unavailable";
+    await this.action(async () => {
+      const allowed = () =>
+        this.client === client && this.account === account && this.library === this.browser;
+      result = await copySaved(this.browser, account, client, selection, fresh, allowed);
+      if (result === "copied" && allowed() && this.access && client.current()) {
+        save({ access: this.access, selected: true });
+        this.library = account;
+        this.changed();
+        await this.browser.suspend();
+      }
+    });
+    return result;
+  }
+  clearDownloads() {
+    return this.action(async () => {
+      const { access, account } = this;
+      if (!access || !account || this.library.owner || account.unsafe) return;
+      const allowed = () =>
+        !!this.valid(access.context) && this.account === account && !account.unsafe;
+      const db = await openAccount(access.owner);
+      try {
+        const { removed, kept } = await removeDownloads(db, allowed, this.nextId);
+        if (!allowed()) return;
+        if (removed.length) {
+          await account.close();
+          this.account = this.make(access.owner);
+        }
+        this.message =
+          "Removed " +
+          removed.length +
+          " downloaded pages. Kept " +
+          kept +
+          " in use or awaiting sync or recovery.";
+      } finally {
+        db.close();
+      }
     });
   }
   signIn() {

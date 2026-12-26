@@ -51,6 +51,9 @@ export function routes(app: FastifyInstance, pool: Pool, clock?: () => number, r
       },
     });
   }
+  app.get<Call>(api + "/pages/:id/availability", async (req) =>
+    pool.read(req.account.owner, "availability", token(req.params.id)),
+  );
   app.get<Call>(api + "/pages/:id", async (req, reply) => {
     const version = req.query.version === undefined ? undefined : token(req.query.version);
     const page = await pool.read(

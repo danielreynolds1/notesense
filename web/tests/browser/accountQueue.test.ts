@@ -175,3 +175,63 @@ test("a staged edition is immutable and removal and restore separate content bat
   }
   expect(await queue(db)).toBeUndefined();
 });
+
+test("only finished editor changes enqueue work, including Undo, Redo and independent copies", async () => {
+  const { db, store, owner, save, second, release } = await fixture();
+  await save(second, appendRevision(second.page, illustrated("r2")));
+  await submit(db, 3);
+  await release();
+  const library = new Library(async () => store, newId, Date.now, owner);
+  onTestFinished(() => library.close());
+  await library.start();
+  const session = library.active!;
+  session.dispatch({ type: "view/revision", id: "one" });
+  session.dispatch({ type: "view/zoom", direction: "in" });
+  session.dispatch({ type: "tool/select", tool: "pen" });
+  const start = {
+    type: "ink/start",
+    id: "stroke",
+    layerId: "notes",
+    tool: "pen",
+    touch: false,
+  } as const;
+  session.dispatch(start);
+  expect(session.state.activeEdit?.kind).toBe("ink");
+  session.dispatch({ type: "ink/cancel", id: "stroke" });
+  session.dispatch({ type: "tool/select", tool: "text" });
+  session.dispatch({ type: "text/start", id: "draft", layerId: "notes", at: { x: 0, y: 0 } });
+  expect(session.state.text?.id).toBe("draft");
+  expect(await queue(db)).toBeUndefined();
+  session.dispatch({ type: "text/finish", id: "draft", box: null });
+  expect(await queue(db)).toBeUndefined();
+  session.dispatch({ type: "tool/select", tool: "pen" });
+  session.dispatch(start);
+  session.dispatch({ type: "ink/draw", id: "stroke", points: sketch.points });
+  await library.settle();
+  const drawn = await submit(db, 4, "p", false);
+  expect(drawn.flight.request.patch?.layers[0]?.put?.[0]?.id).toBe("stroke");
+  expect(drawn.flight.request.patch?.append).toBeUndefined();
+  session.dispatch({ type: "history/replay", direction: "undo" });
+  await library.settle();
+  expect(session.state.history.redo).toHaveLength(1);
+  expect(await acknowledge(db, drawn.result)).toBe(true);
+  const undone = await submit(db, 5);
+  expect(undone.flight.request.patch?.layers[0]?.remove).toEqual(["stroke"]);
+  expect(session.state.history.redo).toHaveLength(1);
+  session.dispatch({ type: "history/replay", direction: "redo" });
+  await library.settle();
+  expect((await submit(db, 6)).flight.request.patch?.layers[0]?.put).toHaveLength(1);
+  session.rename("Renamed");
+  await library.settle();
+  expect((await submit(db, 7)).flight.request.patch).toEqual({
+    title: "Renamed",
+    formatVersion: 2,
+    layers: [],
+  });
+  await library.copy("p", library.activation);
+  await library.settle();
+  const copy = library.active!;
+  expect(copy.id).not.toBe("p");
+  expect(copy.state.history.undo).toHaveLength(0);
+  expect((await freeze(db, copy.id, newId))?.request.patch?.append).toHaveLength(2);
+});

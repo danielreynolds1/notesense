@@ -81,3 +81,46 @@ export async function launch(t) {
     },
   };
 }
+
+export async function readRows(page, name, store) {
+  return page.evaluate(
+    async ({ name, store }) => {
+      function get(operation) {
+        return new Promise((resolve, reject) => {
+          operation.onsuccess = () => resolve(operation.result);
+          operation.onerror = () => reject(operation.error);
+        });
+      }
+      if (!(await indexedDB.databases()).some((db) => db.name === name)) return [];
+      const db = await get(indexedDB.open(name));
+      try {
+        return await get(db.transaction(store).objectStore(store).getAll());
+      } finally {
+        db.close();
+      }
+    },
+    { name, store },
+  );
+}
+export async function preview(
+  page,
+  append = false,
+  path = append ? "tests/fixtures/lesson.md" : "tests/fixtures/worksheet.html",
+) {
+  await openPanel(page);
+  await button(page, append ? "Import background revision" : "Import document").click();
+  await page.getByLabel("Document file").setInputFiles(path);
+  await page.getByRole("region", { name: "Document preview" }).waitFor();
+}
+export async function accept(page, append = false) {
+  await button(page, append ? "Add revision" : "Create page").click();
+  await page.getByRole("searchbox").waitFor({ state: "hidden" });
+  await saved(page);
+}
+export async function copy(page, fresh = false) {
+  await button(page, "Copy to account").click();
+  await button(page, "Copy page").click();
+  if (fresh) await button(page, "Copy with a new ID").click();
+  await page.getByRole("searchbox").waitFor({ state: "hidden" });
+  await saved(page);
+}
