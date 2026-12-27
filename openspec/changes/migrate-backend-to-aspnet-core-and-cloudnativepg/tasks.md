@@ -85,7 +85,7 @@
 - [x] 10.4 Configure scheduled physical backups, WAL archiving and independent journal access. Verify archive progress, retention and access separation. Test detection of failed checkpoints and backup lag without exposing protected data.
 - [x] 10.5 Check repository identity, trusted history, primary role and readiness on new connections and after promotion. Demonstrate rejection of a lagging or foreign primary and recovery through a verified one without rotating the live epoch.
 - [ ] 10.6 Document deployment prerequisites, probes, credentials, capacity, monitoring and failure procedures. Install from the guide in a clean test environment and confirm safe re-entry with existing content.
-- [ ] 10.7 Retire the Node service, Unix socket operator, desktop review launcher and production build dependencies once replacement coverage passes. Update project scripts and guides and verify no active build, test or runbook imports the retired server.
+- [x] 10.7 Retire the Node service, Unix socket operator, desktop review launcher and production build dependencies once replacement coverage passes. Update project scripts and guides and verify no active build, test or runbook imports the retired server.
 
 ## 11. Demonstrate complete release behaviour
 

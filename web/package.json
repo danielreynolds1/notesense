@@ -20,10 +20,10 @@
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:browser && pnpm run test:tabs && pnpm run test:search-trace",
     "test:search-trace": "node --test tests/benchmark/searchTrace.test.mjs",
     "test:tabs": "node tests/benchmark/checkTabs.mjs",
-    "build:connected": "pnpm run build && (cd ../backend && dotnet restore --locked-mode && dotnet build --no-restore -c Release)",
+    "build:connected": "pnpm run build && pnpm --dir ../integration run build",
     "bench:search": "NOTESENSE_TEST_BUILD=Release node ../integration/with-journal.mjs ../integration/with-postgres.mjs tests/benchmark/runSearch.mjs",
     "test:connected": "NOTESENSE_TEST_BUILD=Release node ../integration/with-journal.mjs ../integration/with-postgres.mjs --test --test-concurrency=1 tests/connected/*.test.mjs",
-    "test:release": "pnpm run build:connected && node tests/benchmark/release.mjs && pnpm run test:connected && pnpm run bench:search",
+    "test:release": "pnpm run build:connected && pnpm --dir ../integration run test:dotnet && pnpm --dir ../integration run test:api && node tests/benchmark/release.mjs && pnpm run test:connected && pnpm run bench:search",
     "test:unit": "vitest run tests/unit",
     "test:browser": "vitest run tests/browser"
   },

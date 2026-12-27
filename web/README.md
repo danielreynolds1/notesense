@@ -288,7 +288,7 @@ Both engines read the same installation. The secondary uses exact trigrams, wild
 
 [Trace checks](tests/benchmark/searchTrace.mjs) connect last input to the exact painted result and its Chromium presentation frame. Timeouts, a wrong ordered identity, field, excerpt or revision, obsolete results, lost samples and unexpected fallbacks fail the run. In a full run the unrounded nearest-rank p95 must be below 200 ms per case. Keep the command exit status with the JSON. `info` contains settings, counts, storage, plans and controls. `trials` contains each result tuple and phase duration. `results` includes the distributions and `totalsMs` in run order. `details` contains calibration and cancellation evidence, `elastic` records build and correction costs, and `load` records queue pressure and write latency. To reproduce a p95, sort one case's total durations numerically and select entry 95 of 100, counting from one.
 
-`pnpm run test:release` builds the editor and service and runs the standalone workflow, connected tests and timed comparison. `pnpm run check` runs local suites and trace checks without a live tenant or Elasticsearch.
+`pnpm run test:release` builds the editor and ASP.NET Core service, then runs .NET and HTTP integration tests, the standalone workflow, connected browser tests and the timed comparison. Use `pnpm run test:connected` after `pnpm run build:connected` for just the connected browser suite. Check the [deployment rehearsal](../integration/cluster/README.md) separately. `pnpm run check` runs local suites and trace checks without a live tenant or Elasticsearch.
 
 ## Updating dependencies
 

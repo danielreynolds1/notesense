@@ -2,7 +2,7 @@
 
 The [connected editor](../web/README.md#open-shared-analyses) uses [PostgreSQL and group grants](../backend/README.md) for shared reports. Browser-only pages remain local. Their hide and lock controls cannot restrict access to another person using that browser profile.
 
-The [automated walkthrough](../backend/publication.md#worked-example) provisions the first report with no audience, grants access, then corrects it under the current report and grant versions. Use separate application identities. Viewing or annotating requires an engineer sign-in.
+The [automated walkthrough](../backend/publication.md#worked-example) provisions the first report with no audience, grants access, then corrects it under the current report and grant versions. Use separate Entra application identities with `Reports.Publish` and `Grants.Manage`. A valid upload publishes automatically. A correction must identify the expected revision and grant version. Viewing or annotating requires an engineer sign-in.
 
 ## A bearing vibration review
 

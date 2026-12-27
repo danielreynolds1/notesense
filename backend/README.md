@@ -12,22 +12,24 @@ When deliberately changing a version, update [Directory.Packages.props](Director
 
 The API serves the editor and management interface. The converter accepts untrusted documents in a separate process. Only wire contracts are shared with it. The maintenance command and API share the repository library. Tests use synthetic identities and disposable infrastructure. The [editor reference export](../web/tests/reference/export.mjs) is a separate development check.
 
-See [Entra and session configuration](identity.md), [automated publication](publication.md) and the [management contract](management.openapi.yaml).
+See the [Kubernetes deployment](../deploy/README.md), [recovery procedures](recovery.md), [Entra and session configuration](identity.md), [automated publication](publication.md) and the [management contract](management.openapi.yaml).
 
 ## Disposable integration tests
 
-Use Docker, Node 26, pnpm 12 and OpenSSL for the development harness. Run from the repository root.
+Use Docker, Node 26, pnpm 12, OpenSSL, Bash, curl, jq and uv for the development harness. Run from the repository root. Set `NOTESENSE_ELASTICSEARCH_HOME` to a verified 9.6.0 distribution to include the optional secondary-index check. The API has no dependency on that engine.
 
 ```sh
+pnpm --dir web install --frozen-lockfile
 pnpm --dir integration install --frozen-lockfile
+pnpm --dir integration run test:contract
 pnpm --dir integration test
 ```
 
-The wrapper provisions a versioned bucket in a disposable RustFS container, a private PostgreSQL 18 cluster, a streaming standby and a fresh certificate on loopback. It deletes the test databases and cluster afterwards. Leave `NOTESENSE_TEST_URL` unset unless supplying your own disposable local cluster with CREATEDB. The application never reads the test URL.
+The integration command builds the locked Release solution and runs both the .NET and HTTP suites. For the connected browser suite follow the [editor checks](../web/README.md#reproduce-the-repository-search-measurement). The wrapper provisions a versioned bucket in a disposable RustFS container, a private PostgreSQL 18 cluster, a streaming standby and a fresh certificate on loopback. It deletes the test databases and cluster afterwards. Leave `NOTESENSE_TEST_URL` unset unless supplying your own disposable local cluster with CREATEDB. The application never reads the test URL.
 
 ## Installation and the independent journal
 
-Use one dedicated, empty PostgreSQL 18 database encoded as UTF-8. The setup identity owns the schema, can install `pg_trgm` and has access to a dedicated strongly consistent S3 bucket with versioning already enabled. The bucket must survive loss of the database and its backups. Protect the bucket and encryption keys separately. Require TLS and [conditional object writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html), deny delete and retention changes to the application, and restrict access to the installation prefix. Only the setup role may create the initial head. Keep all entry and blob versions at least as long as any restorable base backup. A delete or lifecycle rule that hides a current version can make a restore impossible.
+Use one dedicated, empty PostgreSQL 18 database encoded as UTF-8. The setup identity owns the schema, can install `pg_trgm` and has access to a dedicated strongly consistent S3 bucket with versioning already enabled. The bucket must survive loss of the database and its backups. Protect the bucket and encryption keys separately. Require TLS and [conditional object writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html), deny delete and retention changes to the application, and restrict access to the installation prefix. Only the setup role may create the initial head. Retain every journal entry and blob for the lifetime of the installation, including its recovery period. Verification follows the entire chain. A delete or lifecycle rule that hides a current version can make a restore impossible.
 
 1. Run `dotnet run --no-build -c Release --project Maintenance -- identity` once. Store the generated values in the installation secret as `NOTESENSE_LINEAGE` and `NOTESENSE_EPOCH` alongside `NOTESENSE_TENANT`, the Entra directory UUID. Reuse them for every pod and every ordinary restart.
 2. Inject `NOTESENSE_DATABASE` as a quoted Npgsql connection string through the secret manager. Use the primary service DNS name, `SSL Mode=VerifyFull` and `Root Certificate=/run/db/ca.crt`. Normal installations must have synchronous replication and durable commits. The development exception `NOTESENSE_DEVELOPMENT=1` is limited to loopback PostgreSQL. Leave it unset on Kubernetes.
