@@ -2,11 +2,11 @@
 
 ## Context
 
-See the [proposal](proposal.md) and the [worked review](../../../../docs/analysis-repository.md). The starting point is the rebased branch at `dda8ea6`. The [existing repository requirements](../../../specs/analysis-repository/spec.md) are already active. The [private change](../../add-backend-storage-and-search/design.md) is still unarchived. This plan replaces it entirely. Leave its owner-only operations, whole-page conflict copies and unfiltered layer search out of the active specs. Reuse its passive importer, fragment extraction, search measurements and transaction patterns.
+See the [proposal](proposal.md) and the [worked review](../../../../docs/analysis-repository.md). The starting point is the rebased branch at `dda8ea6`. The [existing repository requirements](../../../specs/analysis-repository/spec.md) are already active. The [private change](../2026-12-27-add-backend-storage-and-search/design.md) was archived without syncing its requirements. This plan replaces it entirely. Leave its owner-only operations, whole-page conflict copies and unfiltered layer search out of the active specs. Reuse its passive importer, fragment extraction, search measurements and transaction patterns.
 
 At the starting commit, sign-in provisioned a private database for each owner. The publisher compared a single page version and rebuilt the stack from the submitted order. In a disposable check, one of two sessions editing different layers from the same base hit a conflict. Omitting a layer from an explicit order deleted it. This could destroy a colleague's work that the writer had never seen. The replacement separates [identity](../../../../server/src/repo/identity.ts), [PostgreSQL storage](../../../../server/src/repo/store.ts), [publication](../../../../server/src/repo/reports.ts) and [author-specific edits](../../../../server/src/repo/edits.ts).
 
-The [private benchmark](../../add-backend-storage-and-search/verification.md) and a post-rebase rerun (115.7–116.9 ms p95 across the three cases) establish a useful baseline. The earlier reader test used 32 sessions for one owner. The [shared reader test](../../../../server/tests/readers.ts) and [browser comparison](verification.md#browser-search-comparison) measure independent authors and the cost of resolving membership.
+The [private benchmark](../2026-12-27-add-backend-storage-and-search/verification.md) and a post-rebase rerun (115.7–116.9 ms p95 across the three cases) establish a useful baseline. The earlier reader test used 32 sessions for one owner. The [shared reader test](../../../../server/tests/readers.ts) and [browser comparison](verification.md#browser-search-comparison) measure independent authors and the cost of resolving membership.
 
 ## Goals / Non-Goals
 

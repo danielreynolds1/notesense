@@ -32,6 +32,6 @@ A page remains the unit of storage and search. Shared editing, notebook hierarch
 
 ## Impact
 
-Add a same-origin TypeScript service, a configured identity provider, persistent SQLite storage with full-text search, and backup and restore procedures. Extend the [web library](../../../web/src/library/library.ts), [local storage](../../../web/src/storage/local.ts), [page panel](../../../web/src/ui/pages/PagePanel.tsx), document import, app startup and test harnesses. Keep the existing browser-only database and document formats readable. Account data uses separate local storage. The server can read enrolled page content to index it.
+Add a same-origin TypeScript service, a configured identity provider, persistent SQLite storage with full-text search, and backup and restore procedures. Extend the [web library](../../../../web/src/library/library.ts), [local storage](../../../../web/src/storage/local.ts), [page panel](../../../../web/src/ui/pages/PagePanel.tsx), document import, app startup and test harnesses. Keep the existing browser-only database and document formats readable. Account data uses separate local storage. The server can read enrolled page content to index it.
 
 The exploration measured in-memory lookups. Release evidence must come from the built editor, a real service and a disk-backed library under the conditions in the [design](design.md).
