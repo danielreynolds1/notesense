@@ -19,12 +19,12 @@
 
 ## 3. Separate interactive and automated identity
 
-- [ ] 3.1 Implement editor sign-in, callback, session and sign-out using the existing context and CSRF protocol. Test issuer, signature, audience, tenant, nonce, PKCE, origin, cookie attributes, expiry and callback replay.
-- [ ] 3.2 Share protected keys, one-use login attempts, encrypted tokens and revocable sessions between two processes. Complete sign-in across processes and prove a single renewal under concurrent expiry, cross-pod sign-out and rejection of queued work after logout.
-- [ ] 3.3 Port complete Graph membership resolution with bounded paging, timeout, throttling, validated next links and independent cancellation. Test nested and overlapping groups, a grant on the last page, incomplete results and a superseded search during renewal.
-- [ ] 3.4 Add Entra application token validation and separate publish and grant policies. Verify allowed calls and denials for mixed, delegated, roleless, expired, wrong-tenant and wrong-audience credentials. Prove application calls cannot impersonate a reader.
-- [ ] 3.5 Enforce private responses and log redaction. Run test requests with identifiable content, credentials and identifiers and check that logs, traces and public caches contain none of them.
-- [ ] 3.6 Document the two identity registrations, application permissions, delegated Graph access, secret references and rotation. Verify the documented claim mapping against the local issuer and both positive and negative [authority cases](specs/analysis-repository/spec.md).
+- [x] 3.1 Implement editor sign-in, callback, session and sign-out using the existing context and CSRF protocol. Test issuer, signature, audience, tenant, nonce, PKCE, origin, cookie attributes, expiry and callback replay.
+- [x] 3.2 Share protected keys, one-use login attempts, encrypted tokens and revocable sessions between two processes. Complete sign-in across processes and prove a single renewal under concurrent expiry, cross-pod sign-out and rejection of queued work after logout.
+- [x] 3.3 Port complete Graph membership resolution with bounded paging, timeout, throttling, validated next links and independent cancellation. Test nested and overlapping groups, a grant on the last page, incomplete results and a superseded search during renewal.
+- [x] 3.4 Add Entra application token validation and separate publish and grant policies. Verify allowed calls and denials for mixed, delegated, roleless, expired, wrong-tenant and wrong-audience credentials. Prove application calls cannot impersonate a reader.
+- [x] 3.5 Enforce private responses and log redaction. Run test requests with identifiable content, credentials and identifiers and check that logs, traces and public caches contain none of them.
+- [x] 3.6 Document the two identity registrations, application permissions, delegated Graph access, secret references and rotation. Verify the documented claim mapping against the local issuer and both positive and negative [authority cases](specs/analysis-repository/spec.md).
 
 ## 4. Convert self-contained reports in native .NET
 
