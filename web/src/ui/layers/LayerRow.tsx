@@ -15,7 +15,16 @@ type LayerRowProps = {
 };
 
 export function layerStatus(layer: LayerRowData) {
-  return [!layer.visible && "Hidden", layer.locked && "Locked"].filter(Boolean).join(", ");
+  const by = layer.by;
+  return [
+    by?.author.name,
+    by && (by.audience === "shared" ? "Shared" : "Only me"),
+    by && !by.mine && "Read-only",
+    !layer.visible && "Hidden",
+    layer.locked && "Locked",
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 export function BackgroundRow() {
@@ -45,7 +54,8 @@ export function LayerRow({
 }: LayerRowProps) {
   const statusId = useId();
   const status = layerStatus(layer);
-  const visibilityLabel = `${layer.visible ? "Hide" : "Show"} ${layer.name}`;
+  const label = layer.name + (layer.by ? " · " + status : "");
+  const visibilityLabel = (layer.visible ? "Hide " : "Show ") + label;
   return (
     <li
       className="group relative flex min-h-16 items-center gap-1 rounded-xl border border-transparent px-1 has-[[aria-pressed=false]:hover]:bg-row-hover data-[dragging=true]:opacity-60 data-[selected=true]:border-selection-line data-[selected=true]:bg-selection data-[visible=false]:text-muted data-[selected=true]:data-[visible=true]:text-selection-ink stacked:min-h-14"
@@ -68,7 +78,7 @@ export function LayerRow({
         tabIndex={-1}
         disabled={!layer.moveUp && !layer.moveDown}
         title={`Drag ${layer.name} to reorder`}
-        aria-label={`Drag ${layer.name} to reorder`}
+        aria-label={`Drag ${label} to reorder`}
         className="flex h-10 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted select-none active:cursor-grabbing enabled:hover:bg-control-hover disabled:cursor-default disabled:text-disabled"
       >
         <Icon name="grip" />
@@ -77,8 +87,9 @@ export function LayerRow({
         type="button"
         className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch rounded-md text-left font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         aria-pressed={layer.selected}
-        aria-label={layer.name}
-        aria-describedby={status ? statusId : undefined}
+        aria-label={label}
+        disabled={layer.by?.mine === false}
+        aria-describedby={status && !layer.by ? statusId : undefined}
         onClick={onSelect}
       >
         <span
@@ -90,7 +101,10 @@ export function LayerRow({
             {layer.name}
           </span>
           {status && (
-            <small className="mt-0.5 block text-xs font-normal text-muted" id={statusId}>
+            <small
+              className="mt-0.5 block text-xs font-normal wrap-anywhere text-muted"
+              id={statusId}
+            >
               {status}
             </small>
           )}

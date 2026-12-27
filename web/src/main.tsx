@@ -12,7 +12,7 @@ import "./styles.css";
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing application root");
 
-const app = document.querySelector('meta[name="notesense-service"][content="v1"]')
+const app = document.querySelector('meta[name="notesense-service"][content="v2"]')
   ? new Workspace(newId)
   : new Library(
       async (disconnected) => localStore(await openDatabase("notesense", disconnected), newId),

@@ -1,7 +1,7 @@
 import {
   selectedRevision,
   type Background,
-  type DocumentRevision,
+  type DisplayRevision,
   type Attachment,
 } from "./background";
 import type { Bounds, Point } from "./geometry";
@@ -36,8 +36,8 @@ export function placeItem(item: NoteItem, from: Bounds, to: Bounds): NoteItem {
   return dx || dy ? translateItem(item, { x: dx, y: dy }) : item;
 }
 
-const indexes = new WeakMap<DocumentRevision, ReadonlyMap<string, Bounds>>();
-export function regions(revision: DocumentRevision) {
+const indexes = new WeakMap<DisplayRevision, ReadonlyMap<string, Bounds>>();
+export function regions(revision: DisplayRevision) {
   let index = indexes.get(revision);
   if (!index) {
     const usable = new Map<string, Bounds>();
@@ -62,10 +62,10 @@ export function regions(revision: DocumentRevision) {
   return index;
 }
 
-type Match = { revision: DocumentRevision; bounds: Bounds };
+type Match = { revision: DisplayRevision; bounds: Bounds };
 export type Placement = { item: NoteItem; missing: boolean; binding?: Attachment };
 export type Frame = {
-  revision: DocumentRevision;
+  revision: DisplayRevision;
   resolve: (item: NoteItem) => Placement;
 };
 

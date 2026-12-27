@@ -5,8 +5,12 @@ import { request, type Tables } from "./database";
 import { collection, fields, identifier, record, supported, valid } from "./validation";
 
 export type Manifest = { kind: "white" } | { kind: "document"; revisions: readonly string[] };
-export const editions = (background: Background) =>
-  background.kind === "document" ? background.revisions : [];
+export function editions(background: Background) {
+  if (background.kind === "white") return [];
+  const revisions = background.revisions;
+  valid(revisions.every((r): r is DocumentRevision => "bytes" in r.source));
+  return revisions;
+}
 
 // A normal save can append revisions but cannot replace a published record,
 // even with different content bearing the same ID.
@@ -51,7 +55,7 @@ function uniqueIds(value: unknown) {
 
 // Resolve only page-owned records for the requested save. All requests share
 // the transaction that read the selected head and the item payloads.
-export async function readEditions(table: Tables, pageId: string, document: unknown, skip = 0) {
+export async function readEditions(table: Tables, pageId: string, document: unknown) {
   const raw = record(document);
   const missing = new Set<string>();
   if (raw.formatVersion !== 2) return { document, missing, recovery: undefined, verified: [] };
@@ -62,8 +66,7 @@ export async function readEditions(table: Tables, pageId: string, document: unkn
   valid(ids.length);
   const gaps = new Set<number>();
   const revisions = await Promise.all(
-    ids.slice(skip).map(async (id, index) => {
-      const ordinal = index + skip;
+    ids.map(async (id, ordinal) => {
       const stored = await request(table("backgrounds").get([pageId, id]));
       if (stored === undefined) {
         missing.add(id);

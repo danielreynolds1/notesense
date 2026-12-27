@@ -3,7 +3,6 @@ import type { Library } from "../../library/library";
 import type { Session } from "../../library/session";
 import type { Snapshot } from "../../storage/pages";
 import { ActionButton } from "../ActionButton";
-import { AccountCopy } from "./AccountCopy";
 import { Icon } from "../Icon";
 
 type Props = { library: Library; active: Session; detail: string };
@@ -27,7 +26,6 @@ export function PageActions({ library, active, detail }: Props) {
     base.entry.previousTime === null ? null : new Date(base.entry.previousTime).toLocaleString();
   return (
     <div className="flex flex-wrap items-center justify-between gap-1 px-3 pb-2 text-xs text-readout">
-      <AccountCopy library={library} active={active} />
       {date && <span className="w-full">Previous save · {date}</span>}
       {date && (
         <ActionButton
@@ -41,7 +39,7 @@ export function PageActions({ library, active, detail }: Props) {
       )}
       <ActionButton
         variant="text"
-        disabled={!enabled || !!library.remote?.conflicts.has(active.id)}
+        disabled={!enabled}
         onClick={() => setConfirm({ visit, base, remove: true })}
       >
         <Icon name="trash" className="size-4" />
@@ -71,9 +69,7 @@ export function PageActions({ library, active, detail }: Props) {
           <p className="mt-1 text-xs text-muted">{detail}</p>
           <p id={titleId + "-description"} className="mt-3 text-readout">
             {confirm.remove
-              ? library.remote
-                ? "This page will be hidden here immediately. You can restore it for 30 days from account acceptance. After that, both saved versions and all editions are permanently removed."
-                : "You can restore this page from Trash for 30 days. After that, both saved versions are permanently removed."
+              ? "You can restore this page from Trash for 30 days. After that, both saved versions are permanently removed."
               : "Restore the save from " +
                 date +
                 "? The current page becomes the previous version and this page’s Undo and Redo history clears."}

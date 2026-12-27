@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import type { Audience } from "../../repository/protocol";
 import type { LayerAction } from "../../editor/reducer";
 import type { LayerRowData } from "../../editor/selectors";
 import { validateLayerName } from "../../model/layerNames";
@@ -18,7 +19,8 @@ type Interaction =
 type LayersPanelProps = {
   rows: readonly LayerRowData[];
   editingBlocked: boolean;
-  onAdd: () => void;
+  shared?: boolean;
+  onAdd: (audience?: Audience) => void;
   onAction: (action: LayerAction) => void;
   onDelete: (id: string, name: string) => void;
 };
@@ -54,7 +56,14 @@ function SelectedLayerStatus({ layer, blocked }: { layer: LayerRowData; blocked:
   );
 }
 
-export function LayersPanel({ rows, editingBlocked, onAdd, onAction, onDelete }: LayersPanelProps) {
+export function LayersPanel({
+  rows,
+  editingBlocked,
+  onAdd,
+  onAction,
+  onDelete,
+  shared = false,
+}: LayersPanelProps) {
   const list = useRef<HTMLOListElement>(null);
   const [interaction, setInteraction] = useState<Interaction>({ kind: "idle" });
   const selected = rows.find((row) => row.selected);
@@ -84,8 +93,8 @@ export function LayersPanel({ rows, editingBlocked, onAdd, onAction, onDelete }:
     list.current?.querySelector<HTMLButtonElement>(selector)?.focus();
   }, [interaction]);
 
-  function addLayer() {
-    onAdd();
+  function addLayer(audience?: Audience) {
+    onAdd(audience);
     list.current?.scrollTo({ top: 0 });
   }
 
@@ -129,7 +138,14 @@ export function LayersPanel({ rows, editingBlocked, onAdd, onAction, onDelete }:
     const { id } = layer;
     if (interaction.kind === "rename" && interaction.id === id) {
       const { draft } = interaction;
-      const result = validateLayerName(rows, id, draft);
+      const result =
+        shared && draft.trim().length > 512
+          ? { valid: false, error: "Use at most 512 characters." }
+          : validateLayerName(
+              rows.filter((row) => !shared || row.by?.mine),
+              id,
+              draft,
+            );
       return (
         <li key={id}>
           <LayerNameEditor
@@ -177,11 +193,30 @@ export function LayersPanel({ rows, editingBlocked, onAdd, onAction, onDelete }:
         <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
           <Icon name="layers" /> Layers
         </h2>
-        <ActionButton variant="primary" onClick={addLayer}>
-          <Icon name="plus" className="size-4" /> Add layer
-        </ActionButton>
+        {shared ? (
+          <div className="flex gap-1">
+            <ActionButton
+              variant="tool"
+              label="Add Shared layer"
+              onClick={() => addLayer("shared")}
+            >
+              <Icon name="plus" className="size-4" /> Shared
+            </ActionButton>
+            <ActionButton
+              variant="tool"
+              label="Add Only me layer"
+              onClick={() => addLayer("private")}
+            >
+              <Icon name="plus" className="size-4" /> Only me
+            </ActionButton>
+          </div>
+        ) : (
+          <ActionButton variant="primary" onClick={() => addLayer()}>
+            <Icon name="plus" className="size-4" /> Add layer
+          </ActionButton>
+        )}
       </div>
-      {selected && <SelectedLayerStatus layer={selected} blocked={editingBlocked} />}
+      {!shared && selected && <SelectedLayerStatus layer={selected} blocked={editingBlocked} />}
       <ol
         className="min-h-0 space-y-1 overflow-y-auto px-3 pt-1 pb-3 [overflow-anchor:none]"
         ref={list}

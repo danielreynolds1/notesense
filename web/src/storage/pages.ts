@@ -1,8 +1,6 @@
-import { accountTables, queueSave } from "../sync/queue";
-import type { Outline } from "../sync/delta";
 import type { NoteItem } from "../model/page";
 import { findEntry, ownedEntry, requireCurrent, sameVersion, type Entry } from "./catalogue";
-import { documentStores, pageRange, request, transact, type Tables } from "./database";
+import { documentStores, pageRange, request, transact } from "./database";
 import {
   editions,
   manifest,
@@ -55,7 +53,6 @@ export async function readPage(
   db: IDBDatabase,
   id: string,
   which: "current" | "previous" = "current",
-  includeRemoved = false,
 ): Promise<Snapshot> {
   const { entry, revision, raw, keys, items, missing, recovery, verified } = await transact(
     db,
@@ -63,7 +60,7 @@ export async function readPage(
     "readonly",
     async (table) => {
       const entry = await findEntry(table, id);
-      requireCurrent(entry && entry.id === id && (includeRemoved || entry.deletedAt === null));
+      requireCurrent(entry && entry.id === id && entry.deletedAt === null);
       const revision = entry[which];
       valid(revision && Number.isSafeInteger(revision) && revision > 0);
       const range = pageRange(id);
@@ -140,7 +137,7 @@ export async function readCopy(
   return { page: { ...source.page, id: newId }, title: source.title + suffix };
 }
 
-function prepare({ base, page, title }: Pick<Save, "page" | "base" | "title">, revision: number) {
+function prepare({ base, page, title }: Save, revision: number) {
   const prefix = publishedPrefix(page.background, base?.page.background);
   const index: ItemIndex = new Map();
   const changed: [IDBValidKey, StoredItem][] = [];
@@ -175,40 +172,7 @@ function prepare({ base, page, title }: Pick<Save, "page" | "base" | "title">, r
   return { document, changed, retire, index, published: prefix.length };
 }
 
-// Conflict recovery can publish two complete pages in a single transaction.
-// The caller has already acquired both writers and checked the old versions.
-export function writeInitial(table: Tables, named: NamedPage, writeId: string, editedAt: number) {
-  const { page, title } = named;
-  const { id } = page;
-  const { document, changed } = prepare({ ...named, base: null }, 1);
-  const savedAt = Date.now();
-  const entry: Entry = {
-    id,
-    title,
-    editedAt,
-    savedAt,
-    writeId,
-    current: 1,
-    previous: null,
-    previousTime: null,
-    generation: 1,
-    deletedAt: null,
-  };
-  publish(table, id, editions(page.background), 0);
-  for (const [key, payload] of changed) table("items").add(payload, key);
-  table("revisions").add({ writeId, savedAt, document } satisfies Revision, [id, 1]);
-  table("catalogue").add(entry, id);
-  return { entry, outline: document };
-}
-
-export type Commit = (table: Tables, entry: Entry, document: Outline) => Promise<void>;
-
-export async function savePage(
-  db: IDBDatabase,
-  save: Save,
-  now = Date.now,
-  commit?: Commit,
-): Promise<Snapshot> {
+export async function savePage(db: IDBDatabase, save: Save, now = Date.now): Promise<Snapshot> {
   const { base, page, title, editedAt, token, writeId } = save;
   valid(!base?.recovery);
   const id = page.id;
@@ -218,7 +182,7 @@ export async function savePage(
   const { document, changed, retire, index, published } = prepare(save, revision);
   const entry = await transact(
     db,
-    ["catalogue", "revisions", "items", "writers", ...documentStores, ...accountTables(db)],
+    ["catalogue", "revisions", "items", "writers", ...documentStores],
     "readwrite",
     async (table) => {
       const head = await ownedEntry(table, id, token, now);
@@ -242,9 +206,6 @@ export async function savePage(
       const items = table("items");
       publish(table, id, editions(page.background), published);
       for (const [key, payload] of changed) items.add(payload, key);
-      if (commit) await commit(table, next, document);
-      else if (db.objectStoreNames.contains("pending"))
-        await queueSave(table, next, document, base?.retire ?? []);
       for (const key of base?.retire ?? []) items.delete(key);
       const revisions = table("revisions");
       if (head?.previous) revisions.delete([id, head.previous]);

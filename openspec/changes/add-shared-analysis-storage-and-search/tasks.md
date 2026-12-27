@@ -60,8 +60,8 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 8. Replace the private connected experience
 
-- [ ] 8.1 Switch the service and editor to the versioned repository protocol. Remove private routes, owner provisioning and account-only endpoints. Verify an old client cannot list, upload, replay or mutate through the old API, including when page IDs coincide.
-- [ ] 8.2 Replace the Account source with [Analyses](specs/page-library/spec.md). Remove account copy, download management, account Trash, offline queues, background senders and owner conflict-copy flows. Seed an old profile and pending queue and verify neither is consumed or shown.
+- [x] 8.1 Switch the service and editor to the versioned repository protocol. Remove private routes, owner provisioning and account-only endpoints. Verify an old client cannot list, upload, replay or mutate through the old API, including when page IDs coincide.
+- [x] 8.2 Replace the Account source with [Analyses](specs/page-library/spec.md). Remove account copy, download management, account Trash, offline queues, background senders and owner conflict-copy flows. Seed an old profile and pending queue and verify neither is consumed or shown.
 - [ ] 8.3 Keep the browser database and document formats independent. Open existing versions, edit offline, search titles, switch tabs and restore local Trash. Confirm the same page bytes, anchors, recovery and local editing protections survive sign-in and sign-out.
 - [ ] 8.4 Add in-memory repository browsing, authorised page and revision loading, and per-session reuse of verified assets. Test duplicate titles across sources, stale downloads and revision changes. Inspect persisted browser stores for report text, titles, author data and credentials.
 - [ ] 8.5 Replace predecessor-only tests and instructions with the two-source workflow in `web/README.md` and `server/README.md`. Follow both modes from clean startup, check the repository remains empty until publication and verify no account path remains reachable.

@@ -41,6 +41,7 @@ export function encodePage<T>(
   { title, page }: NamedPage,
   encode: (item: NoteItem, layerId: string) => T,
 ): PageDocument<T> {
+  valid(!page.reader && page.layers.every((layer) => !layer.by));
   return {
     formatVersion: page.background.kind === "white" ? 1 : 2,
     title,

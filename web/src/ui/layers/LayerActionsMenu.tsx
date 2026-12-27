@@ -67,7 +67,15 @@ export function LayerActionsMenu({
   onClose,
   onChoose,
 }: LayerActionsMenuProps) {
-  const label = `Actions for ${layer.name}`;
+  const label =
+    "Actions for " +
+    layer.name +
+    (layer.by
+      ? " · " +
+        layer.by.author.name +
+        " · " +
+        (layer.by.audience === "shared" ? "Shared" : "Only me")
+      : "");
 
   return (
     <div
@@ -105,7 +113,12 @@ export function LayerActionsMenu({
             } else navigateMenu(event);
           }}
         >
-          <MenuItem label="Rename" icon="rename" onClick={() => onChoose("rename")} />
+          <MenuItem
+            label="Rename"
+            disabled={!!layer.by && !layer.canDelete}
+            icon="rename"
+            onClick={() => onChoose("rename")}
+          />
           <MenuItem
             label="Move up"
             icon="up"

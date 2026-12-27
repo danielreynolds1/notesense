@@ -1,81 +1,42 @@
-import { openAccount, openDatabase } from "../storage/database";
+import type { EditorAction } from "../editor/reducer";
+import { openDatabase } from "../storage/database";
 import { localStore } from "../storage/local";
-import { AccountSync } from "../sync/account";
-import { removeDownloads } from "../sync/cache";
-import { initialiseEpoch } from "../sync/queue";
-import { Client, beginSignIn, sessionInfo, revoke } from "../sync/client";
-import type { Account } from "../sync/protocol";
-import { copySaved, type Outcome, type Selection } from "./copy";
+import { access, Client, signIn } from "../repository/client";
+import { Report } from "../repository/report";
+import { loadPage, pagePath } from "../repository/load";
+import { RepositoryError, type Head, type Hit, type Session } from "../repository/protocol";
 import { Library } from "./library";
 
-type Access = Omit<Account, "csrf">;
-type Profile = { access: Access; selected: boolean } | { locked: string };
-const profileKey = "notesense.profile";
-const selectionKey = "notesense.selectedLibrary";
-function profile(): Profile | null {
-  try {
-    const raw = localStorage.getItem(profileKey);
-    if (!raw) return null;
-    const value: Profile = JSON.parse(raw);
-    if ("locked" in value && typeof value.locked === "string") return value;
-    if (
-      "access" in value &&
-      typeof value.access?.owner === "string" &&
-      /^[a-zA-Z0-9_-]{1,256}$/.test(value.access.owner) &&
-      typeof value.access.context === "string" &&
-      typeof value.access.epoch === "string" &&
-      typeof value.access.label === "string"
-    )
-      return value;
-  } catch {
-    /* Private storage may be disabled. */
-  }
-  return null;
-}
-function save(value: Profile) {
-  localStorage.setItem(profileKey, JSON.stringify(value));
-}
+type Screen = "browser" | "checking" | "login" | "denied" | "offline" | "list" | "report";
+type Changes = { rows: Head[]; since: string };
+const warning = "Some changes have not been acknowledged. Leaving may lose them. Leave anyway?";
 
 export class Workspace {
   readonly browser: Library;
-  library: Library;
-  account: Library | null = null;
-  access: Access | null = null;
+  screen: Screen = "browser";
+  report: Report | null = null;
   client: Client | null = null;
-  offline = !navigator.onLine;
   message = "";
-  busy = false;
-  private generation = 0;
+  refreshing = false;
+  query = "";
+  lastRow = "";
+  listVersion = 0;
+  private cursor = "";
+  private identity: Session | null = null;
+  private auth = new AbortController();
+  private download: AbortController | undefined;
+  private sending: Client | null = null;
+  private version = 0;
   private listeners = new Set<() => void>();
-  private held = new Map<string, Library>();
-  private refreshAbort: AbortController | undefined;
-  private startup: Promise<void> | undefined;
-  private closed = false;
-  private opened = false;
-
-  constructor(private nextId: () => string) {
-    this.browser = this.make(null);
-    this.library = this.browser;
-  }
-
-  private make(owner: string | null) {
-    return new Library(
-      async (disconnected) => {
-        if (!owner) return localStore(await openDatabase("notesense", disconnected), this.nextId);
-        const access = this.access;
-        if (access?.owner !== owner) throw new Error("Sign in again to open this account.");
-        const db = await openAccount(owner, disconnected);
-        try {
-          await initialiseEpoch(db, access.epoch);
-          return localStore(db, this.nextId);
-        } catch (error) {
-          db.close();
-          throw error;
-        }
-      },
-      this.nextId,
-      Date.now,
-      owner,
+  private finish: (() => void) | null = null;
+  private channel: BroadcastChannel | undefined;
+  private popup: Window | null = null;
+  private interval: number | undefined;
+  private resumeTo: Screen = "list";
+  constructor(nextId: () => string) {
+    this.browser = new Library(
+      async (disconnected) => localStore(await openDatabase("notesense", disconnected), nextId),
+      nextId,
     );
   }
   subscribe = (listener: () => void) => {
@@ -84,279 +45,379 @@ export class Workspace {
       this.listeners.delete(listener);
     };
   };
-  snapshot = () => this.generation;
+  snapshot = () => this.version;
   changed = () => {
-    if (this.closed) return;
-    this.generation++;
+    this.version++;
     for (const listener of this.listeners) listener();
-    this.library.changed();
+  };
+  registerFinish = (finish: () => void) => {
+    this.finish = finish;
+    return () => {
+      if (this.finish === finish) this.finish = null;
+    };
   };
   start() {
-    if (!this.startup) {
-      window.addEventListener("storage", this.storage);
-      window.addEventListener("offline", this.disconnected);
-      window.addEventListener("online", this.reconnect);
-      window.addEventListener("pageshow", this.check);
-      document.addEventListener("visibilitychange", this.check);
-      if ("serviceWorker" in navigator)
-        void navigator.serviceWorker
-          .register("/notesense-sw.js", { updateViaCache: "none" })
-          .catch(() => {
-            this.message = "Offline startup is unavailable. Reconnect and reload to try again.";
-            this.changed();
-          });
-      const callback = new URL(location.href).searchParams.get("signin");
-      if (callback) history.replaceState(null, "", "/");
-      if (callback === "failed") {
-        this.message = "Sign-in failed. Your browser pages are still here. Try signing in again.";
-        this.browser.notice = this.message;
+    if (this.interval !== undefined) return;
+    this.channel = new BroadcastChannel("notesense-access-v2");
+    this.channel.onmessage = ({ data }) => {
+      if (data === "logout") {
+        this.clear();
+        if (this.screen !== "browser") this.show("login");
+        return;
       }
-      this.startup = this.refresh(true).finally(() => {
-        this.opened = true;
-      });
+      if (data !== "login" && data !== "failed") return;
+      this.popup?.close();
+      this.popup = null;
+      if (this.screen !== "browser")
+        void this.reconnect(data === "failed" ? "Sign-in failed. Try again." : "");
+    };
+    window.addEventListener("offline", this.offline);
+    window.addEventListener("beforeunload", this.warn);
+    document.addEventListener("visibilitychange", this.visibility);
+    window.addEventListener("pagehide", this.hide);
+    window.addEventListener("pageshow", this.returned);
+    this.interval = window.setInterval(this.poll, 15000);
+    if ("serviceWorker" in navigator)
+      void navigator.serviceWorker
+        .register("/notesense-sw.js", { updateViaCache: "none" })
+        .catch(() => {
+          this.browser.notice = "Offline startup unavailable. Reconnect and reload to try again.";
+          this.browser.changed();
+        });
+    const callback = new URL(location.href).searchParams.get("signin");
+    if (callback) {
+      history.replaceState(null, "", "/");
+      this.channel.postMessage(callback === "complete" ? "login" : "failed");
+      void this.reconnect(callback === "complete" ? "" : "Sign-in failed. Try again.");
     }
-    return this.startup;
   }
-  private valid(context: string) {
-    const current = profile();
-    return current && "access" in current && current.access.context === context;
+  private warn = (event: BeforeUnloadEvent) => {
+    if (
+      this.screen !== "browser" &&
+      (this.browser.unsafe || this.report?.pending || this.report?.state.text)
+    ) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+  };
+  private visibility = () => {
+    if (document.hidden) this.hide();
+    else this.resume();
+  };
+  private returned = (e: PageTransitionEvent) => {
+    if (e.persisted) this.resume();
+  };
+  private hide = () => {
+    if (this.screen === "report" || this.screen === "list") {
+      this.disconnect();
+      this.show("checking");
+    }
+  };
+  private resume() {
+    if (this.screen === "checking" && !document.hidden) void this.reconnect();
   }
-  private storage = (event: StorageEvent) => {
-    if (event.key !== profileKey && event.key !== null) return;
-    if (this.access && !this.valid(this.access.context)) this.lock();
-    const state = profile();
-    if (state && "access" in state && !this.access) void this.refresh();
+  private offline = () => {
+    if (this.screen === "browser") return;
+    this.disconnect();
+    this.show("offline");
   };
-  private check = () => {
-    if (!this.opened || document.hidden) return;
-    if (this.access && !this.valid(this.access.context)) this.lock();
-    if (navigator.onLine) void this.refresh();
-  };
-  private disconnected = () => {
-    this.refreshAbort?.abort();
-    this.resetClient();
-    this.offline = true;
+  private show(screen: Screen, message = "") {
+    this.screen = screen;
+    this.message = message;
     this.changed();
-  };
-  private reconnect = () => {
-    void this.refresh();
-  };
-  private resetClient() {
-    this.client?.stop();
+  }
+  private disconnect() {
+    if (this.screen === "report" || this.screen === "list") this.resumeTo = this.screen;
+    this.auth.abort();
+    this.download?.abort();
+    this.client?.close();
     this.client = null;
-    this.account?.remote?.connect(null);
+    this.sending = null;
+    this.refreshing = false;
+    this.cursor = "";
+    // Finish live input into memory only, after invalidating the transport.
+    this.finish?.();
+    this.finish = null;
   }
-  private lock() {
-    this.refreshAbort?.abort();
-    this.resetClient();
-    const old = this.account;
-    sessionStorage.removeItem(selectionKey);
-    this.access = null;
-    this.account = null;
-    this.library = this.browser;
-    if (old) {
-      old.remote?.stop();
-      old.remote = null;
-      // Settle before React unmounts the editor. A quota failure in another
-      // tab remains accessible only after this same owner authenticates again.
-      this.held.set(old.owner!, old);
-      void old.settle().then(async (safe) => {
-        if (!safe || this.held.get(old.owner!) !== old) return;
-        this.held.delete(old.owner!);
-        await old.close();
-      });
-    }
-    this.changed();
+  private clear() {
+    this.disconnect();
+    this.identity = null;
+    this.report = null;
+    this.query = this.lastRow = "";
+    this.resumeTo = "list";
   }
-  private connect(access: Access, credentials: Account | null) {
-    if (this.access && access.owner !== this.access.owner) this.lock();
-    if (this.access?.context !== access.context) this.access = access;
-    if (!this.account) {
-      this.account = this.held.get(access.owner) ?? this.make(access.owner);
-      this.held.delete(access.owner);
+  showAnalyses() {
+    this.browser.flush();
+    void this.reconnect();
+  }
+  showBrowser = () => {
+    if (!this.canLeave()) return;
+    this.clear();
+    this.show("browser");
+    void this.browser.resume();
+  };
+  private canLeave() {
+    this.finish?.();
+    return !this.report?.pending || window.confirm(warning);
+  }
+  async login() {
+    const popup = window.open("about:blank", "_blank", "popup,width=540,height=720");
+    if (!popup) {
+      this.show("login", "Allow the sign-in window, then try again.");
+      return;
     }
-    if (!credentials || this.client?.account.context !== credentials.context) {
-      this.resetClient();
-      if (credentials)
-        this.client = new Client(
-          credentials,
-          () => !!this.valid(access.context) && this.access?.context === access.context,
-          () => {
-            this.resetClient();
-            this.changed();
-            void this.refresh();
-          },
+    popup.opener = null;
+    this.popup = popup;
+    this.auth.abort();
+    this.auth = new AbortController();
+    const { signal } = this.auth;
+    try {
+      const url = await signIn(signal);
+      if (!signal.aborted) popup.location.replace(url);
+    } catch {
+      popup.close();
+      if (!signal.aborted) this.show("login", "Sign-in unavailable. Try again.");
+    }
+  }
+  async logout() {
+    const client = this.client;
+    if (!client || !this.canLeave()) return;
+    const request = new Client(client.session);
+    this.clear();
+    this.show("checking");
+    this.channel?.postMessage("logout");
+    this.auth = new AbortController();
+    const { signal } = this.auth;
+    try {
+      await request.json("/sign-out", {}, signal);
+      if (!signal.aborted) this.show("login", "Signed out.");
+    } catch {
+      if (!signal.aborted)
+        this.show(
+          "login",
+          "Could not confirm sign-out. Reconnect and sign out before sharing this device.",
         );
-    }
-    this.account.remote ??= new AccountSync(this.account);
-    this.account.remote.connect(this.client);
-    this.changed();
-  }
-  async refresh(initial = false): Promise<void> {
-    this.refreshAbort?.abort();
-    const controller = (this.refreshAbort = new AbortController());
-    const prior = profile();
-    let selected = false;
-    try {
-      if (!navigator.onLine) throw new Error("Offline");
-      const { account } = await sessionInfo(
-        AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
-      );
-      if (controller.signal.aborted || this.closed) return;
-      this.offline = false;
-      const state = profile();
-      // A session lookup started before another tab signed out or signed in
-      // cannot reopen or replace that tab's grant.
-      const contextOf = (value: Profile | null) =>
-        value && ("access" in value ? value.access.context : "locked-" + value.locked);
-      if (contextOf(state) !== contextOf(prior)) {
-        if (this.access && !this.valid(this.access.context)) this.lock();
-        return this.refresh();
-      }
-      if (state && "locked" in state && (!account || state.locked === account.context)) {
-        if (this.access) this.lock();
-        if (account) await revoke(account);
-        const latest = profile();
-        if (latest && "locked" in latest && latest.locked === state.locked) save({ locked: "" });
-        this.changed();
-        return;
-      }
-      if (account) {
-        const { owner, label, epoch, context } = account;
-        const access = { owner, label, epoch, context };
-        selected = !!(state && "access" in state && state.selected && state.access.owner === owner);
-        if (!state || !("access" in state) || state.access.context !== context)
-          save({ access, selected });
-        this.connect(access, account);
-      } else if (state && "access" in state) {
-        selected = state.selected;
-        this.connect(state.access, null);
-      } else this.changed();
-    } catch {
-      if (controller.signal.aborted || this.closed) return;
-      this.offline = true;
-      if (prior && "access" in prior && this.valid(prior.access.context)) {
-        selected = prior.selected;
-        this.connect(prior.access, null);
-      } else this.changed();
-    }
-    if (initial && this.access && !this.browser.unsafe) {
-      const tab = sessionStorage.getItem(selectionKey);
-      if (tab === this.access.owner || (!tab && selected)) await this.select(true);
-    }
-  }
-
-  private async safe() {
-    if (await this.library.settle()) return true;
-    this.message = "Finish your edit and retry any failed local saves before leaving this library.";
-    return false;
-  }
-  private async action(work: () => Promise<void>) {
-    if (this.busy) return;
-    this.busy = true;
-    this.message = "";
-    this.changed();
-    try {
-      await work();
-    } catch {
-      this.message =
-        "This action could not finish. Check your connection and browser storage, then retry.";
     } finally {
-      this.busy = false;
-      this.changed();
+      request.close();
     }
   }
-  select(account: boolean) {
-    return this.action(async () => {
-      const next = account ? this.account : this.browser;
-      const access = this.access;
-      if (!next || this.library === next || !access) return;
-      await next.start();
-      if (next.active?.base && !next.active.dirty) await next.open(next.active.id);
-      if (!(await this.safe()) || !this.valid(access.context) || this.access !== access) return;
-      const previous = this.library;
-      save({ access, selected: account });
-      sessionStorage.setItem(selectionKey, account ? access.owner : "browser");
-      this.library = next;
-      this.changed();
-      await previous.suspend();
-    });
-  }
-  async copy(selection: Selection, fresh: boolean): Promise<Outcome> {
-    const { account, client } = this;
-    if (!account || !client || this.library !== this.browser) return "changed";
-    let result: Outcome = "unavailable";
-    await this.action(async () => {
-      const allowed = () =>
-        this.client === client && this.account === account && this.library === this.browser;
-      result = await copySaved(this.browser, account, client, selection, fresh, allowed);
-      if (result === "copied" && allowed() && this.access && client.current()) {
-        save({ access: this.access, selected: true });
-        sessionStorage.setItem(selectionKey, this.access.owner);
-        this.library = account;
-        this.changed();
-        await this.browser.suspend();
-      }
-    });
-    return result;
-  }
-  clearDownloads() {
-    return this.action(async () => {
-      const { access, account } = this;
-      if (!access || !account || this.library.owner || account.unsafe) return;
-      const allowed = () =>
-        !!this.valid(access.context) && this.account === account && !account.unsafe;
-      const db = await openAccount(access.owner);
-      try {
-        const { removed, kept } = await removeDownloads(db, allowed, this.nextId);
-        if (!allowed()) return;
-        if (removed.length) {
-          await account.close();
-          this.account = this.make(access.owner);
-          this.account.remote = new AccountSync(this.account);
-          this.account.remote.connect(this.client);
-        }
-        this.message =
-          "Removed " +
-          removed.length +
-          " downloaded pages. Kept " +
-          kept +
-          " in use or awaiting sync or recovery.";
-      } finally {
-        db.close();
-      }
-    });
-  }
-  signIn() {
-    return this.action(async () => {
-      if (!(await this.safe())) return;
-      const { location: destination } = await beginSignIn();
-      if (await this.safe()) location.assign(destination);
-    });
-  }
-  signOut() {
-    return this.action(async () => {
-      const access = this.access;
-      if (!access || !(await this.safe()) || this.access !== access || !this.valid(access.context))
+  async reconnect(message = "") {
+    this.disconnect();
+    if (!navigator.onLine) {
+      this.show("offline");
+      return;
+    }
+    this.show("checking");
+    this.auth = new AbortController();
+    const { signal } = this.auth;
+    try {
+      const { session } = await access(signal);
+      if (signal.aborted) return;
+      if (!session) {
+        this.show("login", message);
         return;
-      save({ locked: access.context });
-      this.lock();
-      await this.refresh();
-      if (this.offline)
-        this.message = "Signed out here. Server sign-out will finish when you reconnect.";
-    });
+      }
+      if (
+        this.identity &&
+        (this.identity.author.id !== session.author.id || this.identity.epoch !== session.epoch)
+      ) {
+        this.report = null;
+        this.query = this.lastRow = "";
+        this.resumeTo = "list";
+      }
+      this.identity = session;
+      const client = (this.client = new Client(session));
+      const report = this.report;
+      if (report) {
+        const loaded = await loadPage(client, report.id, signal, report.remote);
+        if (signal.aborted) return;
+        report.merge(loaded);
+        await this.drain(client, report);
+        if (!client.current) return;
+        // A receipt can acknowledge an older edit. Always reconcile again.
+        const latest = await loadPage(client, report.id, signal, report.remote);
+        if (signal.aborted) return;
+        report.merge(latest);
+      }
+      if (this.resumeTo === "report" && report) this.show("report");
+      else this.browse();
+    } catch (e) {
+      if (!signal.aborted) this.failed(e);
+    }
   }
-  async close() {
-    this.closed = true;
-    window.removeEventListener("storage", this.storage);
-    window.removeEventListener("offline", this.disconnected);
-    window.removeEventListener("online", this.reconnect);
-    window.removeEventListener("pageshow", this.check);
-    document.removeEventListener("visibilitychange", this.check);
-    this.refreshAbort?.abort();
-    this.resetClient();
-    await Promise.all(
-      [this.browser, this.account, ...this.held.values()].map((library) => library?.close()),
-    );
+  failed(error: unknown) {
+    const code = error instanceof RepositoryError ? error.code : "unavailable";
+    if (code === "missing" || code === "forbidden" || code === "epoch" || code === "replay") {
+      this.clear();
+      this.show(
+        "denied",
+        "This report is no longer available. Check your access or choose another report.",
+      );
+    } else if (code === "sign_in") {
+      this.disconnect();
+      this.show("login", "Your session expired. Sign in again to continue.");
+    } else this.offline();
+  }
+  search(value: string) {
+    this.query = value;
+    this.lastRow = "";
+  }
+  review(show: boolean) {
+    if (!this.report?.problem) return;
+    this.report.reviewing = show;
+    this.changed();
+  }
+  browse = () => {
+    this.finish?.();
+    this.download?.abort();
+    this.refreshing = false;
+    this.listVersion++;
+    this.show("list");
+    void this.watchList();
+  };
+  private async watchList() {
+    const client = this.client,
+      version = this.listVersion;
+    if (!client) return;
+    const active = () => this.screen === "list" && client.current && version === this.listVersion;
+    try {
+      const result = await client.json<Changes>(
+        "/changes" + (this.cursor ? "?since=" + encodeURIComponent(this.cursor) : ""),
+      );
+      if (!active()) return;
+      this.cursor = result.since;
+      if (result.rows.length) {
+        this.listVersion++;
+        this.changed();
+      }
+    } catch (e) {
+      if (!active()) return;
+      if (e instanceof RepositoryError && e.code === "cursor") {
+        this.cursor = "";
+        this.lastRow = "";
+        this.browse();
+      } else this.failed(e);
+    }
+  }
+  private poll = () => {
+    if (document.hidden) return;
+    if (this.screen === "list") void this.watchList();
+    if (this.screen === "report" && !this.refreshing) void this.refresh();
+  };
+  async open(row: Head | Hit) {
+    const client = this.client;
+    if (!client || this.screen !== "list") return;
+    const same = this.report?.id === row.id ? this.report : null;
+    if (!same && !this.canLeave()) return;
+    this.download?.abort();
+    this.download = new AbortController();
+    const { signal } = this.download;
+    this.show("checking");
+    this.resumeTo = "list";
+    try {
+      const loaded = await loadPage(client, row.id, signal, same?.remote);
+      if (signal.aborted || !client.current) return;
+      if ("revision" in row && row.revision && row.revision !== loaded.view.latest) {
+        this.browse();
+        this.message = "Report corrected. Search results updated.";
+        this.changed();
+        return;
+      }
+      const report = same ?? new Report(loaded);
+      if (same) report.merge(loaded);
+      if ("revision" in row && row.revision)
+        report.dispatch({ type: "view/revision", id: row.revision });
+      this.report = report;
+      this.lastRow = row.id;
+      this.show("report");
+    } catch (e) {
+      if (!signal.aborted && client.current) this.failed(e);
+    }
+  }
+  dispatch = (action: EditorAction) => {
+    const report = this.report;
+    if (!report || this.screen !== "report" || report.reviewing) return;
+    if (report.dispatch(action)) {
+      this.changed();
+      if (report.pending && this.client) void this.drain(this.client, report);
+    }
+  };
+  async refresh() {
+    const client = this.client,
+      report = this.report;
+    if (!client || !report || this.screen !== "report") return;
+    this.download?.abort();
+    this.download = new AbortController();
+    const { signal } = this.download;
+    this.refreshing = true;
+    this.changed();
+    try {
+      const loaded = await loadPage(client, report.id, signal, report.remote);
+      if (signal.aborted || !client.current || report !== this.report) return;
+      report.merge(loaded);
+    } catch (e) {
+      if (!signal.aborted && client.current) this.failed(e);
+    } finally {
+      if (!signal.aborted) {
+        this.refreshing = false;
+        this.changed();
+      }
+    }
+  }
+  private async drain(client: Client, report: Report) {
+    if (this.sending || report.problem || !report.pending) return;
+    this.sending = client;
+    try {
+      while (client.current && report === this.report && report.pending && !report.problem) {
+        const request = report.next(client.session.epoch);
+        if (!request) break;
+        const result = await client.json<Parameters<Report["accept"]>[0]>(
+          pagePath(report.id) + "/commits",
+          request,
+        );
+        if (!client.current || report !== this.report) return;
+        if (this.refreshing) {
+          this.download?.abort();
+          this.refreshing = false;
+        }
+        report.accept(result);
+        this.changed();
+      }
+    } catch (e) {
+      if (!client.current || report !== this.report) return;
+      if (e instanceof RepositoryError && (e.code === "stale" || e.code === "invalid")) {
+        try {
+          const remote = await loadPage(client, report.id, this.auth.signal, report.remote);
+          if (!client.current || report !== this.report) return;
+          this.finish?.();
+          report.merge(remote);
+          report.problem = e.code === "stale" ? "conflict" : "failed";
+          report.reviewing = true;
+          this.changed();
+        } catch (error) {
+          if (client.current) this.failed(error);
+        }
+      } else this.failed(e);
+    } finally {
+      if (this.sending === client) this.sending = null;
+    }
+  }
+  resolve(apply: boolean) {
+    if (this.screen !== "report" || !this.client || !this.report) return;
+    this.report.resolve(apply);
+    this.changed();
+    void this.drain(this.client, this.report);
+  }
+  close() {
+    window.clearInterval(this.interval);
+    this.channel?.close();
+    this.popup?.close();
+    window.removeEventListener("offline", this.offline);
+    window.removeEventListener("beforeunload", this.warn);
+    document.removeEventListener("visibilitychange", this.visibility);
+    window.removeEventListener("pagehide", this.hide);
+    window.removeEventListener("pageshow", this.returned);
+    this.clear();
+    return this.browser.close();
   }
 }

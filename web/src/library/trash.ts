@@ -25,7 +25,7 @@ export class Trash {
   schedule() {
     this.stop();
     const { store, catalogue, now, changed } = this.library;
-    if (!store || this.library.owner) return;
+    if (!store) return;
     const time = now();
     let delay = Infinity;
     for (const row of this.deleted()) {

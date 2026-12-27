@@ -1,8 +1,9 @@
+import type { Audience } from "../repository/protocol";
 import { selectedRevision, type DocumentRevision } from "../model/background";
 import type { Point, Size } from "../model/geometry";
 import { createStroke, type Brush, type StrokePoints } from "../model/ink";
 import {
-  appendLayer,
+  addLayer,
   appendRevision,
   appendStroke,
   eraseStrokes,
@@ -103,7 +104,7 @@ export type EditorAction =
       expected: Page["background"];
       from: string;
     }
-  | { type: "layer/add"; id: string }
+  | { type: "layer/add"; id: string; audience?: Audience }
   | { type: "view/pan"; displacement: Point; start?: Viewport }
   | { type: "view/zoom"; direction: ZoomDirection; anchor?: Point }
   | { type: "view/reset" }
@@ -114,14 +115,14 @@ export type EditorAction =
 
 export function initialiseEditor(page: Page): EditorState {
   const top = page.layers.at(-1);
-  if (!top) throw new Error("A page needs at least one note layer");
+  if (!top && !page.reader) throw new Error("A page needs at least one note layer");
   return {
     page,
     revisionId: selectedRevision(page.background)?.id ?? null,
     revisionVisit: 0,
-    selectedLayerId: top.id,
+    selectedLayerId: page.reader ? "" : top!.id,
     view: createViewport(),
-    pendingFit: null,
+    pendingFit: page.reader ? "document" : null,
     tools: initialTools,
     history: { undo: [], redo: [] },
     activeEdit: null,
@@ -260,7 +261,11 @@ function transition(state: EditorState, action: EditorAction): EditorState {
       let page = state.page;
       if (editTarget(state)?.id === active.layerId) {
         if (action.type === "ink/draw" && active.brush) {
-          const stroke = createStroke(active.id, active.brush, action.points);
+          const stroke = createStroke(
+            state.page.reader ? active.layerId + "_" + active.id : active.id,
+            active.brush,
+            action.points,
+          );
           page = appendStroke(page, active.layerId, stroke);
         } else if (action.type === "ink/erase" && !active.brush) {
           page = eraseStrokes(page, active.layerId, action.ids);
@@ -269,10 +274,17 @@ function transition(state: EditorState, action: EditorAction): EditorState {
       return { ...state, page, activeEdit: null };
     }
     case "layer/add":
-      return withPage(state, appendLayer(state.page, action.id), action.id);
+      return withPage(state, addLayer(state.page, action.id, action.audience), action.id);
     case "layer/select":
       if (action.id === state.selectedLayerId) return state;
-      if (!state.page.layers.some((layer) => layer.id === action.id)) return state;
+      if (
+        !state.page.layers.some(
+          (layer) =>
+            layer.id === action.id &&
+            (!state.page.reader || layer.by?.author.id === state.page.reader.id),
+        )
+      )
+        return state;
       return { ...state, selectedLayerId: action.id };
     case "layer/toggle":
       return withPage(state, toggleLayer(state.page, action.id));

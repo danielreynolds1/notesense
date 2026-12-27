@@ -1,10 +1,3 @@
-import type { Known } from "../sync/pull";
-import { applyLifecycle } from "../sync/retention";
-import { resolveConflict, type Decision } from "../sync/resolve";
-import { orderPages } from "../sync/search";
-import { fold } from "../sync/fold";
-import type { Hit } from "../sync/protocol";
-import type { AccountSync } from "../sync/account";
 import type { EditorAction } from "../editor/reducer";
 import type { Preview } from "../importer/client";
 import { createPage } from "../model/page";
@@ -34,7 +27,6 @@ function recent(a: Row, b: Row) {
 
 export class Library {
   store: PageStore | null = null;
-  remote: AccountSync | null = null;
   active: Session | null = null;
   readonly sessions = new Map<string, Session>();
   readonly catalogue = new Map<string, Entry>();
@@ -48,7 +40,6 @@ export class Library {
   private finishText: (() => void) | null = null;
   private listeners = new Set<() => void>();
   private version = 0;
-  catalogueVersion = 0;
   private intent = 0;
   private importVisit = 0;
   private boot: Promise<void> | undefined;
@@ -60,7 +51,6 @@ export class Library {
     private connect: Connect,
     readonly nextId: () => string,
     readonly now = Date.now,
-    readonly owner: string | null = null,
   ) {}
 
   subscribe = (listener: () => void) => {
@@ -89,39 +79,9 @@ export class Library {
   private async startup() {
     const intent = this.intent;
     await this.ensureStore();
-    await this.remote?.load().catch(() => {});
     const last = await this.store?.preference().catch(() => null);
     if (intent === this.intent && !this.closed)
       await this.fallback(typeof last === "string" ? last : undefined);
-  }
-
-  prepare() {
-    return this.ensureStore();
-  }
-
-  visitGuard() {
-    const { activation, intent, store } = this;
-    return () =>
-      !this.closed &&
-      !this.managing &&
-      this.activation === activation &&
-      this.intent === intent &&
-      this.store === store;
-  }
-
-  received(snapshot: Snapshot) {
-    const { id } = snapshot.entry;
-    this.catalogue.set(id, snapshot.entry);
-    const session = this.sessions.get(id);
-    if (!session) return;
-    if (session === this.active) {
-      session.replace(snapshot);
-      this.activation++;
-    } else {
-      this.sessions.delete(id);
-      void session.dispose();
-    }
-    this.changed();
   }
 
   private async ensureStore() {
@@ -156,7 +116,6 @@ export class Library {
   }
 
   private replaceRows(rows: CatalogueRow[]) {
-    this.catalogueVersion++;
     for (const id of this.invalid.keys()) this.unreadable.delete(id);
     this.invalid.clear();
     this.catalogue.clear();
@@ -216,15 +175,15 @@ export class Library {
     for (const session of this.sessions.values()) {
       if (session.dirty || session === this.active) rows.set(session.id, session);
     }
-    this.remote?.merge(rows, this.catalogue);
-    const search = fold(query.trim());
-    const sorted = [...rows.values()].sort(this.owner ? orderPages : recent);
-    return search ? sorted.filter((row) => fold(row.title).includes(search)) : sorted;
+    const search = query.trim().toLowerCase();
+    return [...rows.values()]
+      .filter((row) => row.title.toLowerCase().includes(search))
+      .sort(recent);
   }
 
   private async fallback(preferred?: string) {
     const intent = ++this.intent;
-    const rows = this.rows().filter((row) => !this.remote || this.catalogue.has(row.id));
+    const rows = this.rows();
     const preferredRow = rows.find((row) => row.id === preferred);
     if (preferredRow) rows.unshift(...rows.splice(rows.indexOf(preferredRow), 1));
     for (const row of rows) {
@@ -296,21 +255,9 @@ export class Library {
     if (save) session.commit();
   }
 
-  async open(id: string, match?: Hit) {
+  async open(id: string) {
     if (this.managing) return false;
-    const intent = ++this.intent;
-    const current = this.visitGuard();
-    if (match && (!this.remote || id !== match.id || this.remote.waiting(id))) return false;
-    if (this.remote && !(await this.remote.open(id, current, match?.version))) return false;
-    if (this.closed || intent !== this.intent) return false;
-    if (!(await this.visit(id, intent))) return false;
-    if (
-      match?.edition &&
-      this.active?.id === id &&
-      editions(this.active.state.page.background).at(-1)?.id === match.edition
-    )
-      this.dispatch(this.activation, { type: "view/revision", id: match.edition });
-    return true;
+    return this.visit(id, ++this.intent);
   }
 
   private async visit(id: string, intent: number, report = true) {
@@ -402,7 +349,6 @@ export class Library {
       }
     }
     this.rememberActive(session);
-    if (session.base) this.remote?.observe(session.id);
     this.changed();
   }
 
@@ -412,18 +358,7 @@ export class Library {
       this.importVisit++;
       this.finishText?.();
     }
-    const state = this.active?.state;
     this.active?.dispatch(action);
-    const current = this.active;
-    if (
-      this.remote &&
-      current &&
-      (state?.text || state?.activeEdit) &&
-      !current.state.activeEdit &&
-      !current.state.text &&
-      !current.dirty
-    )
-      this.remote.wake();
   }
 
   rename(visit: number, title: string) {
@@ -433,7 +368,6 @@ export class Library {
   saved(session: Session, first: boolean) {
     if (this.sessions.get(session.id) !== session || !session.base) return;
     this.catalogue.set(session.id, session.base.entry);
-    this.remote?.local(session.id);
     if (first && this.active === session) this.rememberActive(session);
   }
 
@@ -503,98 +437,12 @@ export class Library {
       const trashed = await store.trash(base.entry, active.rights!.token, "remove");
       if (this.closed) return;
       this.catalogue.set(active.id, trashed);
-      this.remote?.local(active.id);
       this.sessions.delete(active.id);
       this.trash.schedule();
       await active.dispose();
       if (!this.closed) await this.fallback();
     } catch (error) {
       this.notice = "Could not move the page to Trash. " + describe(error);
-    } finally {
-      this.managing = false;
-      this.changed();
-    }
-  }
-
-  async reconcileLifecycle(row: Entry, head: Known) {
-    const { remote, store } = this;
-    if (!remote || !store || this.managing || this.closed) return false;
-    const { id } = row;
-    const visit = this.visitGuard();
-    const session = this.sessions.get(id);
-    const writer = session?.rights;
-    const current = () =>
-      visit() &&
-      remote === this.remote &&
-      this.sessions.get(id) === session &&
-      !remote.waiting(id) &&
-      !session?.state.text &&
-      !session?.state.activeEdit &&
-      !session?.saving &&
-      (!writer || (session?.rights === writer && writer.current()));
-    if (!current()) return false;
-    const claim = writer ? null : (await store.claim(id)).owner;
-    const token = writer?.token ?? claim?.token;
-    if (!token) return false;
-    try {
-      if (!(await applyLifecycle(remote.db, row, head, token, current, this.now))) return false;
-      // The commit already checked the active editor. Never close a page on
-      // which input began while the browser was confirming the transaction.
-      if (current() && session) {
-        this.sessions.delete(id);
-        void session.dispose();
-        if (this.active === session) {
-          this.notice = row.title + " is no longer available in the active page list.";
-          this.catalogue.delete(id);
-          await this.fallback();
-        }
-      }
-      return true;
-    } finally {
-      await claim?.release().catch(() => {});
-    }
-  }
-
-  async resolve(decision: Decision, visit: number) {
-    const { remote, store } = this;
-    const { id, copyId } = decision.conflict;
-    const session = this.sessions.get(id);
-    const writer = session?.rights;
-    if (!remote || !store || this.closed || this.managing || visit !== this.activation)
-      return false;
-    const intent = ++this.intent;
-    const valid = () =>
-      !this.closed &&
-      store === this.store &&
-      remote === this.remote &&
-      intent === this.intent &&
-      visit === this.activation &&
-      this.sessions.get(id) === session &&
-      !session?.dirty &&
-      !session?.saving &&
-      !session?.state.activeEdit &&
-      !session?.state.text &&
-      (!writer || (session?.rights === writer && writer.current()));
-    this.managing = true;
-    this.changed();
-    try {
-      const target = await resolveConflict(remote.db, decision, writer?.token, this.nextId, valid);
-      if (this.closed) return true;
-      if (session) {
-        this.sessions.delete(id);
-        await session.dispose();
-      }
-      remote.failures.delete(id);
-      remote.downloads.delete(id);
-      await remote.read(id);
-      remote.local(id);
-      if (target === copyId) remote.local(copyId);
-      await this.refresh();
-      if (!this.closed && intent === this.intent && this.active?.id === id)
-        await this.fallback(target);
-      return true;
-    } catch {
-      return false;
     } finally {
       this.managing = false;
       this.changed();
@@ -646,7 +494,6 @@ export class Library {
       });
       if (this.closed || this.active !== session) return;
       this.catalogue.set(session.id, restored.entry);
-      this.remote?.local(session.id);
       session.replace(restored);
       this.notice = null;
       this.activate(session);
@@ -700,37 +547,13 @@ export class Library {
     }
   }
 
-  // Commit a finished text session and wait for all local transactions before
-  // navigating away. A failed save stays mounted for Retry.
-  async settle() {
-    this.finishText?.();
-    this.flush();
-    const writing = () => [...this.sessions.values()].some((session) => session.saving);
-    if (writing())
-      await new Promise<void>((resolve) => {
-        const unsubscribe = this.subscribe(() => {
-          if (writing()) return;
-          unsubscribe();
-          resolve();
-        });
-      });
-    return !this.unsafe && !this.active?.state.activeEdit;
-  }
-
-  async suspend() {
-    await this.lastWrite;
-    await Promise.all([...this.sessions.values()].map((session) => session.release()));
-  }
-
   async resume() {
-    this.remote?.wake();
     await Promise.all([...this.sessions.values()].map((session) => session.rights?.check()));
     await this.refresh();
   }
 
   async close() {
     this.closed = true;
-    this.remote?.stop();
     this.trash.stop();
     this.intent++;
     await Promise.all([...this.sessions.values()].map((session) => session.dispose()));

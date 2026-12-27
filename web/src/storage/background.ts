@@ -183,15 +183,19 @@ export function validateRevision(value: unknown): asserts value is DocumentRevis
   const notices = collection(r.warnings);
   valid(notices.length <= 101);
   for (const message of notices) string(message, 1024);
+  validateDisplay(r.layout, r.assets);
+}
+
+export function validateDisplay(layout: unknown, assets: unknown): asserts layout is Layout {
   const ids = new Set<string>();
   let pixels = 0;
-  for (const image of collection(r.assets)) {
+  for (const image of collection(assets)) {
     validateImage(image);
     pixels += image.width * image.height;
     valid(!ids.has(image.id) && pixels <= totalPixels);
     ids.add(image.id);
   }
-  validateLayout(r.layout, ids);
+  validateLayout(layout, ids);
 }
 
 function damaged(error: unknown) {

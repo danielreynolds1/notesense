@@ -1,211 +1,255 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, cp } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
+import { join, resolve } from "node:path";
 import { chromium } from "playwright";
-import { connected } from "../../../server/dist/tests/connected.js";
+import {
+  approvalFor,
+  directory,
+  dynamics,
+  isolated,
+  openStore,
+  operatorFixture,
+  repositoryServer,
+  tenant,
+  testGroup,
+} from "../../../server/dist/tests/service.js";
+import { openReview } from "../../operator/review.mjs";
+import { bearingWithSetup } from "../fixtures/bearing.mjs";
 
 export const button = (page, name) => page.getByRole("button", { name, exact: true });
 export const title = (page) => button(page, /^Pages, /);
+export const canvas = (page) => page.getByRole("application", { name: "Page canvas" });
+export const rows = (page) => page.locator("ul[data-search-state=online] li");
+export const row = (page, id = "vib") => page.locator('[data-page-id="' + id + '"] button');
+export const listReady = (page) =>
+  page.locator("ul[data-search-state=online]").waitFor({ state: "attached" });
 export const saved = (page) => button(page, /^Save details, Saved locally/).waitFor();
+export const repositorySaved = (page) =>
+  page.getByText("Saved to repository", { exact: true }).waitFor();
 export const openPanel = async (page) => {
   await title(page).click();
   await page.getByRole("searchbox").waitFor();
 };
-export async function select(page, account = true) {
-  if (!(await page.getByRole("dialog").isVisible())) await openPanel(page);
-  const target = button(page, account ? "Account" : "This browser");
-  if ((await target.getAttribute("aria-pressed")) === "true")
-    await button(page, "Close pages").click();
-  else await target.click();
-  await page.getByRole("searchbox").waitFor({ state: "hidden" });
-  await title(page).waitFor();
-}
-export async function signIn(page, failed = false) {
-  if (!(await page.getByRole("dialog").isVisible())) await openPanel(page);
-  const response = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/callback");
-  await button(page, /^Sign in( again)?$/).click();
-  await response;
-  await page.waitForLoadState();
-  await openPanel(page);
-  await button(page, failed ? "Sign in" : "Account").waitFor();
-}
-export async function rename(page, title) {
+export async function rename(page, name) {
   await openPanel(page);
   await button(page, "Rename page").click();
-  await page.getByRole("textbox", { name: "Page title" }).fill(title);
+  await page.getByRole("textbox", { name: "Page title" }).fill(name);
   await button(page, "Rename").click();
   await button(page, "Close pages").click();
   await saved(page);
 }
-export const session = (page) =>
-  page.evaluate(async () => (await (await fetch("/api/v1/session")).json()).account);
-export async function launch(t) {
-  const root = await mkdtemp(join(tmpdir(), "notesense-browser-"));
-  const data = join(root, "accounts"),
-    webRoot = join(root, "editor");
-  await cp("dist", webRoot, { recursive: true });
-  let time = Date.now();
-  const app = await connected(data, () => time, webRoot);
-  const browser = await chromium.launch();
-  const errors = [];
+export async function analyses(page) {
+  await openPanel(page);
+  await button(page, "Analyses").click();
+}
+export async function browse(page) {
+  await button(page, /^Analyses, /).click();
+  await listReady(page);
+}
+export async function openReport(page, id = "vib") {
+  await row(page, id).click();
+  await button(page, "Refresh report").waitFor();
+  await canvas(page).waitFor();
+}
+export async function search(page, value) {
+  const input = page.getByRole("searchbox");
+  await input.fill(value);
+  await listReady(page);
+  return rows(page).evaluateAll((elements) =>
+    elements.map((el) => [
+      el.dataset.pageId,
+      el.dataset.field,
+      el.dataset.revision ?? null,
+      el.querySelector("[data-excerpt]")?.textContent,
+    ]),
+  );
+}
+export async function refresh(page) {
+  const next = page.waitForResponse((r) => r.url().endsWith("/refresh"));
+  await button(page, "Refresh report").click();
+  await next;
+  await page.getByText("Refresh", { exact: true }).waitFor();
+}
+export async function committed(page, run) {
+  const next = page.waitForResponse((r) => r.url().endsWith("/commits"));
+  await run();
+  const response = await next;
+  assert.equal(response.status(), 200, await response.text());
+  await repositorySaved(page);
+  return response.request().postDataJSON();
+}
+export const add = (page, name = "Shared") =>
+  committed(page, () => button(page, "Add " + name + " layer").click());
+export async function write(page, text, x = 0.35, y = 0.4, finish = true) {
+  await button(page, "Text").click();
+  const box = await canvas(page).boundingBox();
+  await page.mouse.click(box.x + x * box.width, box.y + y * box.height);
+  const field = page.locator("[contenteditable=true]");
+  await field.waitFor();
+  await page.keyboard.insertText(text);
+  if (finish) return committed(page, () => page.keyboard.press("Escape"));
+}
+export async function stroke(page, x = 0.56, y = 0.52) {
+  await button(page, "Pen").click();
+  const box = await canvas(page).boundingBox();
+  const left = box.x + box.width * x,
+    top = box.y + box.height * y;
+  await page.mouse.move(left - 12, top);
+  await page.mouse.down();
+  await page.mouse.move(left + 12, top, { steps: 6 });
+  await page.mouse.up();
+}
+export async function api(page, path, body) {
+  return page.evaluate(
+    async ({ path, body }) => {
+      const { session } = await (await fetch("/api/v2/session")).json();
+      const response = await fetch("/api/v2" + path, {
+        method: body ? "POST" : "GET",
+        headers: {
+          "x-context": session.context,
+          ...(body && { "x-csrf": session.csrf, "content-type": "application/json" }),
+        },
+        ...(body && { body: JSON.stringify(body) }),
+      });
+      return { status: response.status, body: await response.json() };
+    },
+    { path, body },
+  );
+}
+const prepared = new Map();
+export async function convert(name, source) {
+  if (!prepared.has(source)) {
+    const review = await openReview({ name, base64: Buffer.from(source).toString("base64") }, true);
+    try {
+      prepared.set(source, review.report);
+    } finally {
+      await review.close();
+    }
+  }
+  return prepared.get(source);
+}
+export const bearing = () => convert("bearing.html", bearingWithSetup());
+export const correction = () =>
+  convert("corrected.md", readFileSync("tests/fixtures/bearing-vibration.md", "utf8"));
+
+export async function launch(t, { seed } = {}) {
+  const root = await mkdtemp(join(tmpdir(), "ns-web-"));
+  const { database, drop } = await isolated(),
+    history = join(root, "journal");
+  const dir = await directory(),
+    operator = operatorFixture(root);
+  const browser = await chromium.launch(),
+    errors = [];
+  let app, url;
   t.after(async () => {
     await browser.close();
-    await app.close();
+    await app?.close();
+    await dir.close();
+    await drop();
     await rm(root, { recursive: true, force: true });
     assert.deepEqual(errors, []);
   });
+  const setup = seed
+    ? await seed(database, history)
+    : await (await openStore(database, tenant)).end();
+  async function start(candidates, settings = {}) {
+    await app?.close();
+    app = await repositoryServer({
+      database,
+      history,
+      tenant,
+      provider: dir.provider,
+      webRoot: resolve("dist"),
+      operator: operator.options,
+      ...(candidates && { candidates }),
+      ...settings,
+    });
+    url = await app.listen({ host: "127.0.0.1", port: 0 });
+    dir.provider.origin = url;
+  }
+  await start();
   async function device(options = {}) {
     const context = await browser.newContext({
-      viewport: { width: 1100, height: 800 },
+      viewport: { width: 1280, height: 880 },
       ...options,
     });
-    context.setDefaultTimeout(6000);
+    context.setDefaultTimeout(7000);
     context.on("weberror", (event) => errors.push(event.error().message));
     async function open() {
       const page = await context.newPage();
-      await page.goto(app.url);
+      await page.goto(url);
       await title(page).waitFor();
       return page;
     }
-    return { context, open };
+    return { context, open, page: await open() };
+  }
+  async function login(page, who = "Sam") {
+    dir.config.person = who;
+    await button(page, "Sign in").click();
+    try {
+      await listReady(page);
+    } catch (error) {
+      throw new Error(
+        "Sign-in error " +
+          (await page.locator("body").innerText()).slice(0, 200) +
+          " " +
+          errors.join(),
+        { cause: error },
+      );
+    }
+  }
+  async function signed(who = "Sam", options) {
+    const dev = await device(options);
+    await analyses(dev.page);
+    await login(dev.page, who);
+    return dev;
+  }
+  const inspect = (analysis) => operator.send({ operation: "inspect", analysis });
+  async function grants(groups = [dynamics, testGroup], analysis = "VIB-17") {
+    const { expected, epoch } = await inspect(analysis);
+    return operator.send(
+      { operation: "grants", epoch, analysis, expected, groups, mutation: randomUUID() },
+      operator.admin,
+    );
+  }
+  async function publish(report, analysis = "VIB-17", page = "vib", title = "Bearing vibration") {
+    const { expected, epoch, pages } = await inspect(analysis);
+    const target = {
+      analysis,
+      page,
+      title,
+      head: pages.find((p) => p.id === page)?.latest ?? null,
+      grantVersion: expected,
+    };
+    const approval = approvalFor(target, report);
+    await operator.send({ operation: "stage", report, target, approval });
+    return operator.send({ operation: "publish", approval, epoch, mutation: randomUUID() });
+  }
+  async function install(report) {
+    await publish(report ?? (await bearing()));
+    await grants();
   }
   return {
-    root,
-    data,
-    webRoot,
-    app,
     device,
-    advance: (duration) => {
-      time += duration;
+    signed,
+    login,
+    dir,
+    browser,
+    root,
+    database,
+    history,
+    setup,
+    start,
+    stop: () => app.close(),
+    publish,
+    grants,
+    install,
+    inspect,
+    get url() {
+      return url;
     },
   };
-}
-
-// Playwright's waitForFunction tests a returned promise for truthiness before
-// it resolves. Await each IndexedDB observation before deciding to move on.
-export async function waitForStorage(check, description, timeout = 6000) {
-  const deadline = performance.now() + timeout;
-  while (!(await check())) {
-    assert.ok(performance.now() < deadline, "Timed out waiting for " + description);
-    await delay(50);
-  }
-}
-
-export async function readRows(page, name, store) {
-  return page.evaluate(
-    async ({ name, store }) => {
-      function get(operation) {
-        return new Promise((resolve, reject) => {
-          operation.onsuccess = () => resolve(operation.result);
-          operation.onerror = () => reject(operation.error);
-        });
-      }
-      if (!(await indexedDB.databases()).some((db) => db.name === name)) return [];
-      const db = await get(indexedDB.open(name));
-      try {
-        return await get(db.transaction(store).objectStore(store).getAll());
-      } finally {
-        db.close();
-      }
-    },
-    { name, store },
-  );
-}
-export async function preview(
-  page,
-  append = false,
-  path = append ? "tests/fixtures/bearing-vibration.md" : "tests/fixtures/bearing-vibration.html",
-) {
-  await openPanel(page);
-  await button(page, append ? "Import background revision" : "Import document").click();
-  await page.getByLabel("Document file").setInputFiles(path);
-  await page.getByRole("region", { name: "Document preview" }).waitFor();
-}
-export async function accept(page, append = false) {
-  await button(page, append ? "Add revision" : "Create page").click();
-  await page.getByRole("searchbox").waitFor({ state: "hidden" });
-  await saved(page);
-}
-export async function copy(page, fresh = false) {
-  await button(page, "Copy to account").click();
-  await button(page, "Copy page").click();
-  if (fresh) await button(page, "Copy with a new ID").click();
-  await page.getByRole("searchbox").waitFor({ state: "hidden" });
-  await saved(page);
-}
-
-export const synced = async (page) => {
-  try {
-    await button(page, /^Save details, Saved locally, Synced/).waitFor({ timeout: 10000 });
-  } catch (error) {
-    const info = await page.locator("body").innerText();
-    throw new Error(info.slice(0, 400), { cause: error });
-  }
-};
-export async function signed(device) {
-  const { context, open } = await device();
-  const page = await open();
-  await signIn(page);
-  await select(page);
-  return { page, context, open, name: "notesense-account-" + (await session(page)).owner };
-}
-export async function dot(page) {
-  await button(page, "Pen").click();
-  await page.getByRole("application").click();
-  await saved(page);
-}
-export async function current(page, title) {
-  await page.getByRole("list", { name: "Recent pages" }).getByText(title, { exact: true }).click();
-  await page.getByRole("searchbox").waitFor({ state: "hidden" });
-  await button(page, "Pages, " + title).waitFor();
-}
-
-export const trashList = (page) => page.getByRole("list", { name: "Trashed pages" });
-export const recent = (page) => page.getByRole("list", { name: "Recent pages" });
-export async function showTrash(page) {
-  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
-  if (!(await trashList(page).isVisible()))
-    await page.locator("summary").filter({ hasText: /Trash/ }).click();
-  await trashList(page).waitFor();
-}
-export async function removePage(page) {
-  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
-  await button(page, "Move to Trash").click();
-  await button(page.getByRole("dialog", { name: /Move .* to Trash/ }), "Move to Trash").click();
-  await page.getByRole("searchbox").waitFor({ state: "hidden" });
-}
-export async function reauthenticate(page) {
-  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
-  const redirect = page.waitForResponse((r) => r.url().includes("/api/v1/callback"));
-  await button(page, "Sign in again").click();
-  await redirect;
-  await title(page).waitFor();
-}
-export async function refreshSync(page) {
-  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
-  const done = page.waitForResponse((res) => res.url().includes("/api/v1/changes?"));
-  await button(page, "Retry sync").click();
-  await done;
-}
-
-export async function textNote(page, value) {
-  await button(page, "Text").click();
-  await page.getByRole("application").click();
-  await page.locator(".ProseMirror").waitFor();
-  await page.keyboard.insertText(value);
-  await page.keyboard.press("Escape");
-  await saved(page);
-}
-export async function query(page, value, online = true) {
-  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
-  await page.getByRole("searchbox").fill(value);
-  const result = page.locator(
-    'ul[aria-label="Recent pages"][data-search-state="' + (online ? "online" : "local") + '"]',
-  );
-  await result.waitFor({ state: "attached" });
-  return result
-    .locator("li")
-    .evaluateAll((nodes) => nodes.map((el) => [el.dataset.pageId, el.dataset.field]));
 }

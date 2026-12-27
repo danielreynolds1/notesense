@@ -44,7 +44,7 @@ export function textTransition(state: EditorState, action: TextAction): EditorSt
     const text: TextSession = {
       id: action.id,
       layerId: target.id,
-      itemId: item?.id ?? action.id,
+      itemId: item?.id ?? (state.page.reader ? target.id + "_" + action.id : action.id),
       original: item
         ? (target.items.find(
             (value): value is TextBox => value.kind === "text" && value.id === item.id,

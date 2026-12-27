@@ -1,4 +1,3 @@
-import { accountTables, queueLifecycle } from "../sync/queue";
 import { findEntry, ownedEntry, requireCurrent, sameVersion, type Entry } from "./catalogue";
 import { documentStores, pageRange, request, transact, type Tables } from "./database";
 
@@ -18,39 +17,27 @@ export function changeTrash(
   action: "remove" | "restore",
   now = Date.now,
 ) {
-  return transact(
-    db,
-    ["catalogue", "writers", "preferences", ...accountTables(db)],
-    "readwrite",
-    async (table) => {
-      const { id } = expected;
-      const head = await ownedEntry(table, id, token, now);
-      requireCurrent(head && sameVersion(expected, head));
-      const time = now();
-      if (action === "remove") {
-        requireCurrent(head.deletedAt === null);
-        await forgetLast(table, id);
-      } else {
-        requireCurrent(head.deletedAt !== null);
-        if (expired(head, time)) throw new Error("This page has reached its 30-day expiry.");
-      }
-      const next: Entry = {
-        ...head,
-        generation: head.generation + 1,
-        deletedAt: action === "restore" ? null : time,
-      };
-      if (db.objectStoreNames.contains("pending"))
-        await queueLifecycle(
-          table,
-          head,
-          action === "remove" ? "trash" : "restore",
-          crypto.randomUUID(),
-        );
-      table("catalogue").put(next, id);
-      table("writers").delete(id);
-      return next;
-    },
-  );
+  return transact(db, ["catalogue", "writers", "preferences"], "readwrite", async (table) => {
+    const { id } = expected;
+    const head = await ownedEntry(table, id, token, now);
+    requireCurrent(head && sameVersion(expected, head));
+    const time = now();
+    if (action === "remove") {
+      requireCurrent(head.deletedAt === null);
+      await forgetLast(table, id);
+    } else {
+      requireCurrent(head.deletedAt !== null);
+      if (expired(head, time)) throw new Error("This page has reached its 30-day expiry.");
+    }
+    const next: Entry = {
+      ...head,
+      generation: head.generation + 1,
+      deletedAt: action === "restore" ? null : time,
+    };
+    table("catalogue").put(next, id);
+    table("writers").delete(id);
+    return next;
+  });
 }
 
 // A delayed cleanup job is only allowed to purge the same deletion it observed.

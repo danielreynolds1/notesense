@@ -21,9 +21,9 @@
     "test:search-trace": "node --test tests/benchmark/searchTrace.test.mjs",
     "test:tabs": "node tests/benchmark/checkTabs.mjs",
     "build:connected": "pnpm --dir ../server run build && pnpm run build",
-    "bench:search": "pnpm run build:connected && node tests/benchmark/runSearch.mjs",
-    "test:connected": "node --test --test-concurrency=1 tests/connected/*.test.mjs",
-    "test:release": "pnpm run build:connected && node tests/benchmark/release.mjs && pnpm run test:connected && node tests/benchmark/runSearch.mjs",
+    "bench:search": "pnpm run build:connected && node ../server/with-postgres.mjs tests/benchmark/runSearch.mjs",
+    "test:connected": "node ../server/with-postgres.mjs --test --test-concurrency=1 tests/connected/*.test.mjs",
+    "test:release": "pnpm run build:connected && node tests/benchmark/release.mjs && pnpm run test:connected && node ../server/with-postgres.mjs tests/benchmark/runSearch.mjs",
     "test:unit": "vitest run tests/unit",
     "test:browser": "vitest run tests/browser"
   },

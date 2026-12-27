@@ -29,6 +29,7 @@ export type HistoryAction = {
 
 export function selectionAfterRemoval(state: EditorState, id: string) {
   if (state.selectedLayerId !== id) return state.selectedLayerId;
+  if (state.page.reader) return "";
   const { layers } = state.page;
   const index = layers.findIndex((layer) => layer.id === id);
   return (layers[index - 1] ?? layers[index + 1])?.id ?? state.selectedLayerId;
@@ -48,6 +49,7 @@ function entryFor(
   after: EditorState,
   action: EditorAction,
 ): HistoryEntry | undefined {
+  if (before.page.reader && action.type === "layer/move") return;
   const pageId = before.page.id;
   const previous = before.page.layers;
   const current = after.page.layers;
@@ -144,13 +146,34 @@ export function historyStep({ page, history }: EditorState, direction: Direction
   let blocked: string | undefined;
   if (page.id !== entry.pageId || (restores ? layer : !layer)) {
     blocked = "Cannot " + operation + " because the target has changed.";
-  } else if (layer && entry.kind === "content" && !canEditLayer(layer)) {
+  } else if (
+    page.reader &&
+    (layer ? layer.by?.author.id : "layer" in entry ? entry.layer.by?.author.id : undefined) !==
+      page.reader.id
+  ) {
+    blocked = "Only the original author can replay this change.";
+  } else if (layer && (page.reader || entry.kind === "content") && !canEditLayer(layer)) {
     const remedy = layer.visible ? "Unlock" : layer.locked ? "Show and unlock" : "Show";
     blocked = remedy + " " + layer.name + " to " + operation + ".";
   } else if (layer && removes && !canRemoveLayer(page, layer)) {
     blocked = layer.locked
       ? "Unlock " + layer.name + " to " + operation + "."
       : "Keep at least one layer. Cannot " + operation + ".";
+  }
+  if (page.reader && layer && !blocked) {
+    const undo = direction === "undo";
+    const stale =
+      entry.kind === "content"
+        ? (undo
+            ? replayItems(layer.items, entry.change.after, entry.change.before)
+            : replayItems(layer.items, entry.change.before, entry.change.after)) === layer.items
+        : entry.kind === "rename"
+          ? layer.name !== (undo ? entry.after : entry.before)
+          : "layer" in entry &&
+            (layer.name !== entry.layer.name ||
+              layer.items.length !== entry.layer.items.length ||
+              layer.items.some((item, i) => item !== entry.layer.items[i]));
+    if (stale) blocked = "Cannot " + operation + " because another edit changed the target.";
   }
   return { entry, layer, removes, blocked };
 }
@@ -175,7 +198,7 @@ export function replayHistory(
           : replayItems(current.items, before, after);
         return items === current.items ? current : { ...current, items };
       });
-      selectedLayerId = entry.layerId;
+      if (!page.reader) selectedLayerId = entry.layerId;
       break;
     }
     case "rename":
@@ -189,15 +212,23 @@ export function replayHistory(
     case "add":
     case "delete":
       if (removes) {
-        if (!layer || layer.name !== entry.layer.name || page.layers[entry.index] !== layer)
+        if (
+          !layer ||
+          layer.name !== entry.layer.name ||
+          (!page.reader && page.layers[entry.index] !== layer)
+        )
           return state;
         page = removeLayer(page, entry.layerId);
         selectedLayerId = selectionAfterRemoval(state, entry.layerId);
         // Visibility can change between a restoration and the next removal.
         transfer = { ...entry, layer };
       } else {
-        page = restoreLayer(page, entry.layer, entry.index);
-        if (entry.kind === "add") selectedLayerId = entry.layerId;
+        page = restoreLayer(
+          page,
+          entry.layer,
+          page.reader ? Math.min(entry.index, page.layers.length) : entry.index,
+        );
+        if (!page.reader && entry.kind === "add") selectedLayerId = entry.layerId;
       }
       break;
   }

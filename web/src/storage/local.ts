@@ -9,7 +9,6 @@ import { changeTrash, purgePage } from "./trash";
 // operations without altering the editor reducer or browser APIs.
 export function localStore(db: IDBDatabase, nextId: () => string, now = Date.now) {
   return {
-    database: db,
     list: () => listPages(db),
     lookup: (id: string) =>
       transact(db, ["catalogue"], "readonly", (table) => findEntry(table, id)),
@@ -28,6 +27,4 @@ export function localStore(db: IDBDatabase, nextId: () => string, now = Date.now
   };
 }
 
-export type PageStore = Omit<ReturnType<typeof localStore>, "database"> & {
-  database?: IDBDatabase;
-};
+export type PageStore = ReturnType<typeof localStore>;

@@ -2,11 +2,9 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { checkSize, formatOf, prepareDocument, type Preview } from "../../importer/client";
 import type { ImportAttempt, ImportDestination, Library } from "../../library/library";
 import { describe, type Session } from "../../library/session";
-import { Disclosure } from "./AccountCopy";
-import { useWorkspace } from "../workspace";
 import { ActionButton } from "../ActionButton";
 import { DocumentPreview } from "./DocumentPreview";
-import { detail, identifiers } from "./status";
+import { detail } from "./status";
 
 type Props = {
   library: Library;
@@ -32,8 +30,6 @@ function show(dialog: HTMLDialogElement | null) {
 }
 
 export function ImportDialog({ library, active, destination, cancel, accepted }: Props) {
-  const workspace = useWorkspace();
-  const [target] = useState(workspace?.access);
   const titleId = useId();
   const pending = useRef<Pending | null>(null);
   const [review, setReview] = useState<Review | null>(null);
@@ -72,10 +68,7 @@ export function ImportDialog({ library, active, destination, cancel, accepted }:
 
   function confirm() {
     if (!preview) return;
-    if (
-      (library.owner && target?.context !== workspace?.access?.context) ||
-      !pending.current?.attempt.confirm(preview)
-    ) {
+    if (!pending.current?.attempt.confirm(preview)) {
       setReview({ name: preview.revision.source.name, error: stale });
       return;
     }
@@ -114,7 +107,7 @@ export function ImportDialog({ library, active, destination, cancel, accepted }:
           {append ? (
             <>
               <p>
-                <strong>{active.title}</strong> · {detail(active, identifiers(library.rows()))}
+                <strong>{active.title}</strong> · {detail(active, library.rows())}
               </p>
               <p>
                 Revision {background.revisions.length + 1} · All revisions use the same notes. Edits
@@ -197,7 +190,6 @@ export function ImportDialog({ library, active, destination, cancel, accepted }:
             <DocumentPreview key={preview.revision.id} revision={preview.revision} />
           </>
         )}
-        {library.owner && target && <Disclosure label={target.label} />}
         <div className="flex flex-wrap justify-end gap-2">
           <ActionButton variant="text" onClick={cancel}>
             Cancel

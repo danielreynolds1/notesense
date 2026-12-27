@@ -13,7 +13,7 @@ export type EditingSurface = NonNullable<ReturnType<typeof useTextSession>["surf
 function inEditor(element: EventTarget | null) {
   return (
     element instanceof Element &&
-    !!element.closest("[data-text-editor],[data-format],[data-history]")
+    !!element.closest("[data-text-editor],[data-format],[data-history],[data-preserve-text]")
   );
 }
 

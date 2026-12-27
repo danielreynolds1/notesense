@@ -1,25 +1,9 @@
 const original = ["catalogue", "revisions", "items", "preferences", "writers"] as const;
 export const documentStores = ["backgrounds", "images"] as const;
-export const accountStores = ["heads", "pending", "pins", "conflicts", "sync"] as const;
-export type Store =
-  | (typeof original)[number]
-  | (typeof documentStores)[number]
-  | (typeof accountStores)[number];
-export const accountVersion = 2;
-export function accountName(owner: string) {
-  if (!/^[a-zA-Z0-9_-]{1,256}$/.test(owner)) throw new Error("Invalid account identity.");
-  return "notesense-account-" + owner;
-}
-export function openAccount(owner: string, disconnected?: () => void) {
-  return connect(accountName(owner), accountVersion, true, disconnected);
-}
+type Store = (typeof original)[number] | (typeof documentStores)[number];
 export type Tables = (name: Store) => IDBObjectStore;
 
 export function openDatabase(name = "notesense", disconnected?: () => void, version = 2) {
-  return connect(name, version, false, disconnected);
-}
-
-function connect(name: string, version: number, account: boolean, disconnected?: () => void) {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const opening = indexedDB.open(name, version);
     let cancelled = false;
@@ -36,26 +20,12 @@ function connect(name: string, version: number, account: boolean, disconnected?:
     opening.onupgradeneeded = (event) => {
       if (cancelled) return opening.transaction?.abort();
       if (!event.oldVersion) for (const store of original) opening.result.createObjectStore(store);
-      if (account) {
-        if (!event.oldVersion)
-          for (const store of documentStores) opening.result.createObjectStore(store);
-        if (event.oldVersion < 2)
-          for (const store of accountStores) opening.result.createObjectStore(store);
-      } else if (event.oldVersion < 2 && version >= 2)
+      if (event.oldVersion < 2 && version >= 2)
         for (const store of documentStores) opening.result.createObjectStore(store);
     };
     opening.onsuccess = () => {
       const db = opening.result;
       if (cancelled) return db.close();
-      if (
-        account &&
-        ![...original, ...documentStores, ...accountStores].every((key) =>
-          db.objectStoreNames.contains(key),
-        )
-      ) {
-        db.close();
-        return reject(new Error("This account needs a compatible version of NoteSense."));
-      }
       db.onversionchange = () => {
         db.close();
         disconnected?.();
