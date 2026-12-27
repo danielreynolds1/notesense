@@ -139,3 +139,16 @@ Before correction the ordered results were p00037 (Markdown), p00027 (HTML), p00
 The native GIN occupied 145,342,464 bytes and took 9.17 s to build. Elasticsearch used one shard, no replicas, a 1 GiB heap, no stored source and an additional 283,350,344 bytes of primary store immediately after refresh. Reindexing 51,024 page documents from the current PostgreSQL projection took 26.76 s, excluding cluster startup. This is additional to maintaining PostgreSQL for the source, grants, receipts, excerpts and fallback. The store reading can vary with segment merges.
 
 An initial wildcard-only run took 447.321 ms at p95 for four pages. Profiling showed thousands of candidate documents reaching the expensive full-text check. A second field indexes exact three-character sequences without positions or scoring. A conjunction of at most 16 such terms filters candidates before the wildcard check on the folded fragments. Only complete page-key lists reach PostgreSQL, which rechecks every permission, fragment, ranking and excerpt in one snapshot. The benchmark adapter never ships as a production connection option.
+
+### Search as each reader
+
+The [search scenarios](../../../web/tests/connected/search.test.mjs) used 100 accessible pages plus 30 newer denied pages with the same deterministic fixtures as the timed run. “Dolphin” and “ oLpH ” yielded the same exact ordered rows, including field, edition and excerpt. Both denotes the reader with both grants.
+
+| Reader | Visible results in order |
+| --- | --- |
+| Sam | p00037 Markdown, p00027 HTML, p00004 title |
+| Mei | p00042 private note, p00037 Markdown, p00027 private note, p00013 Shared note |
+| Both | p00037 Markdown, p00027 HTML, p00013 Shared note, p00004 title |
+| Jo | None |
+
+Text containing an image tag stayed plain text. No resource was fetched and no code ran. Deleted and unfinished notes were excluded. Keyboard navigation reached a second batch and restored the selected row on return. Revocation invalidated its continuation. A delayed private result could not survive a superseding request, source switch or identity change. An unavailable search showed a connection message, and an obsolete report match was checked again before opening.

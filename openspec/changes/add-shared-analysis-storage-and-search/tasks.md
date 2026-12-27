@@ -84,9 +84,9 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 11. Present online search safely
 
-- [ ] 11.1 Replace the account search path with scoped repository requests. Test query cancellation, late replies, connection failure, changed rights and source switches. Confirm offline browser search uses only local titles and sends no request.
-- [ ] 11.2 Present analysis, page, plain-text context, field and matching revision in the page list. Verify keyboard continuation, focus restoration, empty versus unavailable states and opening a report match while an older revision was selected.
-- [ ] 11.3 Add connected tests and a user walkthrough for title, typed infix, HTML and Markdown matches. Run them as Sam, Mei, a dual member and Jo and assert exact permitted rows, no markup execution and no stale private snippet after account changes.
+- [x] 11.1 Replace the account search path with scoped repository requests. Test query cancellation, late replies, connection failure, changed rights and source switches. Confirm offline browser search uses only local titles and sends no request.
+- [x] 11.2 Present analysis, page, plain-text context, field and matching revision in the page list. Verify keyboard continuation, focus restoration, empty versus unavailable states and opening a report match while an older revision was selected.
+- [x] 11.3 Add connected tests and a user walkthrough for title, typed infix, HTML and Markdown matches. Run them as Sam, Mei, a dual member and Jo and assert exact permitted rows, no markup execution and no stale private snippet after account changes.
 
 ## 12. Protect recovery and rollback
 

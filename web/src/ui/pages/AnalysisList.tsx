@@ -1,4 +1,4 @@
-import { useEffectEvent, useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffectEvent, useEffect, useRef, useState } from "react";
 import type { Workspace } from "../../library/workspace";
 import { RepositoryError, type Hit, type Head, type Listing } from "../../repository/protocol";
 import { ActionButton } from "../ActionButton";
@@ -6,6 +6,7 @@ import { Icon } from "../Icon";
 
 type Results = {
   generation: number;
+  focus?: number;
   state: "loading" | "online" | "failed";
   page: Listing<Head | Hit>;
 };
@@ -41,43 +42,40 @@ export function AnalysisList({ workspace }: { workspace: Workspace }) {
     change({ generation, state: "loading", page: more ? before.page : empty });
     const run = async () => {
       try {
-        const response = term
-          ? await client.json<Listing<Hit>>(
-              "/search",
-              { query: term, ...(after && { after }) },
-              signal,
-            )
-          : await client.json<Listing>(
-              "/pages" + (after ? "?after=" + encodeURIComponent(after) : ""),
-              undefined,
-              signal,
-            );
-        if (signal.aborted || !client.current) return;
-        const page = more
-          ? { ...response, rows: [...before.page.rows, ...response.rows] }
-          : response;
-        change({ generation, state: "online", page });
-        if (openFirst.current && page.rows[0]) void workspace.open(page.rows[0]);
-        else if (restore.current) {
-          const key = restore.current;
-          restore.current = "";
-          requestAnimationFrame(() => {
-            if (!signal.aborted)
-              list.current
-                ?.querySelector<HTMLButtonElement>(
-                  '[data-page-id="' + CSS.escape(key) + '"] button',
-                )
-                ?.focus();
-          });
-        } else if (more) {
-          requestAnimationFrame(() => {
-            if (!signal.aborted)
-              list.current?.children[before.page.rows.length]?.querySelector("button")?.focus();
-          });
-        }
+        const read = (after: string | null) =>
+          term
+            ? client.json<Listing<Hit>>("/search", { query: term, ...(after && { after }) }, signal)
+            : client.json<Listing>(
+                "/pages" + (after ? "?after=" + encodeURIComponent(after) : ""),
+                undefined,
+                signal,
+              );
+        const rows = more ? [...before.page.rows] : [];
+        let next = after;
+        // A return from a later batch needs fresh authorisation and cursors.
+        // Only revisit batches the reader had already requested.
+        const target = restore.current;
+        do {
+          const batch = await read(next);
+          if (signal.aborted || !client.current) return;
+          rows.push(...batch.rows);
+          next = batch.after;
+          if (!target || !batch.rows.length || batch.rows.some((row) => row.id === target.id))
+            break;
+        } while (next && rows.length < target.count);
+        const page = { rows, after: next };
+        const focus = target
+          ? rows.findIndex((row) => row.id === target.id)
+          : more
+            ? before.page.rows.length
+            : -1;
+        restore.current = null;
+        change({ generation, state: "online", page, focus });
+        if (openFirst.current && page.rows[0]) void workspace.open(page.rows[0], page.rows.length);
       } catch (e) {
         if (signal.aborted || !client.current) return;
         if (e instanceof RepositoryError && e.code === "cursor") {
+          restore.current = null;
           fetchRows(value);
           return;
         }
@@ -92,6 +90,12 @@ export function AnalysisList({ workspace }: { workspace: Workspace }) {
       signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
     }
   }
+  useLayoutEffect(() => {
+    // Focus only after React has committed the matching, authorised batch.
+    const { focus } = result;
+    if (focus !== undefined && focus >= 0)
+      list.current?.children[focus]?.querySelector("button")?.focus();
+  }, [result]);
   const start = useEffectEvent(() => fetchRows(workspace.query));
   useEffect(() => {
     input.current?.focus();
@@ -148,7 +152,7 @@ export function AnalysisList({ workspace }: { workspace: Workspace }) {
               const value = e.currentTarget.value;
               setQuery(value);
               workspace.search(value);
-              restore.current = "";
+              restore.current = null;
               openFirst.current = false;
               fetchRows(value);
             }}
@@ -156,7 +160,7 @@ export function AnalysisList({ workspace }: { workspace: Workspace }) {
               if (e.nativeEvent.isComposing) return;
               if (e.key === "Enter") {
                 e.preventDefault();
-                if (ready && page.rows[0]) void workspace.open(page.rows[0]);
+                if (ready && page.rows[0]) void workspace.open(page.rows[0], page.rows.length);
                 else openFirst.current = true;
               }
               if (e.key === "Escape" && !query && workspace.report)
@@ -197,7 +201,7 @@ export function AnalysisList({ workspace }: { workspace: Workspace }) {
                     <button
                       type="button"
                       className="flex w-full cursor-pointer items-start gap-3 rounded-lg border border-line p-3 text-left hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent"
-                      onClick={() => void workspace.open(row)}
+                      onClick={() => void workspace.open(row, page.rows.length)}
                     >
                       <Icon name="page" className="mt-0.5 size-5 shrink-0 text-muted" />
                       <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">

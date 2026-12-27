@@ -47,7 +47,7 @@ Choose a row by analysis, title and page ID. Use **Background revision** to revi
 
 Use **Search titles, typed notes and reports** in Analyses. Try “Dolphin” and “olph”. Both find a title like “Dolphin sightings”, a typed “bottlenosedolphins”, an HTML table cell or a Markdown paragraph with the word. The list shows one row per permitted page, with a plain-text excerpt. When several fields match, the title takes priority, then a note, then the latest report. Each reader's private notes can match only for that reader. Hiding a layer does not change search access. Ink, image pixels, source markup, unfinished text and earlier editions are excluded.
 
-Use Enter for the first match, or tab to a row or **Next pages**. Opening a report match selects the matching revision. If a correction removes a phrase, the old edition remains readable without contributing a search hit. For example, after the worked correction try “occurred at 60 s” and “occurred at 120 s”. Only the latter should match the report. In **This browser**, search always checks local titles only, even offline.
+Use Enter for the first match, or tab to a row or **Next pages**. Each batch has up to 20 pages. Keyboard focus moves to the next batch. Open a row and choose its title to return to the results. The editor rechecks access before restoring focus to that row. Opening a report match selects the matching revision. If a correction removes a phrase, the old edition remains readable without contributing a search hit. For example, after the worked correction try “occurred at 60 s” and “occurred at 120 s”. Only the latter should match the report. In **This browser**, search always checks local titles only, even offline.
 
 ### Save, reconnect and resolve a conflict
 

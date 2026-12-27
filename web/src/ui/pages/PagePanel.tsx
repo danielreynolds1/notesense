@@ -98,6 +98,7 @@ export function PagePanel({ library, active, details, close }: Props) {
   const [draft, rename] = useState<string | null>(null);
   const [destination, setDestination] = useState<ImportDestination | null>(null);
   const titleId = useId();
+  const localSearch = useRef<HTMLInputElement>(null);
   const renameButton = useRef<HTMLButtonElement>(null);
   const visit = library.activation;
   const rows = library.rows();
@@ -145,7 +146,11 @@ export function PagePanel({ library, active, details, close }: Props) {
         </div>
         {workspace && (
           <nav aria-label="Page source" className="flex gap-1 rounded-xl border border-line p-1">
-            <ActionButton variant="tool" aria-pressed={true} onClick={() => {}}>
+            <ActionButton
+              variant="tool"
+              aria-pressed={true}
+              onClick={() => localSearch.current?.focus()}
+            >
               This browser
             </ActionButton>
             <ActionButton
@@ -195,6 +200,7 @@ export function PagePanel({ library, active, details, close }: Props) {
         <PageWarnings library={library} active={active} />
         <input
           className={field}
+          ref={localSearch}
           type="search"
           aria-label="Search pages"
           placeholder="Search pages"

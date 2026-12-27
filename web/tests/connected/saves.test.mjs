@@ -412,3 +412,35 @@ test("cross-tab sign-out clears an open private view and rejects a pending respo
   assert.equal(await button(page, "Return to open report").count(), 0);
   assert.deepEqual(await search(other, "Private hypothesis"), []);
 });
+
+test("an outstanding acknowledgement cannot block the next report after confirmed departure", async (t) => {
+  const app = await launch(t);
+  await app.install();
+  await app.publish(await correction(), "VIB-17", "review", "Second page");
+  const { page } = await app.signed();
+  await openReport(page);
+  await add(page);
+  const old = await hold(page, "commits");
+  await stroke(page);
+  await old.ready;
+  await browse(page);
+  const alert = Promise.withResolvers();
+  page.once("dialog", async (dialog) => {
+    await dialog.accept();
+    alert.resolve(dialog.message());
+  });
+  await openReport(page, "review");
+  assert.match(await alert.promise, /not been acknowledged/);
+  const next = await add(page, "Only me");
+  await old.release();
+  await write(page, "New report only");
+  await refresh(page);
+  const [layer] = (await api(page, "/pages/review")).body.layers;
+  assert.equal(layer.id, next.edits[0].id);
+  assert.equal(layer.items.length, 1);
+  assert.equal(await marks(page).count(), 0);
+  await browse(page);
+  assert.deepEqual(await search(page, "New report only"), [
+    ["review", "note", null, "New report only"],
+  ]);
+});

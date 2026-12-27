@@ -19,13 +19,13 @@ export class Workspace {
   message = "";
   refreshing = false;
   query = "";
-  lastRow = "";
+  lastRow: { id: string; count: number } | null = null;
   listVersion = 0;
   private cursor = "";
   private identity: Session | null = null;
   private auth = new AbortController();
   private download: AbortController | undefined;
-  private sending: Client | null = null;
+  private sending: { report: Report } | null = null;
   private version = 0;
   private listeners = new Set<() => void>();
   private finish: (() => void) | null = null;
@@ -143,7 +143,7 @@ export class Workspace {
     this.disconnect();
     this.identity = null;
     this.report = null;
-    this.query = this.lastRow = "";
+    this.search("");
     this.resumeTo = "list";
   }
   showAnalyses() {
@@ -222,7 +222,7 @@ export class Workspace {
         (this.identity.author.id !== session.author.id || this.identity.epoch !== session.epoch)
       ) {
         this.report = null;
-        this.query = this.lastRow = "";
+        this.search("");
         this.resumeTo = "list";
       }
       this.identity = session;
@@ -259,8 +259,9 @@ export class Workspace {
     } else this.offline();
   }
   search(value: string) {
+    this.message = "";
     this.query = value;
-    this.lastRow = "";
+    this.lastRow = null;
   }
   review(show: boolean) {
     if (!this.report?.problem) return;
@@ -294,8 +295,9 @@ export class Workspace {
       if (!active()) return;
       if (e instanceof RepositoryError && e.code === "cursor") {
         this.cursor = "";
-        this.lastRow = "";
-        this.browse();
+        this.lastRow = null;
+        if (this.report) void this.reconnect();
+        else this.browse();
       } else this.failed(e);
     }
   }
@@ -304,7 +306,7 @@ export class Workspace {
     if (this.screen === "list") void this.watchList();
     if (this.screen === "report" && !this.refreshing) void this.refresh();
   };
-  async open(row: Head | Hit) {
+  async open(row: Head | Hit, count = 0) {
     const client = this.client;
     if (!client || this.screen !== "list") return;
     const same = this.report?.id === row.id ? this.report : null;
@@ -328,7 +330,7 @@ export class Workspace {
       if ("revision" in row && row.revision)
         report.dispatch({ type: "view/revision", id: row.revision });
       this.report = report;
-      this.lastRow = row.id;
+      this.lastRow = count ? { id: row.id, count } : null;
       this.show("report");
     } catch (e) {
       if (!signal.aborted && client.current) this.failed(e);
@@ -365,8 +367,8 @@ export class Workspace {
     }
   }
   private async drain(client: Client, report: Report) {
-    if (this.sending || report.problem || !report.pending) return;
-    this.sending = client;
+    if (this.sending?.report === report || report.problem || !report.pending) return;
+    const sending = (this.sending = { report });
     try {
       while (client.current && report === this.report && report.pending && !report.problem) {
         const request = report.next(client.session.epoch);
@@ -395,11 +397,11 @@ export class Workspace {
           report.reviewing = true;
           this.changed();
         } catch (error) {
-          if (client.current) this.failed(error);
+          if (client.current && report === this.report) this.failed(error);
         }
       } else this.failed(e);
     } finally {
-      if (this.sending === client) this.sending = null;
+      if (this.sending === sending) this.sending = null;
     }
   }
   resolve(apply: boolean) {
