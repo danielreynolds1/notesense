@@ -7,7 +7,7 @@ public sealed record Login(Engineer Author, string Context, string Csrf, string 
 {
     public object Public => new { Author, Context, Csrf, Epoch };
 }
-public sealed record Viewer(Login Session, string[] Groups, long Until, double DirectoryMs)
+public sealed record Viewer(Login Session, string[] Groups, long Until, double DirectoryMs, bool Preview = false)
 {
     public Engineer Author => Session.Author;
 
@@ -23,8 +23,8 @@ public sealed record Viewer(Login Session, string[] Groups, long Until, double D
             ),''),'UTF8')),'hex')
             FROM login.sessions s JOIN repository r ON r.singleton
             WHERE s.id=$1 AND s.author=$2 AND s.context=$3 AND s.expires>$4
-              AND r.ready AND r.epoch=$6
-            """, Session.Key, Author.Id, Session.Context, Now(), Groups, Session.Epoch);
+              AND r.ready<>$7 AND r.epoch=$6 AND (NOT $7 OR EXISTS (SELECT FROM recovery WHERE verified))
+            """, Session.Key, Author.Id, Session.Context, Now(), Groups, Session.Epoch, Preview);
         Require(current != null && Until > Now(), "sign_in");
         access ??= current;
         Require(current == access, "missing");

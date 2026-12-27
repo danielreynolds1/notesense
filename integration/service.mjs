@@ -37,7 +37,7 @@ export function connection(database) {
   ].join(";");
 }
 
-async function certificate(root) {
+export async function certificate(root) {
   execFileSync(
     "openssl",
     [

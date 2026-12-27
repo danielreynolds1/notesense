@@ -15,6 +15,7 @@ public sealed class RepositoryService : BackgroundService, IAsyncDisposable
     private volatile bool ready;
     private int generation;
     public bool Ready => ready;
+    public bool Preview => database.Preview;
     public Installation Identity => database.Identity;
     public Pool Read { get; }
     public Pool Write { get; }
@@ -33,12 +34,23 @@ public sealed class RepositoryService : BackgroundService, IAsyncDisposable
         Sessions = new(database, Installation.Limit("SESSIONS", 6, 40), 64, Check);
     }
 
+    private async Task Inspect(Db db, bool startup = false)
+    {
+        var state = await Schema.Verify(db, database, catalog: startup, isolated: Preview);
+        if (Preview)
+        {
+            await Recovery.Preview(db, state);
+            await journal.Verify(db, isolated: true);
+        }
+        else if (startup || state.Position != state.Confirmed) await journal.Drain(db);
+        else await journal.Verify(db);
+    }
+
     private async Task Check(Db db)
     {
         try
         {
-            await Schema.Verify(db, database);
-            await journal.Verify(db);
+            await Inspect(db);
         }
         catch { Uncertain(); throw; }
     }
@@ -64,9 +76,8 @@ public sealed class RepositoryService : BackgroundService, IAsyncDisposable
                 if (!ready)
                 {
                     await using var db = await database.Direct(timeout.Token);
-                    await Schema.Verify(db, database, catalog: true);
                     await store.CheckVersioning(timeout.Token);
-                    await journal.Drain(db);
+                    await Inspect(db, startup: true);
                     // Avoid two simultaneous first-start keys being cached on different pods.
                     await db.Atomic(async () =>
                     {
@@ -80,9 +91,7 @@ public sealed class RepositoryService : BackgroundService, IAsyncDisposable
                 else
                 {
                     await using var db = await Write.Open(timeout.Token);
-                    var state = await Schema.Verify(db, database);
-                    if (state.Position != state.Confirmed) await journal.Drain(db);
-                    else await journal.Verify(db);
+                    await Inspect(db);
                 }
                 if (generation == before && !stopping.IsCancellationRequested) ready = true;
             }
@@ -122,7 +131,8 @@ public sealed class KeyRing(Database database) : IXmlRepository
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await using var db = await database.Direct(timeout.Token);
-            await Schema.Verify(db, database);
+            var state = await Schema.Verify(db, database, isolated: database.Preview);
+            if (database.Preview) await Recovery.Preview(db, state);
             return await work(db);
         }
         lock (gate) return Run().GetAwaiter().GetResult();
@@ -139,7 +149,7 @@ public sealed class KeyRing(Database database) : IXmlRepository
         static X509Certificate2 Certificate(string path) => X509Certificate2.CreateFromPemFile(path, path);
         var cert = Certificate(Installation.Setting("PROTECTION_PEM"));
         var protection = services.AddDataProtection()
-            .SetApplicationName("NoteSense:" + db.Identity.Lineage + ":" + db.Identity.Epoch)
+            .SetApplicationName("NoteSense:" + db.Identity.Lineage + ":" + db.Identity.Epoch + (db.Preview ? ":verify" : ""))
             .ProtectKeysWithCertificate(cert);
         var old = Installation.Optional("PREVIOUS_PROTECTION_PEM");
         protection.UnprotectKeysWithAnyCertificate(old == null ? [cert] : [cert, Certificate(old)]);

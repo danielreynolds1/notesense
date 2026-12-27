@@ -50,6 +50,10 @@ public static class ApiServer
                 {
                     Require(request.Path.StartsWithSegments(Prefix), "missing");
                     Require(repository.Ready, "unavailable");
+                    if (repository.Preview)
+                        Require(!request.Path.StartsWithSegments(Prefix + "/management") &&
+                            !(request.Path.Value?.TrimEnd('/').EndsWith("/commits", StringComparison.OrdinalIgnoreCase) ?? false),
+                            "unavailable");
                     if (!request.Path.StartsWithSegments(Prefix + "/management"))
                         Require(!request.Headers.ContainsKey("Authorization"), "forbidden");
                 }

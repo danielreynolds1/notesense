@@ -16,9 +16,9 @@ public sealed record Installation(string Tenant, string Lineage, string Epoch)
         Optional(key) is not { } raw ? defaultValue : int.TryParse(raw, out int n) && n > 0 && n <= max ? n : throw new InvalidOperationException("Invalid limit " + key);
 }
 
-public sealed record Database(string Connection, Installation Identity, bool Development = false)
+public sealed record Database(string Connection, Installation Identity, bool Development = false, bool Preview = false)
 {
-    public static Database Load() => new(Installation.Setting("DATABASE"), Installation.Load(), Installation.Optional("DEVELOPMENT") == "1");
+    public static Database Load() => new(Installation.Setting("DATABASE"), Installation.Load(), Installation.Optional("DEVELOPMENT") == "1", Installation.Optional("VERIFY_ONLY") == "1");
     public NpgsqlConnectionStringBuilder Configure(int capacity = 0)
     {
         var options = new NpgsqlConnectionStringBuilder(Connection);
@@ -44,13 +44,13 @@ public sealed record Database(string Connection, Installation Identity, bool Dev
         return options;
     }
 
-    public async Task<Db> Direct(CancellationToken token)
+    public async Task<Db> Direct(CancellationToken token, int commandTimeout = 30)
     {
         var connection = new NpgsqlConnection(Configure().ConnectionString);
         try
         {
             await connection.OpenAsync(token);
-            return new Db(connection, token);
+            return new Db(connection, token) { CommandTimeout = commandTimeout };
         }
         catch { await connection.DisposeAsync(); throw; }
     }
@@ -61,6 +61,7 @@ public sealed class Db(NpgsqlConnection connection, CancellationToken token, IDi
     public NpgsqlConnection Connection => connection;
     public CancellationToken Token => token;
     public double QueueMilliseconds { get; init; }
+    public int CommandTimeout { get; init; } = 30;
     public async ValueTask DisposeAsync()
     {
         try { await connection.DisposeAsync(); }
@@ -69,7 +70,7 @@ public sealed class Db(NpgsqlConnection connection, CancellationToken token, IDi
 
     private NpgsqlCommand Command(string sql, object?[] values)
     {
-        var command = new NpgsqlCommand(sql, connection);
+        var command = new NpgsqlCommand(sql, connection) { CommandTimeout = CommandTimeout };
         foreach (var value in values)
         {
             var p = new NpgsqlParameter { Value = value ?? DBNull.Value };

@@ -9,6 +9,13 @@ CREATE TABLE repository (
     position bigint NOT NULL DEFAULT 0 CHECK (position BETWEEN 0 AND 9007199254740991),
     tip text NOT NULL DEFAULT '', confirmed bigint NOT NULL DEFAULT 0 CHECK (confirmed BETWEEN 0 AND position)
 );
+-- Only the maintenance role stages an isolated recovery. Runtime reads this
+-- marker for the restricted verification service. It cannot set it.
+CREATE TABLE recovery (
+    singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+    next_epoch text NOT NULL, position bigint NOT NULL, tip text NOT NULL,
+    seal text, verified boolean NOT NULL DEFAULT false
+);
 CREATE TABLE history (
     position bigint PRIMARY KEY CHECK (position > 0),
     previous text NOT NULL, digest text UNIQUE NOT NULL

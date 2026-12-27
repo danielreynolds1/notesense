@@ -2,7 +2,7 @@ using System.Text;
 
 namespace NoteSense;
 
-public sealed record Checkpoint(Installation Identity, long Position, string Tip);
+public sealed record Checkpoint(Installation Identity, long Position, string Tip, string? Fence = null);
 public sealed record Head(Checkpoint Point, string Tag);
 
 public sealed class Journal(IJournalStore store, Installation identity)
@@ -29,19 +29,20 @@ public sealed class Journal(IJournalStore store, Installation identity)
         await Drain(db);
     }
 
-    public async Task<Head> Latest(CancellationToken token)
+    public async Task<Head> Latest(CancellationToken token, bool allowFenced = false)
     {
         var head = await store.Read(HeadName, token);
         Require(head != null, "unavailable");
         var point = JsonSerializer.Deserialize<Checkpoint>(head.Value, Json);
         Require(point != null && point.Identity == identity && point.Position is >= 0 and <= SafeInteger
                 && (point.Position == 0 ? point.Tip == "" : point.Tip.Length == 64), "unavailable");
+        Require(allowFenced || point.Fence == null, "unavailable");
         return new(point, head.Tag);
     }
 
     public async Task<bool> Advance(Head before, Checkpoint next, CancellationToken token)
     {
-        Require(next.Identity == identity && next.Position == before.Point.Position + 1, "unavailable");
+        Require(before.Point.Fence == null && next.Fence == null && next.Identity == identity && next.Position == before.Point.Position + 1, "unavailable");
         return await store.Write(HeadName, JsonSerializer.Serialize(next, Json), before.Tag, token);
     }
 
@@ -91,14 +92,14 @@ public sealed class Journal(IJournalStore store, Installation identity)
 
     // A promotion can replace a connection with an older timeline. Compare the
     // independently retained prefix, even when PostgreSQL has an unflushed tail.
-    public async Task<Head> Verify(Db db)
+    public async Task<Head> Verify(Db db, bool isolated = false)
     {
         for (var attempt = 0; attempt < 3; attempt++)
         {
             var head = await Latest(db.Token);
             var point = head.Point;
             var state = await Schema.Read(db);
-            Require(state.Identity == identity && state.Ready && point.Position <= state.Position, "unavailable");
+            Require(state.Identity == identity && state.Ready != isolated && point.Position <= state.Position, "unavailable");
             if (point.Position < state.Confirmed) continue; // raced another drainer
             if (point.Position > 0)
             {

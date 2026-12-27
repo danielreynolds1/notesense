@@ -64,7 +64,7 @@ public sealed class Membership(Authority authority, IdentityOptions options, Ses
                 groups = await Groups(login, ct);
             }
             return new(login, groups, Math.Min(Math.Min(login.Expires, login.Access.Expires), Now() + 15000),
-                Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+                Stopwatch.GetElapsedTime(start).TotalMilliseconds, repository.Preview);
         }
         catch (Exception e) when (!token.IsCancellationRequested && e is not Fault { Code: "sign_in" }) { throw new Fault("unavailable"); }
     }
@@ -80,6 +80,7 @@ public sealed class Membership(Authority authority, IdentityOptions options, Ses
 
     public async Task<IResult> Run(HttpContext http, bool writing, Func<Viewer, Db, Task<IResult>> handle, Func<Task>? prepare = null)
     {
+        Require(!writing || !repository.Preview, "unavailable");
         var ct = http.RequestAborted;
         var viewer = await Resolve(http.Request, ct);
         if (prepare != null) await prepare();

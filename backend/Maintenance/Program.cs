@@ -9,6 +9,23 @@ try
         case ["identity"]:
             Console.WriteLine(JsonSerializer.Serialize(new { lineage = Id(), epoch = Id() }));
             break;
+        case ["restore"] or ["fence"] or ["activate"]:
+            {
+                var database = Database.Load();
+                var target = database.Configure();
+                Require(Installation.Setting("MAINTENANCE_TARGET") == target.Host + "/" + target.Database, "forbidden");
+                using var store = S3Journal.Load(database.Development);
+                var recovery = new Recovery(store, database, Recovery.Pin(database.Identity));
+                await using var db = await database.Direct(shutdown.Token, commandTimeout: 1800);
+                object result = args[0] switch
+                {
+                    "restore" => await recovery.Restore(db),
+                    "fence" => new { seal = await recovery.Fence(db, Installation.Setting("APPROVED_SEAL")) },
+                    _ => await recovery.Activate(db, Installation.Setting("NEXT_EPOCH"), Installation.Setting("APPROVED_SEAL"))
+                };
+                Console.WriteLine(JsonSerializer.Serialize(result, Json));
+                break;
+            }
         case ["setup"] or ["drain"] or ["checkpoint"] or ["rebuild"]:
             {
                 var database = Database.Load();
@@ -21,7 +38,7 @@ try
                     await store.CheckVersioning(shutdown.Token);
                     await Schema.Initialize(database, shutdown.Token);
                 }
-                await using var db = await database.Direct(shutdown.Token);
+                await using var db = await database.Direct(shutdown.Token, commandTimeout: 1800);
                 await Schema.Verify(db, database, catalog: true);
                 if (args[0] == "setup") await journal.Initialize(db);
                 if (args[0] == "drain") await journal.Drain(db);
@@ -37,7 +54,7 @@ try
                 break;
             }
         default:
-            Console.Error.WriteLine("Expected identity, setup, checkpoint, drain or rebuild.");
+            Console.Error.WriteLine("Expected identity, setup, checkpoint, drain, rebuild, restore, fence or activate.");
             return 2;
     }
     return 0;
