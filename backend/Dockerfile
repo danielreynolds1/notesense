@@ -7,6 +7,7 @@ COPY backend/Repository/*.csproj backend/Repository/packages.lock.json ./Reposit
 COPY backend/Converter/*.csproj backend/Converter/packages.lock.json ./Converter/
 COPY backend/Maintenance/*.csproj backend/Maintenance/packages.lock.json ./Maintenance/
 COPY backend/Tests/*.csproj backend/Tests/packages.lock.json ./Tests/
+COPY backend/Benchmark/*.csproj backend/Benchmark/packages.lock.json ./Benchmark/
 RUN dotnet restore --locked-mode
 COPY backend/ ./
 

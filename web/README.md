@@ -269,23 +269,26 @@ Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests
 
 ### Reproduce the repository search measurement
 
-Use Node 26, pnpm 12, Playwright Chromium and local SSD storage. Install both packages with their frozen lockfiles. Set `NOTESENSE_ELASTICSEARCH_HOME` to a clean extracted [Elasticsearch 9.6.0 distribution](https://www.elastic.co/downloads/past-releases/elasticsearch-9-6-0) for your platform. The comparison launches its own disposable single-node instance on loopback with 1 GiB heap, a fresh configuration and synthetic data. It never accepts an existing cluster URL. The deployed editor only needs the PostgreSQL service.
+Run in `web/` with the [pinned .NET SDK](../backend/global.json), Node 26, pnpm 12, Docker, OpenSSL, Playwright Chromium and local SSD storage. Use a clean extracted [Elasticsearch 9.6.0 distribution](https://www.elastic.co/downloads/past-releases/elasticsearch-9-6-0) for your platform after checking its SHA-512. The test launches a disposable single node on loopback with a 1 GiB heap and synthetic data. Only [the benchmark host](../backend/Benchmark/Program.cs) can use this candidate source. The published API uses PostgreSQL.
 
 ```sh
-pnpm --dir ../server install --frozen-lockfile
+pnpm --dir ../integration install --frozen-lockfile
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 pnpm run build:connected
-pnpm run test:connected
+pnpm run test:search-trace
 export NOTESENSE_ELASTICSEARCH_HOME=/absolute/path/to/elasticsearch-9.6.0
-pnpm run bench:search
+pnpm --silent run bench:search --small > /tmp/notesense-smoke.json
+pnpm --silent run bench:search > /tmp/notesense-release.json
 ```
 
-The [driver](tests/benchmark/runSearch.mjs) uses one 50,000-page PostgreSQL fixture and an independent result oracle. It compares native trigram search with a refreshed Elasticsearch wildcard index, an exact trigram prefilter and PostgreSQL verification, including the correction and grant withdrawal. The foreground browser loads only the first authorised batch. A relay adds 25 ms in each direction. Chromium caps bandwidth at 20 Mbit/s down and 5 Mbit/s up. Two authenticated directory calls each have a 25 ms delay.
+The smoke run uses 300 admitted pages, 32 newer denied pages and 10 trials per case. The full [driver](tests/benchmark/runSearch.mjs) uses 50,000 admitted pages, 1,024 newer denied matches and 100 trials per case. It builds the [deterministic fixture](../integration/workload.mjs) from native conversions and the editor's dense ink, rebuilds the real projection, checks the word count and verifies query plans. A relay adds 25 ms each way. Chromium caps bandwidth at 20 Mbit/s down and 5 Mbit/s up. The controlled directory normally makes two authenticated calls with 25 ms delay each. The calibration sweep varies delay and page size. Real Entra sign-off remains separate.
 
-[Trace checks](tests/benchmark/searchTrace.mjs) match the last trusted input, the result generation, all ordered identities, fields, excerpts and revisions, the result region paint and its Chromium presentation frame. A timeout, lost sample, wrong row, unexpected fallback or unrounded p95 of 200 ms or more fails the gate. The final JSON includes each trial’s input-to-presentation time in `totalsMs`, in run order within each case. See the [controlled measurements and deployment limits](../openspec/changes/archive/2026-12-27-add-shared-analysis-storage-and-search/verification.md).
+Both engines read the same installation. The secondary uses exact trigrams, wildcard verification and a checkpoint. PostgreSQL rechecks access, literal match, recency and grouping. Before and after the Markdown correction the [independent oracle](../integration/performance.mjs) compares Sam, Mei, both groups and Jo. Deliberately stale checkpoints must fall back to PostgreSQL. Later grant changes need no reindex. The concurrent run adds a private writer and repeated ungranted uploads while checking each search result.
 
-`pnpm run test:release` builds both packages and runs the standalone workflow, production connected tests and timed comparison. `pnpm run check` runs the local suites and trace checks without a live tenant or Elasticsearch.
+[Trace checks](tests/benchmark/searchTrace.mjs) connect last input to the exact painted result and its Chromium presentation frame. Timeouts, a wrong ordered identity, field, excerpt or revision, obsolete results, lost samples and unexpected fallbacks fail the run. In a full run the unrounded nearest-rank p95 must be below 200 ms per case. Keep the command exit status with the JSON. `info` contains settings, counts, storage, plans and controls. `trials` contains each result tuple and phase duration. `results` includes the distributions and `totalsMs` in run order. `details` contains calibration and cancellation evidence, `elastic` records build and correction costs, and `load` records queue pressure and write latency. To reproduce a p95, sort one case's total durations numerically and select entry 95 of 100, counting from one.
+
+`pnpm run test:release` builds the editor and service and runs the standalone workflow, connected tests and timed comparison. `pnpm run check` runs local suites and trace checks without a live tenant or Elasticsearch.
 
 ## Updating dependencies
 

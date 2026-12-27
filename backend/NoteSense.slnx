@@ -5,4 +5,5 @@
   <Project Path="Converter/Converter.csproj" />
   <Project Path="Maintenance/Maintenance.csproj" />
   <Project Path="Tests/Tests.csproj" />
+  <Project Path="Benchmark/Benchmark.csproj" />
 </Solution>

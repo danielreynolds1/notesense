@@ -63,12 +63,12 @@
 
 ## 8. Preserve interactive search and its measurements
 
-- [ ] 8.1 Implement authorised recency windows, escaped literal trigram queries, cancellable short scans and blank-query listing. Compare plans and results with the independent oracle for rare, common, punctuation, one-character, two-character and absent terms.
-- [ ] 8.2 Implement visible edit ordering, distinct pages, excerpt priority and revision selection. Test denied newer hits, overlapping grants, private text and a correction between search and open. Confirm the exact page identities and excerpts for Sam, Mei, both groups and Jo.
+- [x] 8.1 Implement authorised recency windows, escaped literal trigram queries, cancellable short scans and blank-query listing. Compare plans and results with the independent oracle for rare, common, punctuation, one-character, two-character and absent terms.
+- [x] 8.2 Implement visible edit ordering, distinct pages, excerpt priority and revision selection. Test denied newer hits, overlapping grants, private text and a correction between search and open. Confirm the exact page identities and excerpts for Sam, Mei, both groups and Jo.
 - [x] 8.3 Test pagination across instances. Retrieve 20 then 3 results, keep the cursor valid through a colleague's private edit and reject changes to session, query, visible state, access or restore epoch.
-- [ ] 8.4 Propagate cancellation and expose aggregate queue, directory, SQL and service timings. Verify superseded requests stop work, no late rows appear and membership failure is distinct from zero results.
+- [x] 8.4 Propagate cancellation and expose aggregate queue, directory, SQL and service timings. Verify superseded requests stop work, no late rows appear and membership failure is distinct from zero results.
 - [ ] 8.5 Adapt the deterministic seed, browser trace, directory delay sweep, concurrent writer and Elasticsearch comparison to the .NET service. Run small fixtures and negative controls for stale responses, wrong revisions, fallback and incorrect timing boundaries.
-- [ ] 8.6 Update the [benchmark instructions](../../../web/README.md#reproduce-the-repository-search-measurement). Reproduce a small run and verify that raw timings, identities, query plans, storage and workload settings can be audited independently.
+- [x] 8.6 Update the [benchmark instructions](../../../web/README.md#reproduce-the-repository-search-measurement). Reproduce a small run and verify that raw timings, identities, query plans, storage and workload settings can be audited independently.
 
 ## 9. Verify recovery before serving a restored database
 

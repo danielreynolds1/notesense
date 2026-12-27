@@ -12,7 +12,7 @@ import { isolated } from "./databases.mjs";
 
 const backend = fileURLToPath(new URL("../backend/", import.meta.url));
 const build = process.env.NOTESENSE_TEST_BUILD ?? "Debug";
-const assembly = (name) =>
+export const assembly = (name) =>
   resolve(backend, name, "bin", build, "net10.0", "NoteSense." + name + ".dll");
 export async function address() {
   const server = createServer().listen(0, "127.0.0.1");
@@ -112,7 +112,7 @@ export async function start(name, env, url = undefined) {
     const deadline = Date.now() + 30000;
     while (Date.now() < deadline && child.exitCode === null && !child.signalCode) {
       try {
-        const response = await fetch(url + (name === "Api" ? "/api/v2/health" : "/live"), {
+        const response = await fetch(url + (name === "Converter" ? "/live" : "/api/v2/health"), {
           signal: AbortSignal.timeout(1500),
         });
         await response.text();
@@ -176,7 +176,11 @@ export async function service(t, overrides = {}, { seed, transport } = {}) {
   }
   await job(env, "setup");
   const launch = async (target, extra) => {
-    const process = await start("Api", { ...env, ...extra }, target);
+    const process = await start(
+      extra?.NOTESENSE_BENCHMARK_ENDPOINT ? "Benchmark" : "Api",
+      { ...env, ...extra },
+      target,
+    );
     cleanup.push(process.close);
     return process;
   };
