@@ -7,7 +7,7 @@ public record Position(string Id, long EditedAt)
     public static Position From(Obj row) => new(row["id"].Key(), row["editedAt"]!.GetValue<long>());
 }
 
-public sealed class Catalogue(IDataProtectionProvider keys)
+public sealed class Catalogue(IDataProtectionProvider keys, TimeProvider clock)
 {
     public const int Batch = 20;
     public const string Allowed = "EXISTS(SELECT 1 FROM grants g WHERE g.analysis=p.analysis AND g.group_id=ANY($1))";
@@ -46,18 +46,18 @@ public sealed class Catalogue(IDataProtectionProvider keys)
         return keys.CreateProtector("cursor:v2", Hash(binding));
     }
 
-    private static string Sign(IDataProtector key, Obj data)
+    private string Sign(IDataProtector key, Obj data)
     {
-        data["expires"] = Now() + 300_000;
+        data["expires"] = clock.GetUtcNow().ToUnixTimeMilliseconds() + 300_000;
         return key.Protect(data.ToJsonString());
     }
-    private static Obj Open(IDataProtector key, string value)
+    private Obj Open(IDataProtector key, string value)
     {
         Require(value.Length is > 0 and <= 2048, "cursor");
         try
         {
             var data = Parse(key.Unprotect(value)).AsObject();
-            Require(data["expires"]!.GetValue<long>() > Now(), "cursor");
+            Require(data["expires"]!.GetValue<long>() > clock.GetUtcNow().ToUnixTimeMilliseconds(), "cursor");
             return data;
         }
         catch (Exception e) when (e is System.Security.Cryptography.CryptographicException or FormatException) { throw new Fault("cursor"); }

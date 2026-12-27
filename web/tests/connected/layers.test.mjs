@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dynamics, testGroup } from "../../../server/dist/tests/service.js";
+import { dynamics, testGroup } from "../../../integration/directory.mjs";
 import {
   launch,
   add,

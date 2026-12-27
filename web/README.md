@@ -2,7 +2,7 @@
 
 Use NoteSense to review engineering analyses. Circle a peak on a graph, highlight a measurement in a table or write an observation beside an image. The report stays read-only beneath your annotation layers.
 
-**This browser** saves personal pages on this device. A [connected installation](../server/README.md) also offers **Analyses** for [shared reports](../docs/analysis-repository.md). Hiding or locking a layer is a display preference. Choose **Only me** when creating an analysis layer for a private observation.
+**This browser** saves personal pages on this device. A [connected installation](../backend/README.md) also offers **Analyses** for [shared reports](../docs/analysis-repository.md). Hiding or locking a layer is a display preference. Choose **Only me** when creating an analysis layer for a private observation.
 
 NoteSense opens the last editable page in this browser. On first use you get a blank, unbounded **Untitled page**. No account or note service is required. A first stroke, finished text box, layer change or page rename saves this automatic blank. **New page** keeps a new page even when empty.
 
@@ -31,11 +31,13 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 
 ## Open shared analyses
 
-Start the browser-only editor with `pnpm run dev` from [Development](#development). To use the service instead, build both packages, [initialise PostgreSQL and configure sign-in](../server/README.md), then start the service behind its configured HTTPS origin. The connected editor still starts on your local page. Open the page title, choose **Analyses**, allow the sign-in window and sign in with your organisation. An empty repository shows **No analyses available**. Only authorised operators can publish a report, issue a correction or change group grants.
+Start the browser-only editor with `pnpm run dev` from [Development](#development). To use the service instead, build both packages, [initialise PostgreSQL and configure sign-in](../backend/README.md), then start the service behind its configured HTTPS origin. The connected editor still starts on your local page. Open the page title, choose **Analyses**, allow the sign-in window and sign in with your organisation. An empty repository shows **No analyses available**. Authorised engineering pipelines [publish and correct reports through REST](../backend/publication.md). A separate application permission controls analysis group grants.
 
 Choose a row by analysis, title and page ID. Use **Background revision** to revisit an earlier edition. Open the title again to return to the list, sign out or switch to **This browser**. A local page with the same name stays separate. There is no account migration, download, copy to another library or shared Trash. Old pending uploads are ignored.
 
 ### Choose who can read your next mark
+
+Use the [bearing walkthrough](../backend/publication.md#worked-example) to publish the first revision and grant Dynamics and Test access. Run the correction step after Sam and Mei have added marks to compare both revisions. The browser checks also start on the corrected report and revisit the original.
 
 1. Open **VIB-17** as Sam. The graph opens in **Pan**. Choose **Add Shared layer** before circling the peak. Check the author, audience and layer in the header. The destination remains visible when you close the panel. Tab to **Open layers** to return.
 2. Select the circle, choose **Attach to anchor** and select `vibration-trace`. Add an **Only me** layer, then type “Check the sensor mount” and finish the box. Attach it to the same graph. The destination only affects new items. The layer's author and audience are fixed.

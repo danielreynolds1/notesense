@@ -137,7 +137,7 @@ export async function start(name, env, url = undefined) {
   }
 }
 
-export async function service(t, overrides = {}) {
+export async function service(t, overrides = {}, { seed, transport } = {}) {
   const cleanup = [];
   t.after(async () => {
     for (const stop of cleanup.reverse()) await stop();
@@ -148,7 +148,8 @@ export async function service(t, overrides = {}) {
   cleanup.push(drop);
   const dir = await directory();
   cleanup.push(dir.close);
-  const url = await address();
+  const target = await address();
+  const url = transport ? transport(target) : target;
   const env = {
     NOTESENSE_DATABASE: connection(database),
     NOTESENSE_DEVELOPMENT: "1",
@@ -179,6 +180,17 @@ export async function service(t, overrides = {}) {
     cleanup.push(process.close);
     return process;
   };
-  const first = await launch(url);
-  return { database, dir, env, root, first, launch, url, after: (stop) => cleanup.push(stop) };
+  const setup = seed ? await seed(database, env) : undefined;
+  const first = await launch(target);
+  return {
+    setup,
+    database,
+    dir,
+    env,
+    root,
+    first,
+    launch,
+    url,
+    after: (stop) => cleanup.push(stop),
+  };
 }

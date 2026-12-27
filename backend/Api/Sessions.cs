@@ -11,6 +11,25 @@ public sealed record Viewer(Login Session, string[] Groups, long Until, double D
 {
     public Engineer Author => Session.Author;
 
+    private string? access;
+    // Check the effective set before dispatch and again outside the read
+    // snapshot, even if the request was queued on another API instance.
+    public async Task CheckAccess(Db db)
+    {
+        var current = await db.Value<string>("""
+            SELECT encode(sha256(convert_to(coalesce((
+                SELECT string_agg(a.id,',' ORDER BY a.id) FROM analyses a
+                WHERE EXISTS (SELECT FROM grants g WHERE g.analysis=a.id AND g.group_id=ANY($5))
+            ),''),'UTF8')),'hex')
+            FROM login.sessions s JOIN repository r ON r.singleton
+            WHERE s.id=$1 AND s.author=$2 AND s.context=$3 AND s.expires>$4
+              AND r.ready AND r.epoch=$6
+            """, Session.Key, Author.Id, Session.Context, Now(), Groups, Session.Epoch);
+        Require(current != null && Until > Now(), "sign_in");
+        access ??= current;
+        Require(current == access, "missing");
+    }
+
     public async Task Active(Db db)
     {
         Require(Until > Now() && await db.Value<bool>("""

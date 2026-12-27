@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { copyFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
@@ -17,6 +17,10 @@ export default defineConfig({
         const assets = Object.keys(bundle)
           .filter((file) => file.startsWith("assets/") && !file.endsWith(".map"))
           .sort();
+        copyFileSync(
+          fileURLToPath(new URL("./offline.js", import.meta.url)),
+          join(dir, "offline.js"),
+        );
         writeFileSync(join(dir, "shell.json"), JSON.stringify(assets));
       },
     },

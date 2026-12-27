@@ -1,22 +1,10 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { chromium } from "playwright";
-import {
-  approvalFor,
-  directory,
-  dynamics,
-  isolated,
-  openStore,
-  operatorFixture,
-  tenant,
-  testGroup,
-} from "../../../server/dist/tests/service.js";
-import { startProcess } from "./process.mjs";
-import { openReview } from "../../operator/review.mjs";
+import { dynamics, testGroup } from "../../../integration/directory.mjs";
+import { service } from "../../../integration/service.mjs";
+import { pipeline } from "../../../integration/pipeline.mjs";
 import { bearingWithSetup } from "../fixtures/bearing.mjs";
 
 export const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -119,61 +107,28 @@ export async function api(page, path, body) {
     { path, body },
   );
 }
-const prepared = new Map();
-export async function convert(name, source) {
-  if (!prepared.has(source)) {
-    const review = await openReview({ name, base64: Buffer.from(source).toString("base64") }, true);
-    try {
-      prepared.set(source, review.report);
-    } finally {
-      await review.close();
-    }
-  }
-  return prepared.get(source);
-}
+export const convert = (name, source) => ({
+  source,
+  type: name.endsWith(".md") ? "text/markdown" : "text/html",
+});
 export const bearing = () => convert("bearing.html", bearingWithSetup());
 export const correction = () =>
   convert("corrected.md", readFileSync("tests/fixtures/bearing-vibration.md", "utf8"));
 
 export async function launch(t, { seed, transport } = {}) {
-  const root = await mkdtemp(join(tmpdir(), "ns-web-"));
-  const { database, drop } = await isolated(),
-    history = join(root, "journal");
-  const dir = await directory(),
-    operator = operatorFixture(root);
+  const native = await service(t, { NOTESENSE_WEB_ROOT: resolve("dist") }, { seed, transport });
+  const { dir, url } = native;
+  let app = native.first;
   const browser = await chromium.launch(),
     errors = [];
-  let app, url;
   t.after(async () => {
     await browser.close();
-    await app?.close();
-    await dir.close();
-    await drop();
-    await rm(root, { recursive: true, force: true });
     assert.deepEqual(errors, []);
   });
-  const setup = seed
-    ? await seed(database, history)
-    : await (await openStore(database, tenant)).end();
-  async function start(candidates, settings = {}) {
-    await app?.close();
-    app = await startProcess(
-      new URL(dir.provider.directory.endpoint).origin,
-      {
-        database,
-        history,
-        tenant,
-        webRoot: resolve("dist"),
-        operator: operator.options,
-        ...(candidates && { candidates }),
-        ...settings,
-      },
-      transport,
-    );
-    url = app.url;
-    dir.provider.origin = url;
+  async function start(overrides = {}) {
+    await app.close();
+    app = await native.launch(app.url, overrides);
   }
-  await start();
   async function device(options = {}) {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 880 },
@@ -210,51 +165,31 @@ export async function launch(t, { seed, transport } = {}) {
     await login(dev.page, who);
     return dev;
   }
-  const inspect = (analysis) => operator.send({ operation: "inspect", analysis });
   async function grants(groups = [dynamics, testGroup], analysis = "VIB-17") {
-    const { expected, epoch } = await inspect(analysis);
-    return operator.send(
-      { operation: "grants", epoch, analysis, expected, groups, mutation: randomUUID() },
-      operator.admin,
-    );
+    return pipeline(native, analysis).grant(groups);
   }
   async function publish(report, analysis = "VIB-17", page = "vib", title = "Bearing vibration") {
-    const { expected, epoch, pages } = await inspect(analysis);
-    const target = {
-      analysis,
-      page,
-      title,
-      head: pages.find((p) => p.id === page)?.latest ?? null,
-      grantVersion: expected,
-    };
-    const approval = approvalFor(target, report);
-    await operator.send({ operation: "stage", report, target, approval });
-    return operator.send({ operation: "publish", approval, epoch, mutation: randomUUID() });
+    const api = pipeline(native, analysis, page);
+    const { grantVersion: grants } = await api.context();
+    const current = grants === "absent" ? {} : await api.metadata({ status: [200, 404] });
+    return api.submit({ ...report, title, grants, revision: current.revision });
   }
-  async function install(report) {
-    await publish(report ?? (await bearing()));
+  async function install(report = bearing()) {
+    const receipt = await publish(report);
     await grants();
+    return receipt;
   }
   return {
+    ...native,
     device,
     signed,
     login,
-    dir,
     browser,
-    root,
-    database,
-    history,
-    setup,
     start,
     stop: () => app.close(),
     publish,
     grants,
     install,
-    operator,
-    inspect,
-    get url() {
-      return url;
-    },
   };
 }
 

@@ -54,18 +54,18 @@
 
 ## 7. Preserve authorised review and editing
 
-- [ ] 7.1 Implement the personal and shared catalogue, page, layer, revision, item and resource views with consistent access predicates. Exercise the [worked access matrix](../../../docs/analysis-repository.md) and verify denied, cross-page and missing IDs are indistinguishable.
-- [ ] 7.2 Implement explicit owned-layer edits with strict item, version and placement validation. Test whole-batch rejection, concurrent authors in both orders, same-layer conflicts, removal, restoration, Undo and a large layer receiving a single stroke.
-- [ ] 7.3 Implement filtered changes, incremental refresh, known resources and shared cursor protection. Verify no unrelated asset transfer, private event leak or invalidation of another reader's continuation. Check expiry, re-login and epoch changes.
-- [ ] 7.4 Prove [save semantics](../../specs/analysis-sync/spec.md) across processes. Drop replies before and after commit, retry after a colleague saves, revoke access while queued and verify exactly one permitted change without disclosing a stale receipt.
-- [ ] 7.5 Serve the connected shell, offline worker and built assets from the original editor origin. Test standalone startup, offline local title search and editing, privacy on disconnect, same-title source separation, retired routes and cache contents.
-- [ ] 7.6 Adapt the review guide and connected tests to use REST-published fixtures. Verify private and shared marks follow both report revisions at the same 60% graph position, including fallback warnings, conflict recovery and pending edits.
+- [x] 7.1 Implement the personal and shared catalogue, page, layer, revision, item and resource views with consistent access predicates. Exercise the [worked access matrix](../../../docs/analysis-repository.md) and verify denied, cross-page and missing IDs are indistinguishable.
+- [x] 7.2 Implement explicit owned-layer edits with strict item, version and placement validation. Test whole-batch rejection, concurrent authors in both orders, same-layer conflicts, removal, restoration, Undo and a large layer receiving a single stroke.
+- [x] 7.3 Implement filtered changes, incremental refresh, known resources and shared cursor protection. Verify no unrelated asset transfer, private event leak or invalidation of another reader's continuation. Check expiry, re-login and epoch changes.
+- [x] 7.4 Prove [save semantics](../../specs/analysis-sync/spec.md) across processes. Drop replies before and after commit, retry after a colleague saves, revoke access while queued and verify exactly one permitted change without disclosing a stale receipt.
+- [x] 7.5 Serve the connected shell, offline worker and built assets from the original editor origin. Test standalone startup, offline local title search and editing, privacy on disconnect, same-title source separation, retired routes and cache contents.
+- [x] 7.6 Adapt the review guide and connected tests to use REST-published fixtures. Verify private and shared marks follow both report revisions at the same 60% graph position, including fallback warnings, conflict recovery and pending edits.
 
 ## 8. Preserve interactive search and its measurements
 
 - [ ] 8.1 Implement authorised recency windows, escaped literal trigram queries, cancellable short scans and blank-query listing. Compare plans and results with the independent oracle for rare, common, punctuation, one-character, two-character and absent terms.
 - [ ] 8.2 Implement visible edit ordering, distinct pages, excerpt priority and revision selection. Test denied newer hits, overlapping grants, private text and a correction between search and open. Confirm the exact page identities and excerpts for Sam, Mei, both groups and Jo.
-- [ ] 8.3 Test pagination across instances. Retrieve 20 then 3 results, keep the cursor valid through a colleague's private edit and reject changes to session, query, visible state, access or restore epoch.
+- [x] 8.3 Test pagination across instances. Retrieve 20 then 3 results, keep the cursor valid through a colleague's private edit and reject changes to session, query, visible state, access or restore epoch.
 - [ ] 8.4 Propagate cancellation and expose aggregate queue, directory, SQL and service timings. Verify superseded requests stop work, no late rows appear and membership failure is distinct from zero results.
 - [ ] 8.5 Adapt the deterministic seed, browser trace, directory delay sweep, concurrent writer and Elasticsearch comparison to the .NET service. Run small fixtures and negative controls for stale responses, wrong revisions, fallback and incorrect timing boundaries.
 - [ ] 8.6 Update the [benchmark instructions](../../../web/README.md#reproduce-the-repository-search-measurement). Reproduce a small run and verify that raw timings, identities, query plans, storage and workload settings can be audited independently.

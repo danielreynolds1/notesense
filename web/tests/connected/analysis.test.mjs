@@ -22,6 +22,11 @@ import {
 const trace = "vibration-trace";
 const revision = (page) => page.getByLabel("Background revision");
 const layer = (page, id) => page.locator('[data-layer-id="' + id + '"]');
+const display = async (page, revision) => {
+  const response = await api(page, "/pages/vib/revisions/" + revision + "/resources/layout");
+  assert.equal(response.status, 200);
+  return { layout: response.body };
+};
 const region = (report, key = trace) => report.layout.regions.find((r) => r.key === key).bounds;
 const view = async (page) => (await api(page, "/pages/vib")).body;
 const path = (page, id) => page.locator('path[data-stroke-id="' + id + '"]');
@@ -104,8 +109,7 @@ for (const samFirst of [true, false])
       " saving first, a fresh reader, Undo and Redo",
     async (t) => {
       const app = await launch(t);
-      const original = await bearing();
-      await app.install(original);
+      const { revision: originalId } = await app.install(await bearing());
       const sam = (await app.signed()).page,
         mei = (await app.signed("Mei")).page;
       await openReport(sam);
@@ -114,6 +118,7 @@ for (const samFirst of [true, false])
       const tableLayer = (await add(mei)).edits[0].id;
       await refresh(sam);
       await refresh(mei);
+      const original = await display(sam, originalId);
       const graph = region(original),
         table = region(original, "bearing-rms");
       const s = await camera(sam, 0, 256),
@@ -162,11 +167,9 @@ for (const samFirst of [true, false])
   );
 
 test("Sam and Mei revisit the earlier graph, edit a label, erase, then Undo at the same 60% position", async (t) => {
-  const app = await launch(t),
-    first = await bearing(),
-    second = await correction();
-  await app.install(first);
-  await app.publish(second);
+  const app = await launch(t);
+  await app.install(await bearing());
+  await app.publish(await correction());
   const sam = (await app.signed()).page,
     mei = (await app.signed("Mei")).page;
   await openReport(sam);
@@ -175,6 +178,8 @@ test("Sam and Mei revisit the earlier graph, edit a label, erase, then Undo at t
   assert.equal(await revision(sam).inputValue(), v2);
   const shared = await add(sam),
     id = shared.edits[0].id;
+  const first = await display(sam, v1),
+    second = await display(sam, v2);
   const current = region(second),
     prior = region(first);
   assert.equal(current.right - current.left, 800);
@@ -291,19 +296,19 @@ test("Sam and Mei revisit the earlier graph, edit a label, erase, then Undo at t
 
 test("a missing private anchor affects only its author and two private hypotheses stay independent", async (t) => {
   const app = await launch(t);
-  const initial = await convert(
+  const upload = await convert(
     "original.html",
     bearingWithSetup() + '<p data-id="sensor-setup">Check before calibrating</p>',
   );
-  const corrected = await correction();
-  assert.ok(region(initial, "sensor-setup"));
-  await app.install(initial);
+  const { revision: originalId } = await app.install(upload);
   const sam = (await app.signed()).page,
     mei = (await app.signed("Mei")).page;
   await openReport(sam);
   await openReport(mei);
   await add(sam);
   const cam = await camera(sam, 0, 256);
+  const initial = await display(sam, originalId);
+  assert.ok(region(initial, "sensor-setup"));
   const graph = region(initial);
   const ring = await circle(sam, cam, graph);
   const savedCentre = await checkCircle(sam, ring, cam, graph);
@@ -317,7 +322,8 @@ test("a missing private anchor affects only its author and two private hypothese
   await add(mei, "Only me");
   await write(mei, "Calibration reminder", 0.36, 0.28);
   const old = await revision(sam).inputValue();
-  const { revision: latest } = await app.publish(corrected);
+  const { revision: latest } = await app.publish(await correction());
+  const corrected = await display(sam, latest);
   await refresh(mei);
   await refresh(sam);
   await revision(mei).selectOption(latest);

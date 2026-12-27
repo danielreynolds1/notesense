@@ -69,20 +69,30 @@ public sealed class Membership(Authority authority, IdentityOptions options, Ses
         catch (Exception e) when (!token.IsCancellationRequested && e is not Fault { Code: "sign_in" }) { throw new Fault("unavailable"); }
     }
 
-    public async Task<IResult> Run(HttpContext http, bool writing, Func<Viewer, Db, Task<IResult>> handle)
+    public Task<IResult> Post(HttpContext http, bool writing, int limit, Func<Viewer, Db, Node, Task<IResult>> handle)
+    {
+        Node? body = null;
+        return Run(http, writing, (v, db) => handle(v, db, body!), async () =>
+        {
+            body = await Pages.Body(http.Request, limit);
+        });
+    }
+
+    public async Task<IResult> Run(HttpContext http, bool writing, Func<Viewer, Db, Task<IResult>> handle, Func<Task>? prepare = null)
     {
         var ct = http.RequestAborted;
         var viewer = await Resolve(http.Request, ct);
+        if (prepare != null) await prepare();
         IResult result;
         await using (var db = await (writing ? repository.Write : repository.Read).Open(ct))
         {
             // Membership may have changed while waiting behind other operations.
             if (db.QueueMilliseconds >= 1) viewer = await Resolve(http.Request, ct);
-            await viewer.Active(db);
+            await viewer.CheckAccess(db);
             result = await handle(viewer, db);
         }
         await using var final = await repository.Sessions.Open(ct);
-        await viewer.Active(final);
+        await viewer.CheckAccess(final);
         Require(repository.Ready, "unavailable");
         return result;
     }
