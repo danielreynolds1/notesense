@@ -68,10 +68,10 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 9. Enforce authorship and audience in the editor
 
-- [ ] 9.1 Adapt the editor to an authorised page view with zero or more visible-to-reader layers. Test opening in Pan, explicit creation and selection of Shared and Only me layers, immutable attribution and independent names. Preserve the first layer of local pages.
-- [ ] 9.2 Apply [target restrictions](specs/page-layers/spec.md) to tools, selection, erasure, text, movement, attachment, rename, removal and keyboard shortcuts. Test a colleague's Shared layer, hidden and locked targets and no implicit fallback to another audience.
-- [ ] 9.3 Keep display order, visibility and locks personal. Test with two readers that warnings, Fit, selection and layer counts use only authorised visible items and that hiding a layer never changes its audience or search eligibility.
-- [ ] 9.4 Implement [accessible destination cues](specs/editor-presentation/spec.md) and document the layer workflow. Verify by keyboard, touch and accessible names at 320 CSS pixels and desktop width, including when the panel is closed.
+- [x] 9.1 Adapt the editor to an authorised page view with zero or more visible-to-reader layers. Test opening in Pan, explicit creation and selection of Shared and Only me layers, immutable attribution and independent names. Preserve the first layer of local pages.
+- [x] 9.2 Apply [target restrictions](specs/page-layers/spec.md) to tools, selection, erasure, text, movement, attachment, rename, removal and keyboard shortcuts. Test a colleague's Shared layer, hidden and locked targets and no implicit fallback to another audience.
+- [x] 9.3 Keep display order, visibility and locks personal. Test with two readers that warnings, Fit, selection and layer counts use only authorised visible items and that hiding a layer never changes its audience or search eligibility.
+- [x] 9.4 Implement [accessible destination cues](specs/editor-presentation/spec.md) and document the layer workflow. Verify by keyboard, touch and accessible names at 320 CSS pixels and desktop width, including when the panel is closed.
 
 ## 10. Reconcile live sessions and history
 
