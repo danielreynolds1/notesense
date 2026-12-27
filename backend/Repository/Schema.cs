@@ -7,10 +7,10 @@ public sealed record State(Installation Identity, long Position, string Tip, lon
 public static class Schema
 {
     public const int Version = 2;
-    private static readonly string Migration = ReadMigration();
-    private static string ReadMigration()
+    private static readonly string Migration = ReadScript("001_repository.sql");
+    private static string ReadScript(string file)
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("NoteSense.001_repository.sql")!;
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("NoteSense." + file)!;
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd().ReplaceLineEndings("\n");
     }
@@ -65,7 +65,13 @@ public static class Schema
                     VALUES ($1,$2,$3,$4,$5,$6)
                     """, Version, Hash(Migration), await Catalog(db), ObjectId(i.Tenant), ObjectId(i.Lineage), ObjectId(i.Epoch));
             }
-            return await Verify(db, database, catalog: true);
+            var state = await Verify(db, database, catalog: true);
+            if (!database.Development)
+            {
+                Require(await db.Value<bool>("SELECT current_database()='notesense' AND current_user='ns_setup'"), "forbidden");
+                await db.Execute(ReadScript("roles.sql"));
+            }
+            return state;
         });
     }
 

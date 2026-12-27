@@ -17,6 +17,11 @@ try
                 using var store = S3Journal.Load(database.Development);
                 var recovery = new Recovery(store, database, Recovery.Pin(database.Identity));
                 await using var db = await database.Direct(shutdown.Token, commandTimeout: 1800);
+                if (!database.Development)
+                {
+                    Require(await db.Value<bool>("SELECT session_user='ns_restore' AND current_database()='notesense'"), "forbidden");
+                    await db.Execute("SET ROLE ns_setup");
+                }
                 object result = args[0] switch
                 {
                     "restore" => await recovery.Restore(db),
@@ -43,6 +48,14 @@ try
                 if (args[0] == "setup") await journal.Initialize(db);
                 if (args[0] == "drain") await journal.Drain(db);
                 var checkpoint = (await journal.Verify(db)).Point;
+                if (args[0] == "checkpoint")
+                {
+                    await store.CheckVersioning(shutdown.Token);
+                    var current = await Schema.Read(db);
+                    Require(current.Position == current.Confirmed && current.Position == checkpoint.Position
+                        && current.Tip == checkpoint.Tip && !await db.Value<bool>("SELECT EXISTS(SELECT FROM outbox)")
+                        && await store.Read(Journal.PathFor(checkpoint.Position + 1), shutdown.Token) == null, "unavailable");
+                }
                 if (args[0] == "rebuild")
                 {
                     var count = await Projection.Rebuild(db);

@@ -2,3 +2,5 @@ node_modules/
 results/
 .env
 *.local
+
+__pycache__/

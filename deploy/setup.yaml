@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: notesense-setup
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels: {app: notesense-maintenance}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: maintenance
+          image: notesense-maintenance:migration
+          imagePullPolicy: IfNotPresent
+          args: [setup]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {cpu: "2", memory: 1Gi}
+          envFrom:
+            - secretRef: {name: installation}
+            - secretRef: {name: journal}
+          env:
+            - {name: HOME, value: /tmp}
+            - name: NOTESENSE_DATABASE
+              value: Host=notesense-pg-rw;Database=notesense;Username=ns_setup;SSL Mode=VerifyFull;Root Certificate=/run/db/ca.crt
+            - name: NOTESENSE_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: db-setup, key: password}
+          volumeMounts:
+            - {name: db, mountPath: /run/db, readOnly: true}
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: db
+          secret:
+            secretName: notesense-pg-ca
+            items: [{key: ca.crt, path: ca.crt}]
+        - name: temp
+          emptyDir: {sizeLimit: 32Mi}

@@ -26,6 +26,9 @@ public sealed record Database(string Connection, Installation Identity, bool Dev
         Require(!string.IsNullOrEmpty(options.Host) && !options.Host.Contains(',') && !options.Multiplexing, "unsupported");
         if (Development) Require(options.Host is "127.0.0.1" or "localhost" or "::1", "forbidden");
         Require(options.SslMode == SslMode.VerifyFull || (Development && options.SslMode == SslMode.Disable), "forbidden");
+        if (Installation.Optional("DATABASE_PASSWORD") is { } password) options.Password = password;
+        // Use verified TLS directly. No Kerberos probe or alternate transport.
+        options.GssEncryptionMode = GssEncryptionMode.Disable;
         options.ApplicationName = "notesense";
         options.SearchPath = "public,pg_catalog";
         options.Options = "-c bytea_output=hex -c timezone=UTC";

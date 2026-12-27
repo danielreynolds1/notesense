@@ -22,7 +22,7 @@ const apps = {
   [administrator]: ["88888888-8888-4888-8888-888888888888", "99999999-9999-4999-8999-999999999999"],
 };
 
-export async function directory() {
+export async function directory({ issuer, graph } = {}) {
   const keys = await generateKeyPair("RS256"),
     other = await generateKeyPair("RS256");
   const config = {
@@ -76,7 +76,9 @@ export async function directory() {
     return { access_token, refresh_token, token_type: "Bearer", expires_in: expires };
   }
   const server = createServer(async (req, res) => {
-    const url = new URL(req.url, address);
+    const url = new URL(req.url, req.url.startsWith("/v1.0/") ? (graph ?? address) : address);
+    if (issuer && url.pathname.startsWith(new URL(issuer).pathname + "/"))
+      url.pathname = url.pathname.slice(new URL(issuer).pathname.length);
     function send(data, status = 200, headers = {}) {
       res.writeHead(status, { "content-type": "application/json", ...headers });
       res.end(JSON.stringify(data));
@@ -195,8 +197,10 @@ export async function directory() {
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  const address = "http://127.0.0.1:" + server.address().port;
+  const local = "http://127.0.0.1:" + server.address().port;
+  const address = issuer ?? local;
   return {
+    local,
     address,
     config,
     groups,

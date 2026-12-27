@@ -79,9 +79,9 @@
 
 ## 10. Deploy interchangeable pods and CloudNativePG
 
-- [ ] 10.1 Package the API, isolated converter and maintenance job as restricted Linux images. Inspect final layers and run a report conversion and verification without Node.js, a JavaScript engine, Playwright, a browser or a desktop.
-- [ ] 10.2 Deliver versioned Kubernetes resources for at least two API replicas, non-affine routing, converter isolation, budgets, probes, rolling updates, secret references and graceful drain. Apply them in a disposable namespace and verify only the intended routes are reachable.
-- [ ] 10.3 Provide the CloudNativePG cluster, setup job, role grants, primary service connections and verified TLS configuration. Validate manifests against the pinned operator, confirm synchronous durability and failover quorum, and check connection limits with rollout surge.
+- [x] 10.1 Package the API, isolated converter and maintenance job as restricted Linux images. Inspect final layers and run a report conversion and verification without Node.js, a JavaScript engine, Playwright, a browser or a desktop.
+- [x] 10.2 Deliver versioned Kubernetes resources for at least two API replicas, non-affine routing, converter isolation, budgets, probes, rolling updates, secret references and graceful drain. Apply them in a disposable namespace and verify only the intended routes are reachable.
+- [x] 10.3 Provide the CloudNativePG cluster, setup job, role grants, primary service connections and verified TLS configuration. Validate manifests against the pinned operator, confirm synchronous durability and failover quorum, and check connection limits with rollout surge.
 - [ ] 10.4 Configure scheduled physical backups, WAL archiving and independent journal access. Verify archive progress, retention and access separation. Test detection of failed checkpoints and backup lag without exposing protected data.
 - [ ] 10.5 Check repository identity, trusted history, primary role and readiness on new connections and after promotion. Demonstrate rejection of a lagging or foreign primary and recovery through a verified one without rotating the live epoch.
 - [ ] 10.6 Document deployment prerequisites, probes, credentials, capacity, monitoring and failure procedures. Install from the guide in a clean test environment and confirm safe re-entry with existing content.

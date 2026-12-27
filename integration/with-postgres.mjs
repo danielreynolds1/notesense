@@ -72,6 +72,9 @@ else {
       "shared_buffers=256MB",
       "-c",
       "max_wal_size=2GB",
+      // Parallel CREATE/DROP DATABASE tests force frequent checkpoints.
+      // Keep a window for the disposable streaming standby to catch up.
+      ...(process.argv[2]?.endsWith("run-dotnet.mjs") ? ["-c", "wal_keep_size=512MB"] : []),
       "-c",
       "jit=off",
       "-c",

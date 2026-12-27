@@ -1,18 +1,19 @@
 import assert from "node:assert/strict";
 
-export async function attempt(url, origin = url) {
+export async function attempt(url, origin = url, authorize = (url) => url) {
   const first = await fetch(url + "/api/v2/sign-in", { method: "POST", headers: { origin } });
   assert.equal(first.status, 200);
   const cookie = first.headers.get("set-cookie").split(";")[0];
-  const redirect = await fetch((await first.json()).location, { redirect: "manual" });
+  const redirect = await fetch(authorize((await first.json()).location), { redirect: "manual" });
   const callback = new URL(redirect.headers.get("location"));
   assert.equal(callback.origin, origin);
   return { path: callback.pathname + callback.search, cookie };
 }
 
 export async function signIn(app, name = "Sam", target = app.url) {
-  app.dir.config.person = name;
-  const { cookie, path } = await attempt(app.url);
+  if (app.dir.person) await app.dir.person(name);
+  else app.dir.config.person = name;
+  const { cookie, path } = await attempt(app.url, app.origin, app.dir.authorize);
   const response = await fetch(target + path, { redirect: "manual", headers: { cookie } });
   assert.equal(response.status, 303);
   assert.equal(response.headers.get("location"), "/?signin=complete");
@@ -20,7 +21,7 @@ export async function signIn(app, name = "Sam", target = app.url) {
     .getSetCookie()
     .find((s) => s.startsWith("__Host-notesense-repository="));
   for (const flag of [/HttpOnly/i, /Secure/i, /SameSite=Lax/i, /Path=\//i]) assert.match(key, flag);
-  const headers = { cookie: key.split(";")[0], origin: app.url };
+  const headers = { cookie: key.split(";")[0], origin: app.origin ?? app.url };
   const read = async (path, data, status = 200, extra = {}, base = app.url) => {
     const result = await fetch(base + "/api/v2" + path, {
       method: data ? "POST" : "GET",

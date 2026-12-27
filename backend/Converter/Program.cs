@@ -5,6 +5,7 @@ if (args is ["worker", "html" or "markdown"]) return await Worker.Run(args[1]);
 
 var builder = WebApplication.CreateSlimBuilder(args);
 builder.Logging.ClearProviders();
+builder.WebHost.UseKestrelHttpsConfiguration();
 builder.WebHost.ConfigureKestrel(options =>
 {
     options.AddServerHeader = false;
@@ -22,6 +23,7 @@ int Limit(string key, int fallback, int upper)
 }
 var slots = new SemaphoreSlim(Limit("CONVERSION_SLOTS", 1, 8));
 var timeout = TimeSpan.FromMilliseconds(Limit("CONVERSION_TIMEOUT_MS", 30000, 30000));
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(35));
 var app = builder.Build();
 app.MapGet("/live", () => Results.Ok());
 app.MapPost("/convert/{format}", async (string format, HttpContext http) =>
