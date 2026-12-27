@@ -85,6 +85,27 @@ test("only approved current text and live notes are indexed, atomically and repr
   await checkIndex(db);
 });
 
+test("a failed projection rebuild rolls back the search data and its PostgreSQL index", async (t) => {
+  const { db } = await published(t);
+  const before = await projection(db);
+  assert(before.some((f) => f.field === "report"));
+  const oid = async () =>
+    (await db.query("SELECT 'fragment_infix'::regclass::oid AS id")).rows[0].id;
+  const original = await oid();
+  await db.query(
+    "ALTER TABLE fragments ADD CONSTRAINT reject_rebuild CHECK (field <> 'report') NOT VALID",
+  );
+  await assert.rejects(rebuildText(db), { code: "23514", constraint: "reject_rebuild" });
+  assert.deepEqual(await projection(db), before);
+  assert.equal(await oid(), original);
+  await checkIndex(db);
+  await db.query("ALTER TABLE fragments DROP CONSTRAINT reject_rebuild");
+  await rebuildText(db);
+  assert.notEqual(await oid(), original);
+  assert.deepEqual(await projection(db), before);
+  await checkIndex(db);
+});
+
 type Example = {
   id: string;
   time: number;

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { readFile, writeFile, unlink, readdir } from "node:fs/promises";
 import { snapshot, recover, trustedCheckpoint } from "../src/repo/backup";
 import { openStore, meta, one, type Store } from "../src/repo/store";
+import { verifyData } from "../src/repo/verify";
 import { recordName } from "../src/repo/journal";
 import { changes, list, pageView, readResource } from "../src/repo/views";
 import { search } from "../src/repo/search";
@@ -127,6 +128,21 @@ test("online snapshot stays coherent across publication and edits, replay respec
     await target.drop();
   }
 });
+test("recovery requires consecutive revisions and the latest published head", async (t) => {
+  const { db, first, report } = await published(t);
+  const second = await report("Correction", first);
+  await verifyData(db);
+  await db.query("UPDATE pages SET latest=$1 WHERE id='vib'", [first]);
+  await assert.rejects(verifyData(db), { code: "unavailable" });
+  await db.query("UPDATE pages SET latest=$1 WHERE id='vib'", [second]);
+  await db.query(
+    `UPDATE reports SET ordinal=3,descriptor=jsonb_set(descriptor,'{ordinal}','3')
+      WHERE page='vib' AND id=$1`,
+    [second],
+  );
+  await assert.rejects(verifyData(db), { code: "unavailable" });
+});
+
 test("restore refuses a missing journal segment, wrong lineage, missing image or digest failure without serving an incomplete copy", async (t) => {
   const { database, history, s, db } = await published(t);
   const config = { database, tenant, history },

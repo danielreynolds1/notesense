@@ -16,6 +16,8 @@ export const keys = {
 } as const;
 export type Table = keyof typeof keys;
 export const tracked = Object.keys(keys) as Table[];
+export const createInfixIndex =
+  "CREATE INDEX fragment_infix ON fragments USING gin(normal gin_trgm_ops)";
 export const schema = `
  CREATE EXTENSION IF NOT EXISTS pg_trgm;
  CREATE TABLE repository(
@@ -85,7 +87,7 @@ export const schema = `
   CHECK((field='note')=(layer IS NOT NULL)), FOREIGN KEY(page,layer) REFERENCES layers(page,id),
   PRIMARY KEY(page,field,source,part)
  );
- CREATE INDEX fragment_infix ON fragments USING gin(normal gin_trgm_ops);
+ ${createInfixIndex};
  CREATE FUNCTION record_change() RETURNS trigger LANGUAGE plpgsql AS $$
  BEGIN
    IF current_setting('notesense.journal',true) = 'on' THEN

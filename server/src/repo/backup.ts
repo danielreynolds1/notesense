@@ -203,6 +203,9 @@ export async function recover(settings: Installation, dir: string, trusted: Chec
         trusted.tip,
       ]);
     });
+    // Plan the validation and first authorised searches against the loaded
+    // cardinalities, even before autovacuum has visited this fresh database.
+    await db.query("ANALYZE " + tracked.join(","));
     await verifyData(db);
     await rebuildText(db);
     sameCheckpoint(await checkpoint(history), trusted);

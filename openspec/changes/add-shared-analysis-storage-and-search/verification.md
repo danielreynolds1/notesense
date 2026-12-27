@@ -164,3 +164,17 @@ The [recovery rehearsal](../../../web/tests/connected/recovery.test.mjs) publish
 | Sam and Jo | No list entry, search result or direct page. Restoring the older snapshot did not revive the Dynamics grant. |
 
 The restored service first ran read-only. It declined writes, and the retired v1 protocol returned 404. When writes resumed with fresh sessions the previous epoch's request was rejected, and a new observation was immediately searchable. The previous private database format is also rejected by the server's store tests. Loading the plain web build without a repository passed the offline editor restart, document, tab and failure-recovery checks.
+
+### Full-size recovery
+
+Run `pnpm run bench:recovery` in `server/`. The [rehearsal](../../../server/tests/recovery.ts) took a 1,959,269,807-byte snapshot with 52,028 resources in 9.43 s. The test then corrected p00037 and withdrew the Test grant from R-0027. Recovery replayed both records from the separately retained journal into an empty database and rotated the epoch. It verified and rebuilt all 51,024 pages. The seed uses repeated report templates with varied note text. Revalidating a corpus of unique reports may take longer.
+
+| Rehearsal | Restore including verification (s) | Rebuilt GIN bytes |
+| --- | ---: | ---: |
+| Maintain GIN during each batch | 174.17 | 183,820,288 |
+| Build GIN after loading all fragments and refresh table statistics | 156.53 | 143,835,136 |
+| Also check revision order in one aggregate | 63.72 | 143,851,520 |
+
+A first-mismatch query encouraged a nested loop that visited the report table for every page. Counting invalid histories let PostgreSQL check the full set with a hash join. [Recovery tests](../../../server/tests/repository-backup.test.ts) reject both a stale report head and missing editions. An [injected rebuild failure](../../../server/tests/repository-search.test.ts) rolled back the fragments and the index together.
+
+For both “Dolphin” and “olph”, Sam saw p00027 and p00004. Mei saw p00042 and p00013. The dual member saw p00027, p00013 and p00004. Jo saw nothing. The test compared complete ordered rows and direct page views before and after recovery, including Mei’s private note. Neither Mei nor Jo could open p00027.

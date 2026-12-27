@@ -1,6 +1,7 @@
 import { fold } from "../../../web/src/repository/fold";
 import { noteFragments } from "../fragments";
 import { atomic, one, rows, type Store } from "./store";
+import { createInfixIndex } from "./schema";
 import { check } from "./contract";
 import type { StoredItem } from "../../../web/src/storage/document";
 
@@ -76,7 +77,10 @@ export async function checkIndex(db: Store) {
 }
 export async function rebuildText(db: Store) {
   await atomic(db, async () => {
+    // Rebuild GIN in bulk under the same exclusive lock as the projection.
+    // A failed rebuild rolls back both the table and its previous index.
     await db.query("TRUNCATE fragments");
+    await db.query("DROP INDEX fragment_infix");
     await db.query(
       "DECLARE published CURSOR FOR SELECT p.id,p.title,p.latest,r.blocks FROM pages p JOIN reports r ON r.page=p.id AND r.id=p.latest",
     );
@@ -99,6 +103,7 @@ export async function rebuildText(db: Store) {
         batch.flatMap((r) => itemFragments(r.page, r.layer, r.data)),
       );
     }
+    await db.query(createInfixIndex);
     await db.query("ANALYZE fragments");
     await checkIndex(db);
   });

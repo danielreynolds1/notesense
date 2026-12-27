@@ -8,12 +8,17 @@ import { digest, one, rows, type Store } from "./store";
 import { check } from "./contract";
 
 export async function verifyData(db: Store) {
-  const mismatch = await one(
+  // A valid repository has no mismatches. Asking for the first one with
+  // LIMIT 1 can make PostgreSQL rescan every report for each page.
+  const revisions = await one(
     db,
-    `SELECT p.id FROM pages p JOIN reports r ON r.page=p.id GROUP BY p.id
-    HAVING max(r.ordinal)<>count(*) OR min(r.ordinal)<>1 OR max(r.ordinal) FILTER(WHERE r.id=p.latest)<>max(r.ordinal) LIMIT 1`,
+    `SELECT count(*)=0 AS valid FROM (
+       SELECT p.id FROM pages p JOIN reports r ON r.page=p.id GROUP BY p.id
+       HAVING min(r.ordinal)<>1 OR max(r.ordinal)<>count(*)
+         OR max(r.ordinal) FILTER (WHERE r.id=p.latest) IS DISTINCT FROM max(r.ordinal)
+     ) AS invalid`,
   );
-  check(!mismatch, "unavailable");
+  check(revisions?.valid, "unavailable");
   const order = await one(
     db,
     `SELECT page FROM items GROUP BY page,layer

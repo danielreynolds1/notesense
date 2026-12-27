@@ -11,6 +11,7 @@ import { printed, readable } from "../../web/src/importer/readable";
 import { densePage } from "../../web/tests/benchmark/workload";
 import { illustrated } from "../../web/tests/fixtures/documentPage";
 import { atomic, openStore, meta, digest, one, type Store } from "../src/repo/store";
+import { createInfixIndex } from "../src/repo/schema";
 import { reconcile } from "../src/repo/journal";
 import { install, publish, resources, pack, prepare, approvalFor } from "../src/repo/reports";
 import {
@@ -358,9 +359,8 @@ export async function seedRepository(
     }
     await addDenied(db, 0, denied);
     const built = performance.now();
-    await db.query(
-      "SET maintenance_work_mem='256MB';CREATE INDEX fragment_infix ON fragments USING gin(normal gin_trgm_ops)",
-    );
+    await db.query("SET maintenance_work_mem='256MB'");
+    await db.query(createInfixIndex);
     const indexMs = performance.now() - built;
     await db.query("ANALYZE");
     const actual = await one(
