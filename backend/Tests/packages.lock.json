@@ -43,6 +43,24 @@
         "resolved": "4.1.100",
         "contentHash": "NrBfkUSdDNYI3HmFqPiK0RDVbEnTaXiu29JIPUCqftLhLxaFAy1DaZCzSMQeMSYPI22u+C6mUW6GVOSp7L+lRA=="
       },
+      "Meziantou.Framework.Hashing": {
+        "type": "Transitive",
+        "resolved": "1.0.7",
+        "contentHash": "YvyOg9fnXQkZrETHUBW73iPbQ53PfmAeCL2xrSvEJm8hhCL96BbdZk4Lq8guEOmixDZQW/njND1QVt7fazoHrQ=="
+      },
+      "Meziantou.Framework.Unicode": {
+        "type": "Transitive",
+        "resolved": "2.0.20",
+        "contentHash": "jt45S5J5+b7FY2rftr25PMd5B61OHmjd1BM19Mdi0nsjcMi+gqUqit2neXi7+Gt/ZEuV8XmLsykJiNYYbwdwbw=="
+      },
+      "Meziantou.Framework.Unicode.Dictionaries": {
+        "type": "Transitive",
+        "resolved": "1.0.9",
+        "contentHash": "ixECezUqWgb2dvwjXCjewgzu/47DbI4+kmrOTnTkwJMTN+a5XTMEikk/ly7ji4AQNLNeo8uL5v4uuKGuQHXmVA==",
+        "dependencies": {
+          "Meziantou.Framework.Unicode": "2.0.20"
+        }
+      },
       "Microsoft.Bcl.Cryptography": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -185,6 +203,10 @@
       "NoteSense.Converter": {
         "type": "Project",
         "dependencies": {
+          "AngleSharp": "[1.11.4, )",
+          "Markdig": "[1.8.0, )",
+          "Meziantou.Framework.Fonts": "[1.0.19, )",
+          "Meziantou.Framework.Imaging": "[1.2.31, )",
           "NoteSense.Contracts": "[1.0.0, )"
         }
       },
@@ -203,6 +225,12 @@
           "System.Threading.RateLimiting": "[10.0.9, )"
         }
       },
+      "AngleSharp": {
+        "type": "CentralTransitive",
+        "requested": "[1.11.4, )",
+        "resolved": "1.11.4",
+        "contentHash": "LYU+UxlKjeKNflWAum3Of3gyhvv5hZW8oXftKZhMlriHQ++7iqBS9vJx3rCVfayJWSyXPc3TqJYT0x79zPdT1w=="
+      },
       "AWSSDK.S3": {
         "type": "CentralTransitive",
         "requested": "[4.1.100.2, )",
@@ -210,6 +238,34 @@
         "contentHash": "taRPmS9MAKsL7mbwaeWDq/VHVcSQOUEqC7G7FgztEJP0Ihfc9DTGFUXfRmlYZRo8e1Wo53U0y/KR8WoTR4RLpQ==",
         "dependencies": {
           "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
+        }
+      },
+      "Markdig": {
+        "type": "CentralTransitive",
+        "requested": "[1.8.0, )",
+        "resolved": "1.8.0",
+        "contentHash": "FSbvOVANd1gIM1kPUaMnAQra4kxmvy/OVj3tS7ZpijDH5rk8Hs253y7aMpmQwGy8myOXM/a6VMcACu45hzP/OQ=="
+      },
+      "Meziantou.Framework.Fonts": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.19, )",
+        "resolved": "1.0.19",
+        "contentHash": "plw17kyamCKtrTpja5fPF6w4TRzfs9Aj/FydiZaRky6trz0a6GHFbADTAPdUryXfOJcID31daBjQ0J8QD4ffWA==",
+        "dependencies": {
+          "Meziantou.Framework.Hashing": "1.0.7",
+          "Meziantou.Framework.Unicode": "2.0.20"
+        }
+      },
+      "Meziantou.Framework.Imaging": {
+        "type": "CentralTransitive",
+        "requested": "[1.2.31, )",
+        "resolved": "1.2.31",
+        "contentHash": "XrU3ZIAVjFisJDjwCHTfKsqtJC89pCuDd5KDp2jwB9vvc6GVKh0ykRQ0grvArcrpkA7+4ftKsPeRYpN4CTkVXQ==",
+        "dependencies": {
+          "Meziantou.Framework.Fonts": "1.0.19",
+          "Meziantou.Framework.Hashing": "1.0.7",
+          "Meziantou.Framework.Unicode": "2.0.20",
+          "Meziantou.Framework.Unicode.Dictionaries": "1.0.9"
         }
       },
       "Microsoft.IdentityModel.Protocols.OpenIdConnect": {

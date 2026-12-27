@@ -28,13 +28,13 @@
 
 ## 4. Convert self-contained reports in native .NET
 
-- [ ] 4.1 Select and pin managed parsing, imaging and font dependencies after reviewing their licences and deployment requirements. Verify a Linux build loads the bundled faces and processes both fixture formats without a JavaScript or browser runtime.
-- [ ] 4.2 Add bounded UTF-8, HTML and Markdown parsing with passive content rules. Run the structural, nesting, unsupported markup and literal code fixtures. Prove no input-triggered file reads, network requests or script execution.
-- [ ] 4.3 Decode, validate and normalise embedded static PNG and JPEG assets. Compare dimensions and pixels with the reference fixtures and reject corrupt, animated, external and over-budget images before publication.
-- [ ] 4.4 Implement fixed text runs, glyph outlines, table layout, empty cells and image bounds in the [editor format](../../../web/src/model/background.ts). Check reference line breaks, geometry, scaling and repeatability across converter processes.
-- [ ] 4.5 Map HTML and Markdown anchors and extract printable logical text. Test exact and ambiguous identifiers, literal markers, split formatting, hard breaks and cell boundaries. Reject mismatches between visible and searchable content.
+- [x] 4.1 Select and pin managed parsing, imaging and font dependencies after reviewing their licences and deployment requirements. Verify a Linux build loads the bundled faces and processes both fixture formats without a JavaScript or browser runtime.
+- [x] 4.2 Add bounded UTF-8, HTML and Markdown parsing with passive content rules. Run the structural, nesting, unsupported markup and literal code fixtures. Prove no input-triggered file reads, network requests or script execution.
+- [x] 4.3 Decode, validate and normalise embedded static PNG and JPEG assets. Compare dimensions and pixels with the reference fixtures and reject corrupt, animated, external and over-budget images before publication.
+- [x] 4.4 Implement fixed text runs, glyph outlines, table layout, empty cells and image bounds in the [editor format](../../../web/src/model/background.ts). Check reference line breaks, geometry, scaling and repeatability across converter processes.
+- [x] 4.5 Map HTML and Markdown anchors and extract printable logical text. Test exact and ambiguous identifiers, literal markers, split formatting, hard breaks and cell boundaries. Reject mismatches between visible and searchable content.
 - [ ] 4.6 Run conversions through a bounded authenticated internal interface. Verify timeout, cancellation, worker failure, malformed output and overload leave no published data and release resources.
-- [ ] 4.7 Document supported syntax, embedded image rules, budgets and warnings versus hard failures. Convert the documented bearing examples and confirm both target the same graph and measurement anchors.
+- [x] 4.7 Document supported syntax, embedded image rules, budgets and warnings versus hard failures. Convert the documented bearing examples and confirm both target the same graph and measurement anchors.
 
 ## 5. Maintain searchable text with repository changes
 

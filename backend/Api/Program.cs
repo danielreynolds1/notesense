@@ -23,6 +23,7 @@ services.AddSingleton<Sessions>();
 services.AddSingleton<Membership>();
 services.AddSingleton<Catalogue>();
 services.AddSingleton<Management>();
+services.AddSingleton<ReportClient>();
 var app = builder.Build();
 
 app.Use(async (context, next) =>

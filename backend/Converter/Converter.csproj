@@ -1,5 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <InternalsVisibleTo Include="NoteSense.Tests" />
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="Meziantou.Framework.Fonts" />
+    <PackageReference Include="Meziantou.Framework.Imaging" />
+    <EmbeddedResource Include="Fonts/*.woff" />
+    <None Update="Fonts/*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Notices/*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../Contracts/Contracts.csproj" />
   </ItemGroup>
 </Project>
