@@ -83,7 +83,10 @@ The [trace](../../../web/tests/benchmark/searchTrace.mjs) starts on the final in
 The dual-group reader saw `p00037` (Markdown, first revision), `p00027` (HTML, first revision), `p00013` (typed note with repeated infix) and `p00004` (title). Only the first disappeared on correction. The [oracle](../../../integration/workload.mjs) also checks Sam, Mei and Jo, including private text and a removed layer. The raw record retains every trial, control results, timing components, query plans, cold samples, reader expectations and secondary freshness comparisons. Reproduce with the [benchmark instructions](../../../web/README.md#reproduce-the-repository-search-measurement). Audit a saved run from the repository root with integration dependencies installed.
 
 ```sh
-node integration/audit-search.mjs openspec/changes/migrate-backend-to-aspnet-core-and-cloudnativepg/controlled-search-1.json.gz
+for run in openspec/changes/migrate-backend-to-aspnet-core-and-cloudnativepg/controlled-search-*.json.gz
+do
+  node integration/audit-search.mjs "$run" || exit 1
+done
 ```
 
 ### Cost and failure controls
@@ -104,6 +107,20 @@ The delay sweep used five control trials per setting. The p95 for five samples i
 | 2 × 50 | 220.905 | 224.725 |
 | 2 × 90 | 300.473 | 308.581 |
 
+### Clean checkout repeat
+
+The [second raw run](controlled-search-2.json.gz) used the Release build at `3beb32b` in the clean checkout. The corpus, machine, Chromium build, network settings, directory delays and expected results matched the first run. The offline audit verified 100 trials per case per engine. All 600 results were correct and all six p95 values were below 200 ms.
+
+| Case | PostgreSQL p95 ms | Max ms | Elasticsearch + PostgreSQL p95 ms | Max ms |
+| --- | ---: | ---: | ---: | ---: |
+| Dolphin, four | 173.479 | 174.783 | 185.182 | 227.682 |
+| Dolphin, three | 172.808 | 231.548 | 183.530 | 186.256 |
+| olph, three | 173.995 | 175.179 | 182.939 | 187.988 |
+
+Two trials exceeded 200 ms, one per engine. The 231.548 ms native trial included 80.590 ms in directory resolution and 30.619 ms in database work. In the separate delay sweep, two 50 ms directory calls pushed native p95 to 221.360 ms. Production acceptance therefore depends on measuring the real directory path.
+
+The native GIN index used 143,851,520 bytes. The extra index used 283,350,729 bytes and took 25.895 s to build. During 24 edits and 24 uploads, 16 readers completed 1,115 correct searches in 9.302 s. HTTP p95 was 83.220 ms, queue p95 0.002 ms, edit p95 86.607 ms and upload p95 457.583 ms. All 53 journal positions were confirmed.
+
 ## Kubernetes continuity and recovery
 
 The first [rehearsal](../../../integration/cluster/README.md) used three local K3s 1.37.4 nodes under k3d 5.9.0, CloudNativePG 1.31.0, PostgreSQL 18.7, cert-manager 1.22.0, the Barman Cloud plugin 0.16.0 and separate TLS RustFS 1.1.0 services. The disk-backed database had three instances with two streaming quorum standbys and required synchronous acknowledgement from one. The API and converter each ran two replicas. The test gateway and witness sidecars ran separately from the release images. Identity traffic used a synthetic issuer. A single physical host and synthetic object-store policies limit these results to the rehearsal.
@@ -116,3 +133,11 @@ The first [rehearsal](../../../integration/cluster/README.md) used three local K
 - The old writer was fenced in 12.596 s. Its checkpoint was then rejected. Activation took 37.494 s and required the approved seal, a new epoch, purged login material and new protection keys. Old and preview sessions, cursors, editor writes and pipeline retries failed on the new service. A bad rollout was undone to the compatible ASP.NET Core configuration in the same installation. A new edit survived with one receipt at position 133. This exercise did not redirect data to the retired service.
 
 The physical restore, replay, comparisons, fencing and activation durations are separate measurements. They exclude time for operator approval and do not form a production recovery-time commitment.
+
+### Fresh installation repeat
+
+For the second rehearsal, `integration/cluster/rehearse.sh full` installed the operators and the release images in a new disposable cluster. Separate installer checks refused the wrong Kubernetes context and a damaged operator manifest. Setup at position 31 preserved the epoch, journal, credentials, reports, annotations and search rows. The rollout kept two pods ready and peaked at three API pods and seven database connections.
+
+- The primary failed during a save. The caller saw an unavailable response in 103 ms. Promotion took 3.134 s and both API pods were ready in 6.617 s. The save retry produced one edit. The deletion and access withdrawal survived.
+- The base at position 37 took 280.197 s. Restoring it took 66.510 s. The foreign and lagging databases refused traffic. Verified replay took 39.471 s to apply five records through position 42 and rebuild 353,182 search fragments.
+- The live, private restore and active restore comparisons took 30.378, 36.591 and 37.943 s. All four page counts matched the first rehearsal. All eight search cases and the projection digest agreed across the three stages. Fencing took 12.603 s and activation took 39.559 s. The rollback exercise preserved the activated epoch and the new write at position 43 with one receipt. The driver removed the cluster.
