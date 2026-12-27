@@ -254,3 +254,14 @@ export async function launch(t, { seed, transport } = {}) {
     },
   };
 }
+
+export async function replaceText(page, value, finish = true) {
+  await button(page, "Text").click();
+  const rect = await page.locator("[data-text-id]").first().boundingBox();
+  await page.mouse.click(rect.x + 5, rect.y + 5);
+  await page.locator("[contenteditable=true]").waitFor();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(value);
+  if (finish) return committed(page, () => page.keyboard.press("Escape"));
+  await page.keyboard.press("Escape");
+}

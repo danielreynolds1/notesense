@@ -75,11 +75,11 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 10. Reconcile live sessions and history
 
-- [ ] 10.1 Submit finished changes from the in-memory session and distinguish pending, uncertain, acknowledged and failed saves. Test interruption before and after commit, safe retry, queued dependent edits and departure warnings without false success.
-- [ ] 10.2 Merge refreshes and changed payloads by stable identity. Preserve active text, view and selected revision. Test late responses, a missing asset, an intervening correction and a colleague's save during input.
-- [ ] 10.3 Implement same-layer conflict review with explicit reapplication against current state or discard. Test both choices and cancellation, including that no fork or whole-page replacement is created.
+- [x] 10.1 Submit finished changes from the in-memory session and distinguish pending, uncertain, acknowledged and failed saves. Test interruption before and after commit, safe retry, queued dependent edits and departure warnings without false success.
+- [x] 10.2 Merge refreshes and changed payloads by stable identity. Preserve active text, view and selected revision. Test late responses, a missing asset, an intervening correction and a colleague's save during input.
+- [x] 10.3 Implement same-layer conflict review with explicit reapplication against current state or discard. Test both choices and cancellation, including that no fork or whole-page replacement is created.
 - [ ] 10.4 Restrict [history replay](specs/page-history/spec.md) to the original author and target. Test Undo and Redo after refresh, concurrent colleague changes, a stale item, a locked layer, confirmed removal and restoration of an Only me layer.
-- [ ] 10.5 Detect lost connectivity, expiry and permission changes on active and returning views. Test obscuring protected content, same-user reauthorisation, sign-out, revoked access, user switching, stale callbacks and blocked replay. Verify browser-only work stays available.
+- [x] 10.5 Detect lost connectivity, expiry and permission changes on active and returning views. Test obscuring protected content, same-user reauthorisation, sign-out, revoked access, user switching, stale callbacks and blocked replay. Verify browser-only work stays available.
 - [ ] 10.6 Document interruption and recovery limits. Follow the two-engineer correction scenario in both directions, verifying 60% placement, constant size, missing-anchor fallback and each reader's result after correction, erasure and Undo.
 
 ## 11. Present online search safely
