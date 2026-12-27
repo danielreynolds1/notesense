@@ -2,15 +2,15 @@
 
 ## Compatibility baseline
 
-On 27 December 2026, before retiring the TypeScript server at `05c4fb6`, the connected build and all 47 server tests passed on macOS arm64 with Node 26.15 and disk-backed PostgreSQL 18.7. The [v2 HTTP fixture](../../../web/tests/connected/protocol.test.mjs) passed through a separate process with a loopback issuer. It follows server-issued credentials, versions, cursors and resource references, checks the editor's JSON tuples, HTTP statuses and private response headers, and verifies binary lengths, SHA-256 digests and PNG signatures. Both the ordinary shutdown and failed startup tests verified the listener became unreachable.
+On 27 December 2026, before retiring the TypeScript server at `05c4fb6`, the connected build and all 47 server tests passed on macOS arm64 with Node 26.15 and disk-backed PostgreSQL 18.7. The [v2 HTTP fixture](../../../../web/tests/connected/protocol.test.mjs) passed through a separate process with a loopback issuer. It follows server-issued credentials, versions, cursors and resource references, checks the editor's JSON tuples, HTTP statuses and private response headers, and verifies binary lengths, SHA-256 digests and PNG signatures. Both the ordinary shutdown and failed startup tests verified the listener became unreachable.
 
-Use `cd web && node tests/reference/export.mjs` after installing frontend dependencies and Playwright Chromium. The [reference exporter](../../../web/tests/reference/export.mjs) compares two independent worker conversions before checking the stored fixtures. Regenerate deliberately with `--update` after reviewing editor changes.
+Use `cd web && node tests/reference/export.mjs` after installing frontend dependencies and Playwright Chromium. The [reference exporter](../../../../web/tests/reference/export.mjs) compares two independent worker conversions before checking the stored fixtures. Regenerate deliberately with `--update` after reviewing editor changes.
 
 All 33 connected tests passed with the HTTP adapter, including snapshot recovery, correction, private and shared editing, interrupted saves, offline access and search. The reference fixtures contain 10 HTML and 16 Markdown fragments, three normalised images and four rejected inputs. Frontend type checking and lint passed.
 
 ## Release decision
 
-**Production approval withheld.** The controlled runs use synthetic tenants and synthetic reports. No representative Microsoft Entra tenant, workload assignments or approved external cluster were available. The local performance gate and the Kubernetes recovery drill do not satisfy that requirement. The [deployment guide](../../../deploy/README.md) and [production acceptance checklist](../../../backend/identity.md#production-acceptance) carry the same decision.
+**Production approval withheld.** The controlled runs use synthetic tenants and synthetic reports. No representative Microsoft Entra tenant, workload assignments or approved external cluster were available. The local performance gate and the Kubernetes recovery drill do not satisfy that requirement. The [deployment guide](../../../../deploy/README.md) and [production acceptance checklist](../../../../backend/identity.md#production-acceptance) carry the same decision.
 
 ### Representative Entra checks
 
@@ -42,11 +42,11 @@ A fresh, independent shallow clone at `3beb32b` contained neither retired server
 | Strict OpenSpec validation | 16 existing specs and this change passed |
 | External production checks | Outstanding as listed above |
 
-The [offline audit](../../../integration/audit-search.mjs) rechecked the stored trials from the clean checkout. Negative controls rejected an incorrect revision, a shortened total, a missing secondary lookup, smoke-only evidence and a pending journal position.
+The [offline audit](../../../../integration/audit-search.mjs) rechecked the stored trials from the clean checkout. Negative controls rejected an incorrect revision, a shortened total, a missing secondary lookup, smoke-only evidence and a pending journal position.
 
 ## Reproduce the local checks
 
-Use a clean checkout, Docker, OpenSSL, Bash, curl, jq, uv and the pinned SDK. Install Chromium through Playwright. Set `NOTESENSE_ELASTICSEARCH_HOME` to a verified, extracted Elasticsearch 9.6.0 distribution. Run the following from the root. The browser measurement should be run separately on an idle host. The [cluster driver](../../../integration/cluster/README.md) is a separate destructive test restricted to its own disposable deployment.
+Use a clean checkout, Docker, OpenSSL, Bash, curl, jq, uv and the pinned SDK. Install Chromium through Playwright. Set `NOTESENSE_ELASTICSEARCH_HOME` to a verified, extracted Elasticsearch 9.6.0 distribution. Run the following from the root. The browser measurement should be run separately on an idle host. The [cluster driver](../../../../integration/cluster/README.md) is a separate destructive test restricted to its own disposable deployment.
 
 ```sh
 pnpm --dir integration install --frozen-lockfile
@@ -72,7 +72,7 @@ openspec validate --all --strict --no-interactive
 
 The [first raw run](controlled-search-1.json.gz) used the benchmark at `9a715f7` on 27 December 2026. Apple M2, 16 GiB, macOS arm64, local SSD, PostgreSQL 18.7, Chromium 161.0.8219.4 at 1440 × 1000, Node 26.15.1 and Elasticsearch 9.6.0 with a 1 GiB heap. Seed 20261226 produced 50,000 distinct accessible pages with 24,949,883 eligible words, 66,750 grant memberships, 1,024 extra newer denied pages and 353,074 search fragments. The relay charged 25 ms in each direction, with Chromium limited to 20/5 Mbit/s. The synthetic directory charged 25 ms on each of two calls per protected operation.
 
-The [trace](../../../web/tests/benchmark/searchTrace.mjs) starts on the final input event and follows the correct results paint to presentation of that frame. Each case used 10 warmups, 100 measured trials and interleaved controls. The gate checks each unrounded nearest-rank p95 against a strict 200 ms limit. Every trial must complete, issue one final uncached request and present the exact ordered identities, fields, revisions and excerpts. All 600 passed. Times are milliseconds.
+The [trace](../../../../web/tests/benchmark/searchTrace.mjs) starts on the final input event and follows the correct results paint to presentation of that frame. Each case used 10 warmups, 100 measured trials and interleaved controls. The gate checks each unrounded nearest-rank p95 against a strict 200 ms limit. Every trial must complete, issue one final uncached request and present the exact ordered identities, fields, revisions and excerpts. All 600 passed. Times are milliseconds.
 
 | Case | PostgreSQL p50 | p95 | p99 | Max | Elasticsearch + PostgreSQL p50 | p95 | p99 | Max |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -80,10 +80,10 @@ The [trace](../../../web/tests/benchmark/searchTrace.mjs) starts on the final in
 | Dolphin, three | 164.590 | 172.464 | 176.161 | 177.709 | 174.073 | 180.936 | 185.349 | 196.089 |
 | olph, three | 165.448 | 169.753 | 171.778 | 172.178 | 175.028 | 180.862 | 183.102 | 186.574 |
 
-The dual-group reader saw `p00037` (Markdown, first revision), `p00027` (HTML, first revision), `p00013` (typed note with repeated infix) and `p00004` (title). Only the first disappeared on correction. The [oracle](../../../integration/workload.mjs) also checks Sam, Mei and Jo, including private text and a removed layer. The raw record retains every trial, control results, timing components, query plans, cold samples, reader expectations and secondary freshness comparisons. Reproduce with the [benchmark instructions](../../../web/README.md#reproduce-the-repository-search-measurement). Audit a saved run from the repository root with integration dependencies installed.
+The dual-group reader saw `p00037` (Markdown, first revision), `p00027` (HTML, first revision), `p00013` (typed note with repeated infix) and `p00004` (title). Only the first disappeared on correction. The [oracle](../../../../integration/workload.mjs) also checks Sam, Mei and Jo, including private text and a removed layer. The raw record retains every trial, control results, timing components, query plans, cold samples, reader expectations and secondary freshness comparisons. Reproduce with the [benchmark instructions](../../../../web/README.md#reproduce-the-repository-search-measurement). Audit a saved run from the repository root with integration dependencies installed.
 
 ```sh
-for run in openspec/changes/migrate-backend-to-aspnet-core-and-cloudnativepg/controlled-search-*.json.gz
+for run in openspec/changes/archive/2026-12-27-migrate-backend-to-aspnet-core-and-cloudnativepg/controlled-search-*.json.gz
 do
   node integration/audit-search.mjs "$run" || exit 1
 done
@@ -123,7 +123,7 @@ The native GIN index used 143,851,520 bytes. The extra index used 283,350,729 by
 
 ## Kubernetes continuity and recovery
 
-The first [rehearsal](../../../integration/cluster/README.md) used three local K3s 1.37.4 nodes under k3d 5.9.0, CloudNativePG 1.31.0, PostgreSQL 18.7, cert-manager 1.22.0, the Barman Cloud plugin 0.16.0 and separate TLS RustFS 1.1.0 services. The disk-backed database had three instances with two streaming quorum standbys and required synchronous acknowledgement from one. The API and converter each ran two replicas. The test gateway and witness sidecars ran separately from the release images. Identity traffic used a synthetic issuer. A single physical host and synthetic object-store policies limit these results to the rehearsal.
+The first [rehearsal](../../../../integration/cluster/README.md) used three local K3s 1.37.4 nodes under k3d 5.9.0, CloudNativePG 1.31.0, PostgreSQL 18.7, cert-manager 1.22.0, the Barman Cloud plugin 0.16.0 and separate TLS RustFS 1.1.0 services. The disk-backed database had three instances with two streaming quorum standbys and required synchronous acknowledgement from one. The API and converter each ran two replicas. The test gateway and witness sidecars ran separately from the release images. Identity traffic used a synthetic issuer. A single physical host and synthetic object-store policies limit these results to the rehearsal.
 
 - The gateway could reach only the API. An unrelated pod could reach none of the three services. The API could reach PostgreSQL and the converter. The converter had no service account token, database credentials or egress to the journal. Runtime role checks verified TLS and denied schema creation, activation, mutation of history and changes to audit. A rollout reached three API pods with at least two ready. The configured worst case including drains was 115 connections against 125 for the role and 160 for PostgreSQL. Observed rollout connections peaked at three in this light-load check.
 - Three distinct API pods handled one review over a non-affine Service. The callback worked once, refresh happened once, search returned 20 then 3, a lost edit reply reconciled and an interrupted upload published once. Logout while blocked stopped both reads and writes. A removed grant blocked both pods. The monitor detected a missing checkpoint and a forced late backup. WAL progressed and the configured recovery window was 30 days. Elapsed retention has not been observed for 30 days.

@@ -2,7 +2,7 @@
 
 ## 1. Capture compatibility and establish the .NET build
 
-- [x] 1.1 Capture the [v2 protocol](../../../web/src/repository/protocol.ts) as reader request, response, error and binary fixtures. Run them against the current server and record a passing baseline.
+- [x] 1.1 Capture the [v2 protocol](../../../../web/src/repository/protocol.ts) as reader request, response, error and binary fixtures. Run them against the current server and record a passing baseline.
 - [x] 1.2 Separate the connected editor tests from in-process Fastify calls. Exercise the current service through an HTTP process adapter with a disposable PostgreSQL database and controllable local identity provider. Verify shutdown after both success and failure.
 - [x] 1.3 Export test-only reference outputs for the HTML bearing report, sensor image, Markdown correction and invalid inputs. Check that repeated exports agree on geometry, anchors, text fragments and decoded pixels independently of generated IDs.
 - [x] 1.4 Add the pinned .NET 10 solution, API, converter, maintenance job and test projects with locked dependencies. Document local setup and verify locked restore, build and test from a clean checkout.
@@ -31,14 +31,14 @@
 - [x] 4.1 Select and pin managed parsing, imaging and font dependencies after reviewing their licences and deployment requirements. Verify a Linux build loads the bundled faces and processes both fixture formats without a JavaScript or browser runtime.
 - [x] 4.2 Add bounded UTF-8, HTML and Markdown parsing with passive content rules. Run the structural, nesting, unsupported markup and literal code fixtures. Prove no input-triggered file reads, network requests or script execution.
 - [x] 4.3 Decode, validate and normalise embedded static PNG and JPEG assets. Compare dimensions and pixels with the reference fixtures and reject corrupt, animated, external and over-budget images before publication.
-- [x] 4.4 Implement fixed text runs, glyph outlines, table layout, empty cells and image bounds in the [editor format](../../../web/src/model/background.ts). Check reference line breaks, geometry, scaling and repeatability across converter processes.
+- [x] 4.4 Implement fixed text runs, glyph outlines, table layout, empty cells and image bounds in the [editor format](../../../../web/src/model/background.ts). Check reference line breaks, geometry, scaling and repeatability across converter processes.
 - [x] 4.5 Map HTML and Markdown anchors and extract printable logical text. Test exact and ambiguous identifiers, literal markers, split formatting, hard breaks and cell boundaries. Reject mismatches between visible and searchable content.
 - [x] 4.6 Run conversions through a bounded authenticated internal interface. Verify timeout, cancellation, worker failure, malformed output and overload leave no published data and release resources.
 - [x] 4.7 Document supported syntax, embedded image rules, budgets and warnings versus hard failures. Convert the documented bearing examples and confirm both target the same graph and measurement anchors.
 
 ## 5. Maintain searchable text with repository changes
 
-- [x] 5.1 Port Unicode normalisation, full case folding, layer name comparison and excerpt mapping. Compare composed, decomposed, expanding and mixed-script examples with [the editor](../../../web/src/repository/fold.ts).
+- [x] 5.1 Port Unicode normalisation, full case folding, layer name comparison and excerpt mapping. Compare composed, decomposed, expanding and mixed-script examples with [the editor](../../../../web/src/repository/fold.ts).
 - [x] 5.2 Implement transactional title, report and rich text fragments. Verify edits replace only affected fragments, removal and restore update visibility, and a rollback leaves prior matches intact.
 - [x] 5.3 Implement bulk projection rebuild and trigram index creation. Compare rebuilt fragments against incremental results and inject a failure to prove the prior projection and index stay usable.
 - [x] 5.4 Document the projection format and maintenance command. Follow it on a disposable repository and confirm historical report text, drafts, deleted notes, handwriting and image pixels are excluded.
@@ -54,10 +54,10 @@
 
 ## 7. Preserve authorised review and editing
 
-- [x] 7.1 Implement the personal and shared catalogue, page, layer, revision, item and resource views with consistent access predicates. Exercise the [worked access matrix](../../../docs/analysis-repository.md) and verify denied, cross-page and missing IDs are indistinguishable.
+- [x] 7.1 Implement the personal and shared catalogue, page, layer, revision, item and resource views with consistent access predicates. Exercise the [worked access matrix](../../../../docs/analysis-repository.md) and verify denied, cross-page and missing IDs are indistinguishable.
 - [x] 7.2 Implement explicit owned-layer edits with strict item, version and placement validation. Test whole-batch rejection, concurrent authors in both orders, same-layer conflicts, removal, restoration, Undo and a large layer receiving a single stroke.
 - [x] 7.3 Implement filtered changes, incremental refresh, known resources and shared cursor protection. Verify no unrelated asset transfer, private event leak or invalidation of another reader's continuation. Check expiry, re-login and epoch changes.
-- [x] 7.4 Prove [save semantics](../../specs/analysis-sync/spec.md) across processes. Drop replies before and after commit, retry after a colleague saves, revoke access while queued and verify exactly one permitted change without disclosing a stale receipt.
+- [x] 7.4 Prove [save semantics](../../../specs/analysis-sync/spec.md) across processes. Drop replies before and after commit, retry after a colleague saves, revoke access while queued and verify exactly one permitted change without disclosing a stale receipt.
 - [x] 7.5 Serve the connected shell, offline worker and built assets from the original editor origin. Test standalone startup, offline local title search and editing, privacy on disconnect, same-title source separation, retired routes and cache contents.
 - [x] 7.6 Adapt the review guide and connected tests to use REST-published fixtures. Verify private and shared marks follow both report revisions at the same 60% graph position, including fallback warnings, conflict recovery and pending edits.
 
@@ -68,7 +68,7 @@
 - [x] 8.3 Test pagination across instances. Retrieve 20 then 3 results, keep the cursor valid through a colleague's private edit and reject changes to session, query, visible state, access or restore epoch.
 - [x] 8.4 Propagate cancellation and expose aggregate queue, directory, SQL and service timings. Verify superseded requests stop work, no late rows appear and membership failure is distinct from zero results.
 - [x] 8.5 Adapt the deterministic seed, browser trace, directory delay sweep, concurrent writer and Elasticsearch comparison to the .NET service. Run small fixtures and negative controls for stale responses, wrong revisions, fallback and incorrect timing boundaries.
-- [x] 8.6 Update the [benchmark instructions](../../../web/README.md#reproduce-the-repository-search-measurement). Reproduce a small run and verify that raw timings, identities, query plans, storage and workload settings can be audited independently.
+- [x] 8.6 Update the [benchmark instructions](../../../../web/README.md#reproduce-the-repository-search-measurement). Reproduce a small run and verify that raw timings, identities, query plans, storage and workload settings can be audited independently.
 
 ## 9. Verify recovery before serving a restored database
 
@@ -92,6 +92,6 @@
 - [x] 11.1 Run locked builds, .NET tests, frontend checks, connected browser tests and strict OpenSpec validation from a clean checkout. Record versions and outcomes, including any unavailable external checks.
 - [x] 11.2 Exercise [continuity](specs/analysis-availability/spec.md) through a real Service without affinity. Force sign-in, paging, refresh and retries across distinct pods, replace one during active editing and prove logout and withdrawal apply everywhere.
 - [x] 11.3 Rehearse primary loss during an uncertain save and after acknowledged access withdrawal. Restore an older physical backup into a separate cluster with later deletions and corrections. Verify blocked unsafe recovery, successful replay, the full 50,000-page access and search comparison, and rollback without reusing the retired backend.
-- [x] 11.4 Run the [three search cases](../../specs/analysis-search/spec.md) against the built editor and warm disk-backed service with 50,000 accessible pages, about 500 words per page and 50 ms client round trip. Capture at least 100 trials per case from last input to presented frame. Require exact ordered hits, fields, revisions and excerpts for `Dolphin` before correction (4), then `Dolphin` (3) and `olph` (3). Fail any incorrect or timed-out trial or an unrounded nearest-rank p95 of 200 ms or more in any case.
+- [x] 11.4 Run the [three search cases](../../../specs/analysis-search/spec.md) against the built editor and warm disk-backed service with 50,000 accessible pages, about 500 words per page and 50 ms client round trip. Capture at least 100 trials per case from last input to presented frame. Require exact ordered hits, fields, revisions and excerpts for `Dolphin` before correction (4), then `Dolphin` (3) and `olph` (3). Fail any incorrect or timed-out trial or an unrounded nearest-rank p95 of 200 ms or more in any case.
 - [x] 11.5 Record the paired test-only Elasticsearch comparison, concurrent readers with a writer, sustained uploads and directory delay controls. Verify independent PostgreSQL results and report queue pressure, write latency, index size, cancellation and recovery costs.
 - [x] 11.6 Produce a release report separating local, cluster and representative Entra results. Verify the deployment decision explicitly withholds production approval until the real-tenant checks, including nested membership, pagination, renewal and all three browser timings, have passed.
