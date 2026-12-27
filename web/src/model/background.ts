@@ -40,16 +40,18 @@ export type Layout = Readonly<{
 }>;
 
 export type Source = Readonly<{ name: string; format: "html" | "markdown"; bytes: Uint8Array }>;
-export type DocumentRevision = Readonly<{
+// The shared viewer receives approved drawings and images without the original upload.
+export type DisplayRevision = Readonly<{
   id: string;
-  source: Source;
+  source: Pick<Source, "name">;
   warnings: readonly string[];
   layout: Layout;
   assets: readonly Illustration[];
 }>;
+export type DocumentRevision = DisplayRevision & Readonly<{ source: Source }>;
 export type DocumentBackground = Readonly<{
   kind: "document";
-  revisions: readonly DocumentRevision[];
+  revisions: readonly DisplayRevision[];
 }>;
 export type Background = Readonly<{ kind: "white" }> | DocumentBackground;
 

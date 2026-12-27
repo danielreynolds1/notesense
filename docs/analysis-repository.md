@@ -1,6 +1,6 @@
 # Shared engineering analyses
 
-**Future repository contract.** The [current web editor](../web/README.md) saves pages in one browser. Its layer controls let you hide notes or prevent accidental edits. They provide no access control. The following review describes what the shared service must support when it is introduced.
+The [connected editor](../web/README.md#open-shared-analyses) uses [PostgreSQL and group grants](../server/README.md) for shared reports. Browser-only pages remain local. Their hide and lock controls cannot restrict access to another person using that browser profile.
 
 ## A bearing vibration review
 

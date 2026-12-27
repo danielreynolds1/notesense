@@ -1,9 +1,9 @@
 import { memo, useLayoutEffect, useMemo, useRef } from "react";
-import type { DocumentRevision } from "../../model/background";
+import type { DisplayRevision } from "../../model/background";
 import type { Viewport } from "../../model/viewport";
 import { documentPainter } from "./documentPainter";
 
-type Props = { revision: DocumentRevision; view: Viewport };
+type Props = { revision: DisplayRevision; view: Viewport };
 export const DocumentSurface = memo(function DocumentSurface({ revision, view }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const painter = useMemo(() => documentPainter(revision), [revision]);

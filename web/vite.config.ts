@@ -1,10 +1,26 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: "notesense-offline-files",
+      apply: "build",
+      writeBundle({ dir }, bundle) {
+        if (!dir || !bundle["index.html"]) return;
+        const assets = Object.keys(bundle)
+          .filter((file) => file.startsWith("assets/") && !file.endsWith(".map"))
+          .sort();
+        writeFileSync(join(dir, "shell.json"), JSON.stringify(assets));
+      },
+    },
+  ],
   // The browser export uses a detached DOM element. Resolve the package's
   // pure table implementation for the Markdown worker in dev and production.
   resolve: {

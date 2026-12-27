@@ -1,12 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { DocumentRevision } from "../../model/background";
+import type { DisplayRevision } from "../../model/background";
 import { intersects, type Bounds } from "../../model/geometry";
 import { regions } from "../../model/placement";
 import { project, visibleRectangle, type Viewport } from "../../model/viewport";
 import { ActionButton } from "../ActionButton";
 
 type Props = {
-  revision: DocumentRevision;
+  revision: DisplayRevision;
   view: Viewport;
   accept: (key: string) => void;
   dismiss: (restore: boolean) => void;

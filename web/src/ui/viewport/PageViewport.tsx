@@ -1,4 +1,4 @@
-import type { DocumentRevision } from "../../model/background";
+import type { DisplayRevision } from "../../model/background";
 import { DocumentSurface } from "./DocumentSurface";
 import { projectItem, projectLayer, type ProjectedLayer } from "../../editor/selectors";
 import { selectedItems } from "../../editor/selection";
@@ -13,7 +13,7 @@ import { SelectionOverlay } from "./SelectionOverlay";
 import { useViewportInput, type ViewportInput } from "./useViewportInput";
 
 type PageViewportProps = ViewportInput & {
-  revision?: DocumentRevision | undefined;
+  revision?: DisplayRevision | undefined;
   layers: readonly ProjectedLayer[];
   renderItem?: RenderItem | undefined;
   editing?: EditingSurface | null;

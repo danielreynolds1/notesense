@@ -17,9 +17,13 @@
     "bench:documents": "node tests/benchmark/runDocuments.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:browser && pnpm run test:tabs",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:browser && pnpm run test:tabs && pnpm run test:search-trace",
+    "test:search-trace": "node --test tests/benchmark/searchTrace.test.mjs",
     "test:tabs": "node tests/benchmark/checkTabs.mjs",
-    "test:release": "node tests/benchmark/release.mjs",
+    "build:connected": "pnpm --dir ../server run build && pnpm run build",
+    "bench:search": "pnpm run build:connected && node ../server/with-postgres.mjs tests/benchmark/runSearch.mjs",
+    "test:connected": "node ../server/with-postgres.mjs --test --test-concurrency=1 tests/connected/*.test.mjs",
+    "test:release": "pnpm run build:connected && node tests/benchmark/release.mjs && pnpm run test:connected && node ../server/with-postgres.mjs tests/benchmark/runSearch.mjs",
     "test:unit": "vitest run tests/unit",
     "test:browser": "vitest run tests/browser"
   },
@@ -41,7 +45,8 @@
     "prosemirror-state": "^1.4.4",
     "prosemirror-view": "^1.45.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "unicode-case-folding": "2.1.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

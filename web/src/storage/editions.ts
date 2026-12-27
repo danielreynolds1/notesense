@@ -5,8 +5,12 @@ import { request, type Tables } from "./database";
 import { collection, fields, identifier, record, supported, valid } from "./validation";
 
 export type Manifest = { kind: "white" } | { kind: "document"; revisions: readonly string[] };
-export const editions = (background: Background) =>
-  background.kind === "document" ? background.revisions : [];
+export function editions(background: Background) {
+  if (background.kind === "white") return [];
+  const revisions = background.revisions;
+  valid(revisions.every((r): r is DocumentRevision => "bytes" in r.source));
+  return revisions;
+}
 
 // A normal save can append revisions but cannot replace a published record,
 // even with different content bearing the same ID.

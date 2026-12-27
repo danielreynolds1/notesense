@@ -1,4 +1,4 @@
-import type { DocumentRevision, Drawing, Outline } from "../../model/background";
+import type { DisplayRevision, Drawing, Outline } from "../../model/background";
 import { intersects, type Bounds } from "../../model/geometry";
 import { hasArea, visibleRectangle, type Viewport } from "../../model/viewport";
 
@@ -54,7 +54,7 @@ function indexDrawings(drawings: readonly Drawing[]) {
 
 type Bitmap = { ready?: ImageBitmap; failed?: boolean };
 
-export function documentPainter(revision: DocumentRevision) {
+export function documentPainter(revision: DisplayRevision) {
   const { layout, assets } = revision;
   const eachVisible = indexDrawings(layout.drawings);
   const outlines = new Map<number, Path2D>();

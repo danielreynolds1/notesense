@@ -4,6 +4,9 @@ import type { Stroke } from "./ink";
 import { nextLayerName, validateLayerName } from "./layerNames";
 import type { TextBox } from "./text";
 
+import type { Audience, Author } from "../repository/protocol";
+
+export type Attribution = Readonly<{ author: Author; audience: Audience; mine: boolean }>;
 export type NoteItem = Stroke | TextBox;
 
 export type NoteLayer = Readonly<{
@@ -12,11 +15,13 @@ export type NoteLayer = Readonly<{
   visible: boolean;
   locked: boolean;
   items: readonly NoteItem[];
+  by?: Attribution;
 }>;
 
 export type Page = Readonly<{
   id: string;
   background: Background;
+  reader?: Author;
   // Back to front, excluding the permanent background.
   layers: readonly NoteLayer[];
 }>;
@@ -41,6 +46,7 @@ export function createPage(pageId: string, firstLayerId: string, first?: Documen
 export function appendRevision(page: Page, revision: DocumentRevision): Page {
   const { background } = page;
   if (
+    page.reader ||
     background.kind === "white" ||
     !revision.id.trim() ||
     background.revisions.some((existing) => existing.id === revision.id)
@@ -52,9 +58,24 @@ export function appendRevision(page: Page, revision: DocumentRevision): Page {
   };
 }
 
-export function appendLayer(page: Page, id: string): Page {
+export function ownLayers(page: Page) {
+  return page.reader ? page.layers.filter((l) => l.by?.author.id === page.reader?.id) : page.layers;
+}
+export function appendLayer(page: Page, id: string) {
+  return addLayer(page, id);
+}
+
+export function addLayer(page: Page, id: string, audience?: Audience): Page {
   if (page.layers.some((layer) => layer.id === id)) return page;
-  return { ...page, layers: [...page.layers, emptyLayer(id, page.layers)] };
+  const layer = emptyLayer(id, ownLayers(page));
+  if (page.reader) {
+    if (!audience || !id.startsWith(page.reader.id + "_")) return page;
+    return {
+      ...page,
+      layers: [...page.layers, { ...layer, by: { author: page.reader, audience, mine: true } }],
+    };
+  }
+  return { ...page, layers: [...page.layers, layer] };
 }
 
 export function restoreLayer(page: Page, layer: NoteLayer, index: number): Page {
@@ -62,7 +83,8 @@ export function restoreLayer(page: Page, layer: NoteLayer, index: number): Page 
     index < 0 ||
     index > page.layers.length ||
     page.layers.some((other) => other.id === layer.id) ||
-    !validateLayerName(page.layers, layer.id, layer.name).valid
+    (page.reader && layer.by?.author.id !== page.reader.id) ||
+    !validateLayerName(ownLayers(page), layer.id, layer.name).valid
   )
     return page;
   return { ...page, layers: page.layers.toSpliced(index, 0, layer) };
@@ -81,7 +103,7 @@ export function toggleLayer(page: Page, id: string): Page {
 }
 
 export function canEditLayer(layer: NoteLayer): boolean {
-  return layer.visible && !layer.locked;
+  return layer.by?.mine !== false && layer.visible && !layer.locked;
 }
 
 export function appendStroke(page: Page, layerId: string, stroke: Stroke): Page {
@@ -106,7 +128,12 @@ export function setLayerLocked(page: Page, id: string, locked: boolean): Page {
 
 export function renameLayer(page: Page, id: string, draft: string): Page {
   return updateLayer(page, id, (layer) => {
-    const result = validateLayerName(page.layers, id, draft);
+    if (
+      page.reader &&
+      (!canEditLayer(layer) || layer.by?.author.id !== page.reader.id || draft.trim().length > 512)
+    )
+      return layer;
+    const result = validateLayerName(ownLayers(page), id, draft);
     if (!result.valid || result.name === layer.name) return layer;
     return { ...layer, name: result.name };
   });
@@ -131,7 +158,9 @@ export function moveLayerTo(page: Page, id: string, to: number): Page {
 }
 
 export function canRemoveLayer(page: Page, layer: NoteLayer): boolean {
-  return page.layers.length > 1 && !layer.locked;
+  return page.reader
+    ? layer.by?.author.id === page.reader.id && canEditLayer(layer)
+    : page.layers.length > 1 && !layer.locked;
 }
 
 export function removeLayer(page: Page, id: string): Page {

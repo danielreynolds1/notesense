@@ -2,7 +2,7 @@
 
 Use NoteSense to review engineering analyses. Circle a peak on a graph, highlight a measurement in a table or write an observation beside an image. The report stays read-only beneath your annotation layers.
 
-This editor saves pages in one browser. The [shared repository contract](../docs/analysis-repository.md) describes planned group access and private notes. Hiding a local layer changes what you see. Locking it protects against accidental edits. Neither makes the notes private.
+**This browser** saves personal pages on this device. A [connected installation](../server/README.md) also offers **Analyses** for [shared reports](../docs/analysis-repository.md). Hiding or locking a layer is a display preference. Choose **Only me** when creating an analysis layer for a private observation.
 
 NoteSense opens the last editable page in this browser. On first use you get a blank, unbounded **Untitled page**. No account or note service is required. A first stroke, finished text box, layer change or page rename saves this automatic blank. **New page** keeps a new page even when empty.
 
@@ -20,7 +20,7 @@ The title opens recent pages ordered by last edit. Search ignores case and dupli
 
 Choose the save indicator to see affected pages and the reason. If storage is full, free space and choose **Retry**. You can switch, keep editing and use Undo while the failed page stays in this tab. A successful retry saves the latest edits. If another tab has replaced the page, choose **Keep edits as a copy**. When storage cannot open, you can work on temporary pages and retry the connection without replacing existing notes.
 
-Keep this tab open while work is unsaved. The browser may warn before departure, but closing, reloading or losing the tab can discard unfinished and unsaved changes. Both local versions depend on this browser and site. Clearing site data, private browsing cleanup or storage eviction can remove both. There is no server backup.
+Keep this tab open while work is unsaved. The browser may warn before departure, but closing, reloading or losing the tab can discard unfinished and unsaved changes. Both local versions depend on this browser and site. Clearing site data, private browsing cleanup or storage eviction can remove both. Browser-only pages have no server backup.
 
 ### Recover a page
 
@@ -28,6 +28,32 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 - **Read-only recovery** means the notes passed their own checks but a background resource failed. An unavailable graph or image leaves a gap of exactly the saved size. If a layout is unavailable, the editor shows the notes at their stored coordinates on white. Check alignment against the original report before relying on those positions. You can pan, zoom, use Fit and open other pages. No edits or autosaves can replace the original.
 - Open the title to see the problem in the page list. **Recover as a copy** opens the readable previous save under a new ID with just its own editions. A damaged resource can affect both saves if both use it. Unsupported layouts, invalid references and damaged notes stay protected even on hidden layers. If neither save is readable, keep the site data and open another page. A newer release may be needed.
 - To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
+
+## Open shared analyses
+
+Start the browser-only editor with `pnpm run dev` from [Development](#development). To use the service instead, build both packages, [initialise PostgreSQL and configure sign-in](../server/README.md), then start the service behind its configured HTTPS origin. The connected editor still starts on your local page. Open the page title, choose **Analyses**, allow the sign-in window and sign in with your organisation. An empty repository shows **No analyses available**. Only authorised operators can publish a report, issue a correction or change group grants.
+
+Choose a row by analysis, title and page ID. Use **Background revision** to revisit an earlier edition. Open the title again to return to the list, sign out or switch to **This browser**. A local page with the same name stays separate. There is no account migration, download, copy to another library or shared Trash. Old pending uploads are ignored.
+
+### Choose who can read your next mark
+
+1. Open **VIB-17** as Sam. The graph opens in **Pan**. Choose **Add Shared layer** before circling the peak. Check the author, audience and layer in the header. The destination remains visible when you close the panel. Tab to **Open layers** to return.
+2. Select the circle, choose **Attach to anchor** and select `vibration-trace`. Add an **Only me** layer, then type “Check the sensor mount” and finish the box. Attach it to the same graph. The destination only affects new items. The layer's author and audience are fixed.
+3. Open the same page as Mei. Sam's Shared layer is read-only. Hide or reorder it, then show it again. This only changes your view. Create your own Shared layer and mark a table row. Each author can use the same layer name. Only the author can rename or remove their layer, and removal requires confirmation.
+4. Back as Sam, choose **Refresh**. Check the circle and Mei's mark. Switch revisions and check the graph anchor. A centre at 60% across the graph stays at 60% without changing the size of a mark. A missing anchor shows a warning for visible affected notes and uses the [placement fallback](#how-annotations-follow-a-correction).
+5. Correct the private label and erase your circle on the earlier revision. Return to the current one. Mei sees the erasure and her own mark. Only Sam sees the corrected label. **Undo** reverses the erasure on its original layer. **Redo** reapplies it. A changed, locked or hidden target can block replay. Selecting a colleague's layer or removing your own never redirects writing.
+
+### Search current text
+
+Use **Search titles, typed notes and reports** in Analyses. Try “Dolphin” and “olph”. Both find a title like “Dolphin sightings”, a typed “bottlenosedolphins”, an HTML table cell or a Markdown paragraph with the word. The list shows one row per permitted page, with a plain-text excerpt. When several fields match, the title takes priority, then a note, then the latest report. Each reader's private notes can match only for that reader. Hiding a layer does not change search access. Ink, image pixels, source markup, unfinished text and earlier editions are excluded.
+
+Use Enter for the first match, or tab to a row or **Next pages**. Each batch has up to 20 pages. Keyboard focus moves to the next batch. Open a row and choose its title to return to the results. The editor rechecks access before restoring focus to that row. Opening a report match selects the matching revision. If a correction removes a phrase, the old edition remains readable without contributing a search hit. For example, after the worked correction try “occurred at 60 s” and “occurred at 120 s”. Only the latter should match the report. In **This browser**, search always checks local titles only, even offline.
+
+### Save, reconnect and resolve a conflict
+
+**Finish text to save** means the current box is still open. **Awaiting acknowledgement** means at least one edit is pending. Wait for **Saved to repository**. Independent layers can save concurrently. If two tabs edit the same layer, use **Review** to compare the current and pending versions. **Cancel** retains pending work in this tab. **Reapply my edits** uses the latest version and preserves unrelated additions. **Discard pending edits** drops the rejected changes on this layer. A removed target cannot be overwritten.
+
+Analyses require a connection. On interruption the editor covers the report and stops accepting input. Keep the tab open. Choose **Reconnect** or sign in again as the same reader. The editor rechecks the page and retries an uncertain save with its original identity, so a lost acknowledgement cannot duplicate a stroke. Pending work exists only in memory. Reloading, a crash or leaving after a warning can lose it. A different reader, a new restore epoch, confirmed access loss or sign-out clears protected work. The editor checks access during operations, on returning to the tab and every 15 seconds while viewing. A disconnected device cannot learn about a revocation until it reconnects.
 
 ## Review a local analysis and its corrections
 
@@ -189,7 +215,7 @@ Each selected item is highlighted inside one shared outline. The count shows how
 
 For fine adjustments, tab to the move handle and use the arrow keys. The width grip accepts Left and Right. Hold Shift for ten page units at a time. To delete the set, choose **Delete selection** or press Delete with the canvas focused. One Undo restores all the items in their original paint order. While editing words, Delete acts on the text.
 
-## Managing layers
+## Managing layers on local pages
 
 Open the **…** menu on a note layer to act on that row without changing the selection. Use Enter or Space to open it, the arrow keys to navigate and Escape to dismiss.
 
@@ -217,14 +243,15 @@ Content history selects the affected layer. If the next edit is on a hidden or l
 
 `pnpm run check` runs the following commands in order. It stops at the first failure and leaves source files unchanged.
 
-| Command                 | Check                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `pnpm run format:check` | Oxfmt formatting                                                                                 |
-| `pnpm run lint`         | Oxlint rules, including React hooks, accessibility and import direction. Warnings fail the check |
-| `pnpm run typecheck`    | Strict TypeScript for source, tests and configuration                                            |
-| `pnpm run test:unit`    | Geometry, page operations, reducer and selectors in Node                                         |
-| `pnpm run test:browser` | Controls, focus, layout and rendering in headless Chromium                                       |
-| `pnpm run test:tabs`    | Simultaneous page claims and release in two Chromium tabs sharing one origin                     |
+| Command                      | Check                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm run format:check`      | Oxfmt formatting                                                                                 |
+| `pnpm run lint`              | Oxlint rules, including React hooks, accessibility and import direction. Warnings fail the check |
+| `pnpm run typecheck`         | Strict TypeScript for source, tests and configuration                                            |
+| `pnpm run test:unit`         | Geometry, page operations, reducer and selectors in Node                                         |
+| `pnpm run test:browser`      | Controls, focus, layout and rendering in headless Chromium                                       |
+| `pnpm run test:tabs`         | Simultaneous page claims and release in two Chromium tabs sharing one origin                     |
+| `pnpm run test:search-trace` | Exact results, presented frames and release threshold boundary cases                             |
 
 Use `pnpm run format` to rewrite formatting and `pnpm run lint:fix` to apply automatic lint fixes. Run `pnpm run build` to generate static assets in `dist/`, then `pnpm run preview` to serve them locally.
 
@@ -234,9 +261,29 @@ Run `pnpm run bench:selection` for the [mixed page benchmark](tests/benchmark/ru
 
 Run `pnpm run bench:storage` for the [IndexedDB comparison](tests/benchmark/storage.ts). It gives Chromium an isolated test origin and saves the same 3,025 strokes using two alternating full snapshots or incremental item records. After a warmup it repeats drawing, hiding or showing Review, erasing and reopening 20 times. The output counts payloads written and reports median and p95 milliseconds for synchronous submission, transaction completion or validated read, and delivery of a queued message. That last measure estimates event-loop availability during each operation. Every cycle checks the reopened document and the run checks retention of exactly two revisions.
 
-After `pnpm run build`, use `pnpm run test:release` to check the static app through a complete Chromium restart in disposable profiles. The [release test](tests/benchmark/release.mjs) covers mixed ink and text, two tabs, camera restoration and an injected quota failure. The [analysis review](tests/benchmark/analysisRelease.mjs) runs offline with local app files. It imports both formats, removes temporary input files, checks annotation positions and images after restart, tests a hostile import and corrupts a diagram in the test profile.
+After `pnpm run build`, use `node tests/benchmark/release.mjs` to check the static app through a complete Chromium restart in disposable profiles. The [release test](tests/benchmark/release.mjs) covers mixed ink and text, two tabs, camera restoration and an injected quota failure. The [analysis review](tests/benchmark/analysisRelease.mjs) runs offline with local app files. It imports both formats, removes temporary input files, checks annotation positions and images after restart, tests a hostile import and corrupts a diagram in the test profile.
 
 Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests/benchmark/runEditorStorage.mjs). It verifies item IDs and point counts after a burst of 120 taps, switching and reloading. Run `pnpm run bench:documents` for the [same dense strokes over two long reports](tests/benchmark/runDocuments.mjs). It measures import, revision switching, zoom, saving, retained heap and reload, and checks that note edits write no background records. These commands serve the built files through Playwright request interception, leaving your normal profile untouched.
+
+### Reproduce the repository search measurement
+
+Use Node 26, pnpm 12, Playwright Chromium and local SSD storage. Install both packages with their frozen lockfiles. Set `NOTESENSE_ELASTICSEARCH_HOME` to a clean extracted [Elasticsearch 9.6.0 distribution](https://www.elastic.co/downloads/past-releases/elasticsearch-9-6-0) for your platform. The comparison launches its own disposable single-node instance on loopback with 1 GiB heap, a fresh configuration and synthetic data. It never accepts an existing cluster URL. The deployed editor only needs the PostgreSQL service.
+
+```sh
+pnpm --dir ../server install --frozen-lockfile
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm run build:connected
+pnpm run test:connected
+export NOTESENSE_ELASTICSEARCH_HOME=/absolute/path/to/elasticsearch-9.6.0
+pnpm run bench:search
+```
+
+The [driver](tests/benchmark/runSearch.mjs) uses one 50,000-page PostgreSQL fixture and an independent result oracle. It compares native trigram search with a refreshed Elasticsearch wildcard index, an exact trigram prefilter and PostgreSQL verification, including the correction and grant withdrawal. The foreground browser loads only the first authorised batch. A relay adds 25 ms in each direction. Chromium caps bandwidth at 20 Mbit/s down and 5 Mbit/s up. Two authenticated directory calls each have a 25 ms delay.
+
+[Trace checks](tests/benchmark/searchTrace.mjs) match the last trusted input, the result generation, all ordered identities, fields, excerpts and revisions, the result region paint and its Chromium presentation frame. A timeout, lost sample, wrong row, unexpected fallback or unrounded p95 of 200 ms or more fails the gate. The final JSON includes each trial’s input-to-presentation time in `totalsMs`, in run order within each case. See the [controlled measurements and deployment limits](../openspec/changes/archive/2026-12-27-add-shared-analysis-storage-and-search/verification.md).
+
+`pnpm run test:release` builds both packages and runs the standalone workflow, production connected tests and timed comparison. `pnpm run check` runs the local suites and trace checks without a live tenant or Elasticsearch.
 
 ## Updating dependencies
 

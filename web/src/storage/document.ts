@@ -5,7 +5,7 @@ import { createStroke, type Stroke } from "../model/ink";
 import { validateLayerName } from "../model/layerNames";
 import type { NoteItem, NoteLayer, Page } from "../model/page";
 import { createTextBox, type TextBox } from "../model/text";
-import { readDocument, textDocument, textSchema } from "../ui/text/schema";
+import { readDocument, textDocument, textSchema } from "./textSchema";
 import {
   collection,
   DocumentError,
@@ -41,6 +41,7 @@ export function encodePage<T>(
   { title, page }: NamedPage,
   encode: (item: NoteItem, layerId: string) => T,
 ): PageDocument<T> {
+  valid(!page.reader && page.layers.every((layer) => !layer.by));
   return {
     formatVersion: page.background.kind === "white" ? 1 : 2,
     title,

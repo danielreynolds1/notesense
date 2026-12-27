@@ -3,6 +3,7 @@ import type { ImportDestination, Library } from "../../library/library";
 import type { Session } from "../../library/session";
 import { retention } from "../../storage/trash";
 import { ActionButton } from "../ActionButton";
+import { useWorkspace } from "../workspace";
 import { Icon } from "../Icon";
 import { ImportDialog } from "./ImportDialog";
 import { PageActions } from "./PageActions";
@@ -92,10 +93,12 @@ function PageWarnings({ library, active }: Pick<Props, "library" | "active">) {
 }
 
 export function PagePanel({ library, active, details, close }: Props) {
+  const workspace = useWorkspace();
   const [query, search] = useState("");
   const [draft, rename] = useState<string | null>(null);
   const [destination, setDestination] = useState<ImportDestination | null>(null);
   const titleId = useId();
+  const localSearch = useRef<HTMLInputElement>(null);
   const renameButton = useRef<HTMLButtonElement>(null);
   const visit = library.activation;
   const rows = library.rows();
@@ -141,6 +144,27 @@ export function PagePanel({ library, active, details, close }: Props) {
             <Icon name="close" />
           </ActionButton>
         </div>
+        {workspace && (
+          <nav aria-label="Page source" className="flex gap-1 rounded-xl border border-line p-1">
+            <ActionButton
+              variant="tool"
+              aria-pressed={true}
+              onClick={() => localSearch.current?.focus()}
+            >
+              This browser
+            </ActionButton>
+            <ActionButton
+              variant="tool"
+              aria-pressed={false}
+              onClick={() => {
+                close();
+                workspace.showAnalyses();
+              }}
+            >
+              Analyses
+            </ActionButton>
+          </nav>
+        )}
         <div className="flex flex-wrap gap-1 rounded-lg bg-panel p-1 text-selection-ink">
           <ActionButton variant="text" aria-haspopup="dialog" onClick={() => setDestination("new")}>
             <Icon name="page" className="size-4" />
@@ -176,6 +200,7 @@ export function PagePanel({ library, active, details, close }: Props) {
         <PageWarnings library={library} active={active} />
         <input
           className={field}
+          ref={localSearch}
           type="search"
           aria-label="Search pages"
           placeholder="Search pages"
@@ -199,6 +224,7 @@ export function PagePanel({ library, active, details, close }: Props) {
             return (
               <li
                 key={row.id}
+                data-page-id={row.id}
                 className={`rounded-xl border ${current ? "border-selection-line bg-selection" : "border-transparent hover:bg-panel"}`}
               >
                 <div className="flex items-center gap-1 pr-1">

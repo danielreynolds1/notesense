@@ -19,6 +19,7 @@ export type LayerRowData = Readonly<{
   locked: boolean;
   selected: boolean;
   canDelete: boolean;
+  by?: NonNullable<NoteLayer["by"]>;
   moveUp: LayerPlacement | undefined;
   moveDown: LayerPlacement | undefined;
 }>;
@@ -34,6 +35,7 @@ export function layerRows({ page, selectedLayerId }: EditorState): readonly Laye
       visible,
       locked,
       selected: id === selectedLayerId,
+      ...(layer.by && { by: layer.by }),
       canDelete: canRemoveLayer(page, layer),
       moveUp: above && { targetId: above.id, side: "above" },
       moveDown: below && { targetId: below.id, side: "below" },

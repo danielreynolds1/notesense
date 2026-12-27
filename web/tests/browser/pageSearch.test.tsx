@@ -1,0 +1,22 @@
+import { test, expect, onTestFinished, vi } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { LibraryEditor } from "../../src/ui/LibraryEditor";
+import { saved, memory } from "../fixtures/library";
+import { createPage } from "../../src/model/page";
+const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+const input = () => page.getByRole("searchbox");
+const list = () => page.getByRole("list", { name: "Recent pages" });
+const rows = () => list().getByRole("listitem").elements();
+const ids = () => rows().map((row) => row.getAttribute("data-page-id"));
+test("browser-only queries keep partial title matches private", async () => {
+  const { library } = memory(saved(createPage("x", "notes"), "Dolphins"));
+  onTestFinished(() => library.close());
+  const fetch = vi.spyOn(window, "fetch");
+  onTestFinished(() => fetch.mockRestore());
+  await render(<LibraryEditor library={library} />);
+  await button(/^Pages, /).click();
+  await input().fill(" oLpH ");
+  await expect.poll(ids).toEqual(["x"]);
+  expect(fetch).not.toHaveBeenCalled();
+});

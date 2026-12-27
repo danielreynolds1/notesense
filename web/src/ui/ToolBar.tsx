@@ -84,11 +84,13 @@ export function ToolBar({
   onAction,
   children,
   history,
+  readOnly = false,
 }: {
   tools: Tools;
   onAction: OnToolAction;
   children?: ReactNode;
   history: ReactNode;
+  readOnly?: boolean;
 }) {
   const brush = currentBrush(tools);
   return (
@@ -100,6 +102,7 @@ export function ToolBar({
         {toolsList.map(({ tool, name, icon }) => (
           <ActionButton
             key={tool}
+            disabled={readOnly && tool !== "pan"}
             label={name}
             variant="tool"
             aria-pressed={tools.selected === tool}

@@ -1,17 +1,7 @@
-import { Schema, type Node as TextNode } from "prosemirror-model";
+import { Schema } from "prosemirror-model";
 import { bulletList, listItem, orderedList } from "prosemirror-schema-list";
-import { alignments, type TextDocument } from "../../model/text";
-
-function validate(accept: (value: unknown) => boolean) {
-  return (value: unknown) => {
-    if (!accept(value)) throw new RangeError("Invalid text formatting");
-  };
-}
-
-const validAlign = (value: unknown) => alignments.some((alignment) => value === alignment);
-const validSize = (value: unknown) => typeof value === "number" && value >= 8 && value <= 96;
-const validColour = (value: unknown) => typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value);
-const align = { default: "left", validate: validate(validAlign) };
+import { marks, nodes, reader, validAlign, validColour, validSize } from "../../storage/textSchema";
+export { textDocument } from "../../storage/textSchema";
 
 function blockAttrs(element: HTMLElement) {
   const value = element.style.textAlign || element.getAttribute("align");
@@ -40,11 +30,9 @@ function parseSize(value: string) {
 
 export const textSchema = new Schema({
   nodes: {
-    doc: { content: "block+" },
+    doc: nodes.doc,
     paragraph: {
-      content: "inline*",
-      group: "block",
-      attrs: { align },
+      ...nodes.paragraph,
       parseDOM: [
         { tag: "p", getAttrs: blockAttrs },
         {
@@ -56,30 +44,17 @@ export const textSchema = new Schema({
       toDOM: ({ attrs }) => ["p", { style: "text-align: " + attrs.align }, 0],
     },
     heading: {
-      group: "block",
-      content: "inline*",
-      defining: true,
-      attrs: {
-        align,
-        level: {
-          default: 1,
-          validate: validate(
-            (n) => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 6,
-          ),
-        },
-      },
+      ...nodes.heading,
       parseDOM: [1, 2, 3, 4, 5, 6].map((level) => ({
         tag: "h" + level,
         getAttrs: (element: HTMLElement) => ({ ...blockAttrs(element), level }),
       })),
       toDOM: ({ attrs }) => ["h" + attrs.level, { style: "text-align: " + attrs.align }, 0],
     },
-    bullet_list: { ...bulletList, group: "block", content: "list_item+" },
+    bullet_list: { ...bulletList, ...nodes.bullet_list },
     ordered_list: {
       ...orderedList,
-      group: "block",
-      content: "list_item+",
-      attrs: { order: { default: 1, validate: validate((v) => Number.isSafeInteger(v)) } },
+      ...nodes.ordered_list,
       parseDOM: [
         {
           tag: "ol",
@@ -90,18 +65,17 @@ export const textSchema = new Schema({
         },
       ],
     },
-    list_item: { ...listItem, content: "paragraph block*" },
-    text: { group: "inline" },
+    list_item: { ...listItem, ...nodes.list_item },
+    text: nodes.text,
     hard_break: {
-      inline: true,
-      group: "inline",
-      selectable: false,
+      ...nodes.hard_break,
       parseDOM: [{ tag: "br" }],
       toDOM: () => ["br"],
     },
   },
   marks: {
     bold: {
+      ...marks.bold,
       parseDOM: [
         { tag: "strong" },
         { tag: "b" },
@@ -113,10 +87,12 @@ export const textSchema = new Schema({
       toDOM: () => ["strong", 0],
     },
     italic: {
+      ...marks.italic,
       parseDOM: [{ tag: "i" }, { tag: "em" }, { style: "font-style=italic" }],
       toDOM: () => ["em", 0],
     },
     underline: {
+      ...marks.underline,
       parseDOM: [
         { tag: "u" },
         {
@@ -128,28 +104,16 @@ export const textSchema = new Schema({
       toDOM: () => ["u", 0],
     },
     size: {
-      attrs: { size: { validate: validate(validSize) } },
+      ...marks.size,
       parseDOM: [{ style: "font-size", getAttrs: parseSize }],
       toDOM: ({ attrs }) => ["span", { style: "font-size: " + attrs.size + "px" }, 0],
     },
     colour: {
-      attrs: { colour: { validate: validate(validColour) } },
+      ...marks.colour,
       parseDOM: [{ style: "color", getAttrs: parseColour }],
       toDOM: ({ attrs }) => ["span", { style: "color: " + attrs.colour }, 0],
     },
   },
 });
 
-export function readDocument(value: unknown): TextNode {
-  const doc = textSchema.nodeFromJSON(value);
-  if (doc.type !== textSchema.topNodeType) throw new RangeError("Expected a text document");
-  doc.check();
-  return doc;
-}
-
-// ProseMirror serializes marks in schema order and fills default attributes.
-export function textDocument(doc: TextNode): TextDocument | null {
-  if (!doc.textContent.trim()) return null;
-  doc.check();
-  return doc.toJSON() as TextDocument;
-}
+export const readDocument = reader(textSchema);
