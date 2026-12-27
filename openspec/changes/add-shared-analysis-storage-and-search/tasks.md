@@ -78,9 +78,9 @@ This checklist replaces the connected behaviour of the private-library branch. S
 - [x] 10.1 Submit finished changes from the in-memory session and distinguish pending, uncertain, acknowledged and failed saves. Test interruption before and after commit, safe retry, queued dependent edits and departure warnings without false success.
 - [x] 10.2 Merge refreshes and changed payloads by stable identity. Preserve active text, view and selected revision. Test late responses, a missing asset, an intervening correction and a colleague's save during input.
 - [x] 10.3 Implement same-layer conflict review with explicit reapplication against current state or discard. Test both choices and cancellation, including that no fork or whole-page replacement is created.
-- [ ] 10.4 Restrict [history replay](specs/page-history/spec.md) to the original author and target. Test Undo and Redo after refresh, concurrent colleague changes, a stale item, a locked layer, confirmed removal and restoration of an Only me layer.
+- [x] 10.4 Restrict [history replay](specs/page-history/spec.md) to the original author and target. Test Undo and Redo after refresh, concurrent colleague changes, a stale item, a locked layer, confirmed removal and restoration of an Only me layer.
 - [x] 10.5 Detect lost connectivity, expiry and permission changes on active and returning views. Test obscuring protected content, same-user reauthorisation, sign-out, revoked access, user switching, stale callbacks and blocked replay. Verify browser-only work stays available.
-- [ ] 10.6 Document interruption and recovery limits. Follow the two-engineer correction scenario in both directions, verifying 60% placement, constant size, missing-anchor fallback and each reader's result after correction, erasure and Undo.
+- [x] 10.6 Document interruption and recovery limits. Follow the two-engineer correction scenario in both directions, verifying 60% placement, constant size, missing-anchor fallback and each reader's result after correction, erasure and Undo.
 
 ## 11. Present online search safely
 
@@ -98,7 +98,7 @@ This checklist replaces the connected behaviour of the private-library branch. S
 ## 13. Verify the performance budget
 
 - [x] 13.1 Connect the built editor to the workload from 7.6 without downloading the private catalogue. Verify traces include lookup time, queueing, transport, database and frame presentation. Demonstrate that excessive lookup delay, a stale generation, a wrong field or a missing sample fails the gate.
-- [ ] 13.2 Extend `pnpm run bench:search` in `web` to run 100 or more interleaved trials per rare case. Assert exact identities, order, fields, excerpts and revision on every trial. Require each unrounded input-to-presentation p95 below 200 ms and report p50/p95/p99, hardware and network conditions.
+- [x] 13.2 Extend `pnpm run bench:search` in `web` to run 100 or more interleaved trials per rare case. Assert exact identities, order, fields, excerpts and revision on every trial. Require each unrounded input-to-presentation p95 below 200 ms and report p50/p95/p99, hardware and network conditions.
 - [x] 13.3 Adapt `pnpm run bench:index` and `pnpm run bench:readers` in `server`. Record query plans, space versus whole words, rebuild and update costs, short and denied-heavy queries, cancellations and 1/8/32 distinct readers with a writer. Verify no canvas reads, private matches or lost saves.
 - [ ] 13.4 Document the PostgreSQL and Elasticsearch results with reproducible benchmark commands and release evidence, separating controlled and deployment directory results. Verify the report records membership latency and explicitly withholds deployment sign-off until a representative tenant run passes.
 - [ ] 13.5 Benchmark a separate Elasticsearch index alongside PostgreSQL on the same 50,000 accessible pages and three browser cases even if native search passes. Verify exact current access and excerpts, stale-index fallback, corrections and revocation. Compare latency, space, rebuild, update visibility and operational cost, then recommend a deployment choice.
@@ -106,6 +106,6 @@ This checklist replaces the connected behaviour of the private-library branch. S
 ## 14. Rehearse the integrated release
 
 - [ ] 14.1 Run `pnpm run check` and `pnpm run build` in both packages and `pnpm run test:release` in `web`. Verify the full local, connected and timed suites run without skips, stale fixtures or leaked workers.
-- [ ] 14.2 Run all ten scenarios in the [active contract](../../specs/analysis-repository/spec.md) against the built editor and service, including independent saves in both orders, a fresh reader, Undo in the original tab, withdrawal of the last grant and review of the earlier graph. Record results per identity.
+- [x] 14.2 Run all ten scenarios in the [active contract](../../specs/analysis-repository/spec.md) against the built editor and service, including independent saves in both orders, a fresh reader, Undo in the original tab, withdrawal of the last grant and review of the earlier graph. Record results per identity.
 - [ ] 14.3 Rehearse the complete publication-to-restore workflow with a private note and withdrawn grant. Verify the rebuilt search and direct reads agree, the previous service cannot serve the new data, and browser-only startup still works with the repository disabled.
 - [ ] 14.4 Run `openspec validate add-shared-analysis-storage-and-search --strict` and `openspec validate --all --strict`. Check the release evidence against this successor and confirm that no superseded private-library delta was applied to the active specifications.

@@ -76,3 +76,22 @@ Each cell below is the p95 over 12 service requests, including real HTTP members
 | 1024 | 2 | 100 | 208.71 | 32.111 | 240.731 |
 
 **Deployment sign-off is withheld.** No representative Entra tenant or production directory credentials were available. In the two-page 100 ms case the service alone crossed the entire presentation budget. Before deployment, measure the actual directory, including nested groups, paging and token renewal, then repeat the three end-to-end cases with the real tenant. Do not reuse a previous membership result to make the timings pass.
+
+## Shared analysis walkthrough
+
+On 27 December 2026, the production editor and service ran against disposable PostgreSQL databases, the real sign-in flow with a local test issuer and paginated membership, and the restricted operator interface. The [layer tests](../../../web/tests/connected/layers.test.mjs), [review tests](../../../web/tests/connected/analysis.test.mjs) and [save tests](../../../web/tests/connected/saves.test.mjs) exercise the ten scenarios in the [active contract](../../specs/analysis-repository/spec.md). The following results are for the controlled identities.
+
+| Scenario | Observed outcome |
+| --- | --- |
+| Enter through either group | Sam (Dynamics) opened VIB-17. Mei (Test) and the dual member opened VIB-17 and could find THM-04. Only the Test grant admitted Mei to the thermal survey. The vibration report showed the graph, table and sensor image. |
+| Follow a link without a grant | Jo found no matches. Direct page, layer, revision, resource and commit requests returned the same generic missing response. |
+| Lose the last matching grant | The dual member still had one copy through Dynamics after removal of Test. Removing Dynamics denied the next read and write. Refresh removed the canvas and title, then focused a neutral action. |
+| Record an observation and a hypothesis | Sam opened in Pan, created a Shared circle and switched to Only me for “Check the sensor mount”. Mei saw the circle. Keyboard and touch tests identified each destination with the panel closed at 320 CSS pixels. |
+| Hide a colleague's observations | Mei could move, hide, show and lock Sam's layer locally. Sam's view and the Shared audience were unchanged. The same circle returned to its original position. |
+| Read a page with a private hypothesis | Each engineer received two Shared layers and their own private layer. Mei's view included a calibration reminder. Sam's private layer and item could not be fetched by ID. No unrestricted copy action was offered. |
+| Keep a private note out of summaries | A correction omitted the sensor setup anchor. Sam saw a warning and the label at its fallback location until hidden. Mei's view, count, Fit and search were unchanged. Returning to the matching revision cleared the warning. |
+| Protect another author's marks | Mei's attempted deletion, movement, erasure, reassignment and author override failed. The Shared item and version stayed intact. Mei drew at the same position on her own layer. |
+| Save independent observations | Separate runs saved Sam then Mei and Mei then Sam. A new dual-member browser saw one circle and one table mark on the original page. Undo in Sam's original tab removed only the circle. Redo restored it once, preserving Mei's second mark. |
+| Revisit an earlier graph | A circle 60% across the 800-unit graph returned to the same fraction of the 120-unit graph. The path size stayed constant in both directions. Sam edited the private label and erased the Shared circle on revision 1. On revision 2 neither reader saw the circle, only Sam saw the corrected label, and Undo restored the exact Shared item and binding. |
+
+The same build handled a dropped request, a lost acknowledgement, a dependent stroke, a later colleague edit, a rejected save and both conflict choices. Access checks covered returning from the background, expiry, reauthentication, a different identity and cross-tab sign-out. Pending work remained in the originating tab only. A live text box, selected revision and camera survived a refresh that fetched one changed item, followed by a correction that fetched only the new resources.
