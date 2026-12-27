@@ -2,7 +2,7 @@
 
 ## Why
 
-Sam and Mei need to review the same bearing vibration report, see each other's observations and keep individual hypotheses private. The [private-library implementation](../add-backend-storage-and-search/proposal.md) isolates them in separate databases and treats independent saves as competing versions, so it cannot fulfil the [shared analysis contract](../../specs/analysis-repository/spec.md).
+Sam and Mei need to review the same bearing vibration report, see each other's observations and keep individual hypotheses private. The [private-library implementation](../../add-backend-storage-and-search/proposal.md) isolates them in separate databases and treats independent saves as competing versions, so it cannot fulfil the [shared analysis contract](../../../specs/analysis-repository/spec.md).
 
 ## What Changes
 
@@ -13,7 +13,7 @@ Sam and Mei need to review the same bearing vibration report, see each other's o
 - Save each author's changes independently. Keep one page and one set of annotations across revisions. Preserve other authors' work on retry, Undo, delete and recovery. Filter private content before constructing any response, including search results and derived metadata.
 - Search titles, committed typed notes the reader can access and readable text in the latest published HTML or Markdown revision. Match literal substrings ignoring case. Return each page once. Require the exact three or four expected results at **p95 below 200 ms** from final input to presentation over 50,000 accessible pages.
 - Require a connection for repository content. Keep browser-only editing and offline title search. Never upload a browser page automatically or infer an audience from visibility.
-- Cover the [VIB-17 review](../../../docs/analysis-repository.md) and repair branch tests still using retired classroom fixtures. Live cursors, simultaneous editing of one text box, OCR, searching older report text and a deployment platform change are out of scope.
+- Cover the [VIB-17 review](../../../../docs/analysis-repository.md) and repair branch tests still using retired classroom fixtures. Live cursors, simultaneous editing of one text box, OCR, searching older report text and a deployment platform change are out of scope.
 
 ## Capabilities
 
@@ -33,4 +33,4 @@ Sam and Mei need to review the same bearing vibration report, see each other's o
 
 ## Impact
 
-Replace the connected paths in the [service](../../../server/src/repo/server.ts), [editor](../../../web/src/library/workspace.ts), identity integration, storage, search index, recovery tools and release harness. Reuse the passive importer. Provision a dedicated PostgreSQL database with `pg_trgm`, a protected recovery journal and an access-aware API. Benchmark Elasticsearch independently and record the operational trade-offs before choosing whether to run a secondary index. The [design](design.md) supersedes the unarchived private plan. Its owner-only deltas must stay out of the active specifications. Browser documents and their existing formats remain intact.
+Replace the connected paths in the [service](../../../../server/src/repo/server.ts), [editor](../../../../web/src/library/workspace.ts), identity integration, storage, search index, recovery tools and release harness. Reuse the passive importer. Provision a dedicated PostgreSQL database with `pg_trgm`, a protected recovery journal and an access-aware API. Benchmark Elasticsearch independently and record the operational trade-offs before choosing whether to run a secondary index. The [design](design.md) supersedes the unarchived private plan. Its owner-only deltas must stay out of the active specifications. Browser documents and their existing formats remain intact.

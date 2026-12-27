@@ -1,6 +1,6 @@
 # Tasks
 
-This checklist replaces the connected behaviour of the private-library branch. Start from the rebased code and the [active repository contract](../../specs/analysis-repository/spec.md). No private account migration or prior archive is required. Paths below start at the project root. Run package scripts from the named package.
+This checklist replaces the connected behaviour of the private-library branch. Start from the rebased code and the [active repository contract](../../../specs/analysis-repository/spec.md). No private account migration or prior archive is required. Paths below start at the project root. Run package scripts from the named package.
 
 ## 1. Establish the regression baseline
 
@@ -26,7 +26,7 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 4. Establish the reader boundary
 
-- [x] 4.1 Seed Dynamics, Test, VIB-17, THM-04, Sam, Mei, an engineer in both groups and Jo in a reusable test fixture. Assert the exact [worked access matrix](../../../docs/analysis-repository.md) independently of the service queries.
+- [x] 4.1 Seed Dynamics, Test, VIB-17, THM-04, Sam, Mei, an engineer in both groups and Jo in a reusable test fixture. Assert the exact [worked access matrix](../../../../docs/analysis-repository.md) independently of the service queries.
 - [x] 4.2 Implement grant existence checks in each read snapshot and final write transaction. Test no grant, either grant, overlapping grants, withdrawal of one and then both, including a previously opened page and queued mutation.
 - [x] 4.3 Implement the [authorised view](specs/analysis-repository/spec.md) for lists, page versions, revisions, assets, layer and item reads. Exercise direct identifiers, mismatched parent IDs, mixed batches and missing-versus-denied responses through the API.
 - [x] 4.4 Derive visible timestamps, opaque versions and change continuations from permitted state. Compare two responses and a live continuation before and after a colleague's private change. Verify no new event, count, ordering change or invalidation.
@@ -106,6 +106,6 @@ This checklist replaces the connected behaviour of the private-library branch. S
 ## 14. Rehearse the integrated release
 
 - [x] 14.1 Run `pnpm run check` and `pnpm run build` in both packages and `pnpm run test:release` in `web`. Verify the full local, connected and timed suites run without skips, stale fixtures or leaked workers.
-- [x] 14.2 Run all ten scenarios in the [active contract](../../specs/analysis-repository/spec.md) against the built editor and service, including independent saves in both orders, a fresh reader, Undo in the original tab, withdrawal of the last grant and review of the earlier graph. Record results per identity.
+- [x] 14.2 Run all ten scenarios in the [active contract](../../../specs/analysis-repository/spec.md) against the built editor and service, including independent saves in both orders, a fresh reader, Undo in the original tab, withdrawal of the last grant and review of the earlier graph. Record results per identity.
 - [x] 14.3 Rehearse the complete publication-to-restore workflow with a private note and withdrawn grant. Verify the rebuilt search and direct reads agree, the previous service cannot serve the new data, and browser-only startup still works with the repository disabled.
 - [x] 14.4 Run `openspec validate add-shared-analysis-storage-and-search --strict` and `openspec validate --all --strict`. Check the release evidence against this successor and confirm that no superseded private-library delta was applied to the active specifications.

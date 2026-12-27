@@ -79,7 +79,7 @@ Each cell below is the p95 over 12 service requests, including real HTTP members
 
 ## Shared analysis walkthrough
 
-On 27 December 2026, the production editor and service ran against disposable PostgreSQL databases, the real sign-in flow with a local test issuer and paginated membership, and the restricted operator interface. The [layer tests](../../../web/tests/connected/layers.test.mjs), [review tests](../../../web/tests/connected/analysis.test.mjs) and [save tests](../../../web/tests/connected/saves.test.mjs) exercise the ten scenarios in the [active contract](../../specs/analysis-repository/spec.md). The following results are for the controlled identities.
+On 27 December 2026, the production editor and service ran against disposable PostgreSQL databases, the real sign-in flow with a local test issuer and paginated membership, and the restricted operator interface. The [layer tests](../../../../web/tests/connected/layers.test.mjs), [review tests](../../../../web/tests/connected/analysis.test.mjs) and [save tests](../../../../web/tests/connected/saves.test.mjs) exercise the ten scenarios in the [active contract](../../../specs/analysis-repository/spec.md). The following results are for the controlled identities.
 
 | Scenario | Observed outcome |
 | --- | --- |
@@ -102,7 +102,7 @@ The same build handled a dropped request, a lost acknowledgement, a dependent st
 
 ### Reproduction
 
-Run from `web/` with the [prerequisites](../../../web/README.md#reproduce-the-repository-search-measurement). Install Chromium and set `NOTESENSE_ELASTICSEARCH_HOME` to the extracted Elasticsearch 9.6.0 distribution. Run `pnpm run bench:search` to build both packages, provision a fresh disk-backed PostgreSQL cluster and start a separate disposable Elasticsearch process. The full release command also runs this comparison. No existing database or search cluster is used.
+Run from `web/` with the [prerequisites](../../../../web/README.md#reproduce-the-repository-search-measurement). Install Chromium and set `NOTESENSE_ELASTICSEARCH_HOME` to the extracted Elasticsearch 9.6.0 distribution. Run `pnpm run bench:search` to build both packages, provision a fresh disk-backed PostgreSQL cluster and start a separate disposable Elasticsearch process. The full release command also runs this comparison. No existing database or search cluster is used.
 
 The 27 December 2026 run used Apple M2, 16 GiB of RAM, local SSD, Darwin 27.3.0, Node v26.15.1, pnpm 12.30.1, PostgreSQL 18.7 and Chromium 161.0.8219.4 at 1440 × 1000. The same seed and access controls described above applied to both paths. A loopback relay imposed 25 ms each way on search. Chromium limited the browser to 20 Mbit/s down and 5 Mbit/s up. Membership used two real HTTP requests to the test directory per query, each with 25 ms added. The signed-in reader had both groups and had loaded the first 20 pages.
 
@@ -142,7 +142,7 @@ The first wildcard-only experiment reached 447.321 ms at p95 for four pages. Thi
 
 ### Search as each reader
 
-The [search scenarios](../../../web/tests/connected/search.test.mjs) used 100 accessible pages plus 30 newer denied pages with the same deterministic fixtures as the timed run. “Dolphin” and “ oLpH ” yielded the same exact ordered rows, including field, edition and excerpt. Both denotes the reader with both grants.
+The [search scenarios](../../../../web/tests/connected/search.test.mjs) used 100 accessible pages plus 30 newer denied pages with the same deterministic fixtures as the timed run. “Dolphin” and “ oLpH ” yielded the same exact ordered rows, including field, edition and excerpt. Both denotes the reader with both grants.
 
 | Reader | Visible results in order |
 | --- | --- |
@@ -155,7 +155,7 @@ Text containing an image tag stayed plain text. No resource was fetched and no c
 
 ## Publication and recovery
 
-The [recovery rehearsal](../../../web/tests/connected/recovery.test.mjs) published VIB-17, granted both groups, recorded Shared and Only me annotations and took a live snapshot with three display resources. It then saved Mei's calibration reminder, published the Markdown correction and withdrew Dynamics. The original listener was stopped and unreachable. Recovery replayed all three later journal entries into a separate empty PostgreSQL database, verified the resources and rebuilt the search projection.
+The [recovery rehearsal](../../../../web/tests/connected/recovery.test.mjs) published VIB-17, granted both groups, recorded Shared and Only me annotations and took a live snapshot with three display resources. It then saved Mei's calibration reminder, published the Markdown correction and withdrew Dynamics. The original listener was stopped and unreachable. Recovery replayed all three later journal entries into a separate empty PostgreSQL database, verified the resources and rebuilt the search projection.
 
 | Fresh reader | Direct page and search after restore |
 | --- | --- |
@@ -167,7 +167,7 @@ The restored service first ran read-only. It declined writes, and the retired v1
 
 ### Full-size recovery
 
-Run `pnpm run bench:recovery` in `server/`. The [rehearsal](../../../server/tests/recovery.ts) took a 1,959,269,807-byte snapshot with 52,028 resources in 9.43 s. The test then corrected p00037 and withdrew the Test grant from R-0027. Recovery replayed both records from the separately retained journal into an empty database and rotated the epoch. It verified and rebuilt all 51,024 pages. The seed uses repeated report templates with varied note text. Revalidating a corpus of unique reports may take longer.
+Run `pnpm run bench:recovery` in `server/`. The [rehearsal](../../../../server/tests/recovery.ts) took a 1,959,269,807-byte snapshot with 52,028 resources in 9.43 s. The test then corrected p00037 and withdrew the Test grant from R-0027. Recovery replayed both records from the separately retained journal into an empty database and rotated the epoch. It verified and rebuilt all 51,024 pages. The seed uses repeated report templates with varied note text. Revalidating a corpus of unique reports may take longer.
 
 | Rehearsal | Restore including verification (s) | Rebuilt GIN bytes |
 | --- | ---: | ---: |
@@ -175,7 +175,7 @@ Run `pnpm run bench:recovery` in `server/`. The [rehearsal](../../../server/test
 | Build GIN after loading all fragments and refresh table statistics | 156.53 | 143,835,136 |
 | Also check revision order in one aggregate | 63.72 | 143,851,520 |
 
-A first-mismatch query encouraged a nested loop that visited the report table for every page. Counting invalid histories let PostgreSQL check the full set with a hash join. [Recovery tests](../../../server/tests/repository-backup.test.ts) reject both a stale report head and missing editions. An [injected rebuild failure](../../../server/tests/repository-search.test.ts) rolled back the fragments and the index together.
+A first-mismatch query encouraged a nested loop that visited the report table for every page. Counting invalid histories let PostgreSQL check the full set with a hash join. [Recovery tests](../../../../server/tests/repository-backup.test.ts) reject both a stale report head and missing editions. An [injected rebuild failure](../../../../server/tests/repository-search.test.ts) rolled back the fragments and the index together.
 
 For both “Dolphin” and “olph”, Sam saw p00027 and p00004. Mei saw p00042 and p00013. The dual member saw p00027, p00013 and p00004. Jo saw nothing. The test compared complete ordered rows and direct page views before and after recovery, including Mei’s private note. Neither Mei nor Jo could open p00027.
 
