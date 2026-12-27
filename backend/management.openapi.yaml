@@ -1,0 +1,398 @@
+openapi: 3.1.0
+info:
+  title: NoteSense automated publication
+  version: 2.0.0
+  description: |
+    Obtain a single-tenant Entra v2 application token using client credentials
+    for the configured API audience and its .default scope. Do not send reader
+    cookies. Permissions below are Entra application roles. Check context on
+    each new operation. After an uncertain response retry with the original
+    identity, target, key, epoch, preconditions and content.
+servers:
+  - url: /api/v2/management
+security:
+  - Entra: []
+paths:
+  /analyses/{analysis}/context:
+    parameters:
+      - $ref: '#/components/parameters/Analysis'
+    get:
+      operationId: context
+      summary: Read the epoch and current grant version with Reports.Publish or Grants.Manage
+      responses:
+        '200':
+          description: An unknown analysis returns absent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Context' }
+        default: { $ref: '#/components/responses/Failure' }
+  /analyses/{analysis}/pages/{page}/report:
+    parameters:
+      - $ref: '#/components/parameters/Analysis'
+      - $ref: '#/components/parameters/Page'
+    get:
+      operationId: currentReport
+      summary: Read the latest revision metadata with Reports.Publish
+      responses:
+        '200':
+          description: Report metadata without source or annotations
+          headers:
+            ETag: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        default: { $ref: '#/components/responses/Failure' }
+    put:
+      operationId: publish
+      summary: Create or correct a report with Reports.Publish
+      description: |
+        Supply precisely one of If-None-Match for creation or If-Match for a correction.
+        Successful validation publishes immediately. The first page creates the analysis
+        with no grants. Later pages inherit all current grants. The 17 MiB envelope must
+        contain a title and one complete, self-contained UTF-8 file up to 16 MiB.
+        An identical retry may use a different multipart boundary or filename.
+      parameters:
+        - $ref: '#/components/parameters/Epoch'
+        - $ref: '#/components/parameters/Key'
+        - name: Grant-Version
+          in: header
+          required: true
+          description: Raw grantVersion returned by context, including absent when provisioning
+          schema: { $ref: '#/components/schemas/Id' }
+          example: absent
+        - name: If-None-Match
+          in: header
+          description: Required for creation
+          schema: { type: string, const: '*' }
+          example: '*'
+        - name: If-Match
+          in: header
+          description: Required for correction, using the latest report ETag
+          schema: { $ref: '#/components/schemas/StrongTag' }
+          example: '"14b5f931-cb10-48db-821a-7876ea29ba9e"'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, file]
+              properties:
+                title: { $ref: '#/components/schemas/Title' }
+                file: { type: string, format: binary }
+            encoding:
+              file:
+                contentType: text/html, text/markdown
+            example:
+              title: Bearing review
+              file: '<h1>Bearing review</h1><p>Run at 600 rpm</p>'
+      responses:
+        '201': { $ref: '#/components/responses/Published' }
+        '200': { $ref: '#/components/responses/Published' }
+        '409': { $ref: '#/components/responses/Failure' }
+        '412': { $ref: '#/components/responses/Failure' }
+        '413': { $ref: '#/components/responses/Failure' }
+        '415': { $ref: '#/components/responses/Failure' }
+        '422': { $ref: '#/components/responses/Failure' }
+        '428': { $ref: '#/components/responses/Failure' }
+        '503': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /analyses/{analysis}/pages/{page}/revisions:
+    parameters:
+      - $ref: '#/components/parameters/Analysis'
+      - $ref: '#/components/parameters/Page'
+    get:
+      operationId: revisions
+      summary: Read up to 50 revisions newest first with Reports.Publish
+      parameters:
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: Pass the returned before value for the next batch until null
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Revisions' }
+        default: { $ref: '#/components/responses/Failure' }
+  /analyses/{analysis}/grants:
+    parameters:
+      - $ref: '#/components/parameters/Analysis'
+    get:
+      operationId: grants
+      summary: Read all admitted tenant group object IDs with Grants.Manage
+      responses:
+        '200':
+          description: Current grant set and strong ETag
+          headers:
+            ETag: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grants' }
+        default: { $ref: '#/components/responses/Failure' }
+    put:
+      operationId: replaceGrants
+      summary: Replace the entire grant set with Grants.Manage
+      parameters:
+        - $ref: '#/components/parameters/Epoch'
+        - $ref: '#/components/parameters/Key'
+        - name: If-Match
+          in: header
+          required: true
+          description: The grants ETag, independent of report and layer revisions
+          schema: { $ref: '#/components/schemas/StrongTag' }
+          example: '"2653c8ae-e2f6-4774-8106-0a04a283f36a"'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groups]
+              additionalProperties: false
+              properties:
+                groups: { $ref: '#/components/schemas/Groups' }
+            examples:
+              replace:
+                value: { groups: [11111111-1111-4111-8111-111111111111] }
+              withdraw:
+                value: { groups: [] }
+      responses:
+        '200':
+          description: New grant version after durable replacement
+          headers:
+            ETag: { $ref: '#/components/headers/Version' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Granted' }
+        '409': { $ref: '#/components/responses/Failure' }
+        '412': { $ref: '#/components/responses/Failure' }
+        '428': { $ref: '#/components/responses/Failure' }
+        default: { $ref: '#/components/responses/Failure' }
+  /analyses/{analysis}/audit:
+    parameters:
+      - $ref: '#/components/parameters/Analysis'
+    get:
+      operationId: audit
+      summary: Read up to 50 accepted actions with Reports.Publish or Grants.Manage
+      parameters:
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: Newest first, excluding reports, note activity and reader identities
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Audit' }
+        default: { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes:
+    Entra:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Microsoft Entra application token, idtyp app, v2
+  parameters:
+    Analysis:
+      name: analysis
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+      example: VIB-17
+    Page:
+      name: page
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+      example: bearing
+    Epoch:
+      name: Repository-Epoch
+      in: header
+      required: true
+      description: Installation generation from context
+      schema: { type: string, format: uuid }
+      example: 10000000-0000-4100-a000-000000000001
+    Key:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique operation ID per calling application and epoch
+      schema: { $ref: '#/components/schemas/Id' }
+      example: 9c1497ff-6685-4ab0-b445-14e647956a27
+    Before:
+      name: before
+      in: query
+      description: Exclusive ordinal or audit ID returned by the previous request
+      schema: { type: integer, minimum: 1 }
+      example: 51
+  headers:
+    Version:
+      required: true
+      description: Strong revision or grant ETag, including the quotes
+      schema: { $ref: '#/components/schemas/StrongTag' }
+  responses:
+    Published:
+      description: Durable publication receipt, including any conversion warnings
+      headers:
+        ETag: { $ref: '#/components/headers/Version' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Published' }
+    Failure:
+      description: |
+        400 malformed request, 401 missing or invalid token, 403 missing role or mixed
+        identities, 404 unknown target, 409 epoch or operation conflict, 412 stale
+        version, 413 too large, 415 unsupported type, 422 invalid source, 428 missing
+        precondition, 503 temporary or uncertain outcome. Only retry a transient
+        failure with the same key and unchanged operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            stale:
+              value: { code: stale, field: Grant-Version }
+            invalidChart:
+              value: { code: image, field: file }
+            unavailable:
+              value: { code: unavailable }
+  schemas:
+    Id:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,256}$'
+    StrongTag:
+      type: string
+      pattern: '^"[A-Za-z0-9_-]{1,256}"$'
+    Title:
+      type: string
+      minLength: 1
+      maxLength: 512
+      description: Trimmed display title without controls, up to 512 UTF-16 units
+    Groups:
+      type: array
+      uniqueItems: true
+      maxItems: 2000
+      items: { type: string, format: uuid }
+    Context:
+      type: object
+      required: [analysis, epoch, grantVersion]
+      additionalProperties: false
+      properties:
+        analysis: { $ref: '#/components/schemas/Id' }
+        epoch: { type: string, format: uuid }
+        grantVersion: { $ref: '#/components/schemas/Id' }
+      example: { analysis: VIB-17, epoch: 10000000-0000-4100-a000-000000000001, grantVersion: absent }
+    Granted:
+      type: object
+      required: [analysis, grantVersion]
+      properties:
+        analysis: { $ref: '#/components/schemas/Id' }
+        grantVersion: { $ref: '#/components/schemas/Id' }
+      example: { analysis: VIB-17, grantVersion: 2653c8ae-e2f6-4774-8106-0a04a283f36a }
+    Grants:
+      allOf:
+        - $ref: '#/components/schemas/Granted'
+        - type: object
+          required: [groups]
+          properties:
+            groups: { $ref: '#/components/schemas/Groups' }
+      unevaluatedProperties: false
+      example: { analysis: VIB-17, grantVersion: 2653c8ae-e2f6-4774-8106-0a04a283f36a, groups: [] }
+    Target:
+      type: object
+      required: [analysis, page]
+      properties:
+        analysis: { $ref: '#/components/schemas/Id' }
+        page: { $ref: '#/components/schemas/Id' }
+    Revision:
+      type: object
+      required: [revision, ordinal, warnings]
+      properties:
+        revision: { $ref: '#/components/schemas/Id' }
+        ordinal: { type: integer, minimum: 1 }
+        warnings:
+          type: array
+          items: { type: string }
+    Published:
+      allOf:
+        - $ref: '#/components/schemas/Target'
+        - $ref: '#/components/schemas/Revision'
+      unevaluatedProperties: false
+      example: { analysis: VIB-17, page: bearing, revision: 14b5f931-cb10-48db-821a-7876ea29ba9e, ordinal: 1, warnings: [] }
+    Metadata:
+      allOf:
+        - $ref: '#/components/schemas/Revision'
+        - type: object
+          required: [title, format, digest, converter]
+          properties:
+            title: { $ref: '#/components/schemas/Title' }
+            format: { type: string, enum: [html, markdown] }
+            digest: { type: string, pattern: '^[0-9a-f]{64}$' }
+            converter: { type: string }
+    Report:
+      allOf:
+        - $ref: '#/components/schemas/Target'
+        - $ref: '#/components/schemas/Metadata'
+      unevaluatedProperties: false
+      example:
+        analysis: VIB-17
+        page: bearing
+        title: Bearing review
+        revision: 14b5f931-cb10-48db-821a-7876ea29ba9e
+        ordinal: 1
+        format: html
+        converter: native-1
+        warnings: []
+        digest: 862baafef1f562839a1117a69dc7aebc1c1e230ca391ba19ca001c8088839b27
+    Revisions:
+      allOf:
+        - $ref: '#/components/schemas/Target'
+        - type: object
+          required: [rows, before]
+          properties:
+            before: { type: [integer, 'null'] }
+            rows:
+              type: array
+              maxItems: 50
+              items: { $ref: '#/components/schemas/Metadata' }
+      unevaluatedProperties: false
+      example: { analysis: VIB-17, page: bearing, rows: [], before: null }
+    Audit:
+      type: object
+      additionalProperties: false
+      required: [analysis, rows, before]
+      properties:
+        analysis: { $ref: '#/components/schemas/Id' }
+        before: { type: [integer, 'null'] }
+        rows:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, actor, operation, analysis, page, accepted, outcome, revision]
+            properties:
+              id: { type: integer, minimum: 1 }
+              actor: { type: string, description: Application ID followed by slash and the service principal ID }
+              operation: { type: string, enum: [publish, correct, grants] }
+              analysis: { $ref: '#/components/schemas/Id' }
+              page: { type: [string, 'null'] }
+              accepted: { type: integer, description: Unix time in milliseconds }
+              outcome: { type: string, const: accepted }
+              revision: { type: [string, 'null'] }
+      example:
+        analysis: VIB-17
+        rows:
+          - id: 2
+            actor: 88888888-8888-4888-8888-888888888888/99999999-9999-4999-8999-999999999999
+            operation: grants
+            analysis: VIB-17
+            page: null
+            accepted: 1798334400000
+            outcome: accepted
+            revision: null
+        before: null
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string }
+        field: { type: string }

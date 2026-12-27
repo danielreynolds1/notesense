@@ -19,6 +19,7 @@ public sealed partial class Management(Authority authority, RepositoryService re
 
     public static void Map(WebApplication app)
     {
+        MapWrites(app);
         app.MapGet(Root + "/context", (HttpContext h, string analysis, Management service, RepositoryService repo) =>
             service.Read(h, null, async db =>
             {

@@ -13,6 +13,7 @@ builder.WebHost.ConfigureKestrel(options =>
 builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(35));
 var database = Database.Load();
 var services = builder.Services;
+services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 services.AddSingleton(database);
 KeyRing.Configure(services, database);
 services.AddSingleton(IdentityOptions.Load(database));

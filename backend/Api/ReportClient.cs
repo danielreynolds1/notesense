@@ -55,15 +55,15 @@ public sealed class ReportClient : IDisposable
         request.Headers.Authorization = new("Bearer", secret);
         using var reply = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
         await using var stream = await reply.Content.ReadAsStreamAsync(deadline.Token);
-        if (reply.StatusCode == HttpStatusCode.UnprocessableEntity)
-        {
-            var error = Parse(await Bounded.Read(stream, 2048, deadline.Token)).Fields("code field");
-            var code = error["code"].Str();
-            throw new Fault(code is "image" or "layout" or "width" or "glyph" or "text" or "table" or "structure"
-                or "empty" or "size" or "visibility" or "markup" or "output" ? code : "conversion", 422, "file");
-        }
         try
         {
+            if (reply.StatusCode == HttpStatusCode.UnprocessableEntity)
+            {
+                var error = Parse(await Bounded.Read(stream, 2048, deadline.Token)).Fields("code field");
+                var code = error["code"].Str();
+                throw new Fault(code is "image" or "layout" or "width" or "glyph" or "text" or "table" or "structure"
+                    or "empty" or "size" or "visibility" or "markup" or "output" ? code : "conversion", 422, "file");
+            }
             Require(reply.StatusCode == HttpStatusCode.OK && reply.Content.Headers.ContentType?.MediaType == "application/json"
                 && reply.Content.Headers.ContentLength is null or <= Converted.MaxOutput, "unavailable");
             var data = await Bounded.Read(stream, Converted.MaxOutput, deadline.Token);
@@ -72,7 +72,7 @@ public sealed class ReportClient : IDisposable
             report.Validate(Hash(bytes));
             return report;
         }
-        catch (Exception e) when (e is not OperationCanceledException) { throw new Fault("unavailable"); }
+        catch (Exception e) when (e is not (OperationCanceledException or Fault { Status: 422 })) { throw new Fault("unavailable"); }
     }
 
     public void Dispose() { client.Dispose(); slots.Dispose(); }

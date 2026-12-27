@@ -12,6 +12,8 @@ When deliberately changing a version, update [Directory.Packages.props](Director
 
 The API serves the editor and management interface. The converter accepts untrusted documents in a separate process. Only wire contracts are shared with it. The maintenance command and API share the repository library. Tests use synthetic identities and disposable infrastructure. The [editor reference export](../web/tests/reference/export.mjs) is a separate development check.
 
+See [Entra and session configuration](identity.md), [automated publication](publication.md) and the [management contract](management.openapi.yaml).
+
 ## Disposable integration tests
 
 Use Docker, Node 26, pnpm 12 and OpenSSL for the development harness. Run from the repository root.

@@ -83,7 +83,16 @@ export async function start(name, env, url = undefined) {
   url ??= await address();
   const child = spawn("dotnet", [assembly(name)], {
     cwd: backend,
-    env: { ...process.env, ...env, ASPNETCORE_URLS: url, DOTNET_ENVIRONMENT: "Production" },
+    env: {
+      ...(name === "Converter"
+        ? Object.fromEntries(
+            Object.entries(process.env).filter(([k]) => !k.startsWith("NOTESENSE_")),
+          )
+        : process.env),
+      ...env,
+      ASPNETCORE_URLS: url,
+      DOTNET_ENVIRONMENT: "Production",
+    },
   });
   const exited = once(child, "exit");
   let logs = "";
@@ -155,6 +164,15 @@ export async function service(t, overrides = {}) {
     NOTESENSE_ORIGIN: url,
     ...overrides,
   };
+  if (!env.NOTESENSE_CONVERTER_URL) {
+    env.NOTESENSE_CONVERTER_SECRET = randomUUID();
+    const converter = await start("Converter", {
+      NOTESENSE_CONVERTER_SECRET: env.NOTESENSE_CONVERTER_SECRET,
+      NOTESENSE_CONVERSION_SLOTS: "3",
+    });
+    cleanup.push(converter.close);
+    env.NOTESENSE_CONVERTER_URL = converter.url;
+  }
   await job(env, "setup");
   const launch = async (target, extra) => {
     const process = await start("Api", { ...env, ...extra }, target);

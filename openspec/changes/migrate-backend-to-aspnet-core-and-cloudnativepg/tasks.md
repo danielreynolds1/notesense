@@ -33,7 +33,7 @@
 - [x] 4.3 Decode, validate and normalise embedded static PNG and JPEG assets. Compare dimensions and pixels with the reference fixtures and reject corrupt, animated, external and over-budget images before publication.
 - [x] 4.4 Implement fixed text runs, glyph outlines, table layout, empty cells and image bounds in the [editor format](../../../web/src/model/background.ts). Check reference line breaks, geometry, scaling and repeatability across converter processes.
 - [x] 4.5 Map HTML and Markdown anchors and extract printable logical text. Test exact and ambiguous identifiers, literal markers, split formatting, hard breaks and cell boundaries. Reject mismatches between visible and searchable content.
-- [ ] 4.6 Run conversions through a bounded authenticated internal interface. Verify timeout, cancellation, worker failure, malformed output and overload leave no published data and release resources.
+- [x] 4.6 Run conversions through a bounded authenticated internal interface. Verify timeout, cancellation, worker failure, malformed output and overload leave no published data and release resources.
 - [x] 4.7 Document supported syntax, embedded image rules, budgets and warnings versus hard failures. Convert the documented bearing examples and confirm both target the same graph and measurement anchors.
 
 ## 5. Maintain searchable text with repository changes
@@ -45,12 +45,12 @@
 
 ## 6. Publish reports and manage grants over REST
 
-- [ ] 6.1 Define the [management routes](design.md#3-publish-with-a-conditional-rest-request) in OpenAPI with examples, permissions, epoch, operation key, version headers and structured failures. Validate examples and exercise context, report metadata and bounded revision history with each role.
-- [ ] 6.2 Implement bounded single-file uploads and atomic first publication. Verify a self-contained HTML report creates one complete page with no initial grants, a later page inherits the audience, and a reader cannot fetch original bytes.
-- [ ] 6.3 Implement correction preconditions, automatic publication and immutable previous assets. Race two corrections and a grant change during conversion. Verify stale requests fail, the prior edition stays readable and the latest title and report text switch together.
-- [ ] 6.4 Implement versioned full-set grant replacement and management audit. Check competing administrators, overlapping grants, removing the last grant, empty sets and a publisher attempting a grant write. Confirm audit excludes annotation activity.
-- [ ] 6.5 Exercise identical retries through different API instances, including after later corrections. Confirm multipart boundary changes preserve a receipt, changed content fails, and lost permission withholds the receipt.
-- [ ] 6.6 Replace desktop instructions with an unattended upload, grant and correction walkthrough. Run it with the test issuer and confirm [publication scenarios](specs/analysis-publication/spec.md) including invalid files, interrupted uploads and machine-readable diagnostics.
+- [x] 6.1 Define the [management routes](design.md#3-publish-with-a-conditional-rest-request) in OpenAPI with examples, permissions, epoch, operation key, version headers and structured failures. Validate examples and exercise context, report metadata and bounded revision history with each role.
+- [x] 6.2 Implement bounded single-file uploads and atomic first publication. Verify a self-contained HTML report creates one complete page with no initial grants, a later page inherits the audience, and a reader cannot fetch original bytes.
+- [x] 6.3 Implement correction preconditions, automatic publication and immutable previous assets. Race two corrections and a grant change during conversion. Verify stale requests fail, the prior edition stays readable and the latest title and report text switch together.
+- [x] 6.4 Implement versioned full-set grant replacement and management audit. Check competing administrators, overlapping grants, removing the last grant, empty sets and a publisher attempting a grant write. Confirm audit excludes annotation activity.
+- [x] 6.5 Exercise identical retries through different API instances, including after later corrections. Confirm multipart boundary changes preserve a receipt, changed content fails, and lost permission withholds the receipt.
+- [x] 6.6 Replace desktop instructions with an unattended upload, grant and correction walkthrough. Run it with the test issuer and confirm [publication scenarios](specs/analysis-publication/spec.md) including invalid files, interrupted uploads and machine-readable diagnostics.
 
 ## 7. Preserve authorised review and editing
 
