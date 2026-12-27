@@ -23,22 +23,22 @@ The deterministic fixture (seed 20261226) has 50,000 accessible pages across 1,0
 
 ### Query plans and storage
 
-`bench:index` emits both complete `EXPLAIN (ANALYZE, BUFFERS)` plans. The first probe merges two authorised recency streams, using the recent index and a lateral lookup on fragments_pkey for each of 96 pages. The plan took 1.833 ms. For a rare term the next plan used a bitmap scan of fragment_infix with literal recheck, indexed layers_pkey and pages_pkey probes and a grant semi-join before grouping. It took 2.556 ms. Neither plan reads items, reports or resources. Replacing a full page and layer hash join reduced the four-hit database p95 from 21.667 to 4.788 ms on this fixture.
+`bench:index` emits both complete `EXPLAIN (ANALYZE, BUFFERS)` plans. The first probe merges two authorised recency streams, using the recent index and a lateral lookup on fragments_pkey for each of 96 pages. The plan took 1.879 ms. For a rare term the next plan used a bitmap scan of fragment_infix with literal recheck, indexed layers_pkey and pages_pkey probes and a grant semi-join before grouping. It took 2.573 ms. Neither plan reads items, reports or resources. Replacing a full page and layer hash join reduced the four-hit database p95 from 21.667 to 4.915 ms on this fixture.
 
 | Query | Rows | Trials | p50 ms | p95 ms | p99 ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Dolphin | 4 | 100 | 4.648 | 4.788 | 4.846 |
-| Dolphin | 3 | 50 | 4.631 | 4.709 | 5.115 |
-| olph | 3 | 50 | 4.615 | 4.677 | 5.167 |
-| the | 20 | 50 | 4.043 | 4.874 | 5.405 |
-| ph | 20 | 50 | 9.533 | 10.865 | 11.462 |
-| e | 20 | 50 | 7.177 | 7.344 | 8.365 |
-| absent-search-9967 | 0 | 50 | 3.062 | 3.097 | 3.142 |
-| Qz | 0 | 3 | 565.656 | 567.636 | 567.636 |
+| Dolphin | 4 | 100 | 4.73 | 4.915 | 4.993 |
+| Dolphin | 3 | 50 | 4.714 | 4.768 | 5.059 |
+| olph | 3 | 50 | 4.714 | 4.772 | 5.228 |
+| the | 20 | 50 | 4.107 | 4.994 | 5.506 |
+| ph | 20 | 50 | 9.6 | 10.575 | 11.256 |
+| e | 20 | 50 | 7.218 | 7.432 | 8.152 |
+| absent-search-9967 | 0 | 50 | 3.147 | 3.195 | 3.222 |
+| Qz | 0 | 3 | 551.571 | 557.169 | 557.169 |
 
-These durations cover a warm database search. The 100 successive common-term batches had a 3.308 ms p95. An absent two-letter term required scanning all eligible fragments. Cancellation requested after 5 ms completed at 7.003 ms. The 200 ms presentation requirement applies to the three rare cases only.
+These durations cover a warm database search. The 100 successive common-term batches had a 3.361 ms p95. An absent two-letter term required scanning all eligible fragments. Cancellation requested after 5 ms completed at 6.862 ms. The 200 ms presentation requirement applies to the three rare cases only.
 
-The database used 1,357,117,119 bytes, including 589,570,048 bytes for the fragment table and its indexes. Trigram GIN used 145,358,848 bytes versus 76,431,360 for the diagnostic simple whole-word GIN (1.90×). Building the trigram index took 9.38 s versus 9.23 s for whole words. Total seed time was 36.29 s. Rebuilding the full text projection and indexes from canonical records took 46.75 s. Publishing the parsed Markdown correction and acknowledging its journal record took 52.93 ms. Searches immediately returned the three expected pages, including the infix match.
+The database used 1,357,133,503 bytes, including 589,578,240 bytes for the fragment table and its indexes. Trigram GIN used 145,367,040 bytes versus 76,431,360 for the diagnostic simple whole-word GIN (1.90×). Building the trigram index took 9.25 s versus 8.72 s for whole words. Total seed time was 36.38 s. Rebuilding the full text projection from canonical records and building GIN in bulk took 17.90 s. Incremental indexing during the previous rebuild took 46.75 s for the same operation. Publishing the parsed Markdown correction and acknowledging its journal record took 49.63 ms. Searches immediately returned the three expected pages, including the infix match.
 
 ### Independent readers with an annotation writer
 
@@ -98,7 +98,7 @@ The same build handled a dropped request, a lost acknowledgement, a dependent st
 
 ## Browser search comparison
 
-**Deploy PostgreSQL with pg_trgm.** Native search was faster at p95 on every required case and met the controlled 200 ms budget. It supports literal infix, including “olph”. Adding a second index would introduce another copy of sensitive text, a refresh delay, monitoring, access controls, change delivery and a second rebuild path. Keep the comparison available for a larger workload or a different distribution of grants. No deployment approval follows from this controlled run.
+**Use PostgreSQL with `pg_trgm` for search.** Native search was faster at p95 on every required case and met the controlled 200 ms budget. It supports literal infix, including “olph”. Adding a second index would introduce another copy of sensitive text, a refresh delay, monitoring, access controls, change delivery and a second rebuild path. Keep the comparison available for a larger workload or a different distribution of grants. Production sign-off still requires the live directory test described above.
 
 ### Reproduction
 
@@ -110,12 +110,12 @@ Each path ran 100 measured trials per case after warm-up. Four other terms were 
 
 | Search path | Query · pages | Trials | p50 ms | p95 ms | p99 ms |
 | --- | --- | ---: | ---: | ---: | ---: |
-| PostgreSQL | Dolphin · 4 | 100 | 160.98 | 169.009 | 171.478 |
-| PostgreSQL | Dolphin · 3 | 100 | 161.188 | 169.685 | 171.576 |
-| PostgreSQL | olph · 3 | 100 | 162.486 | 168.841 | 170.499 |
-| Elasticsearch + PostgreSQL | Dolphin · 4 | 100 | 164.589 | 181.01 | 183.538 |
-| Elasticsearch + PostgreSQL | Dolphin · 3 | 100 | 168.875 | 180.859 | 181.594 |
-| Elasticsearch + PostgreSQL | olph · 3 | 100 | 172.083 | 178.718 | 180.398 |
+| PostgreSQL | Dolphin · 4 | 100 | 164.956 | 171.357 | 174.776 |
+| PostgreSQL | Dolphin · 3 | 100 | 164.167 | 169.996 | 172.178 |
+| PostgreSQL | olph · 3 | 100 | 164.244 | 170.118 | 173.34 |
+| Elasticsearch + PostgreSQL | Dolphin · 4 | 100 | 174.919 | 180.9 | 181.667 |
+| Elasticsearch + PostgreSQL | Dolphin · 3 | 100 | 173.183 | 179.591 | 180.272 |
+| Elasticsearch + PostgreSQL | olph · 3 | 100 | 174.504 | 181.197 | 182.729 |
 
 ### Time by phase
 
@@ -123,22 +123,22 @@ Independent p95s in milliseconds do not add up to the overall p95. Input include
 
 | Search path | Query · pages | Input | Transport | Directory | Queue | Database | Secondary | DOM | Paint |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| PostgreSQL | Dolphin · 4 | 29.7 | 58.623 | 58.318 | 0.171 | 18.071 | 0 | 1.66 | 6.173 |
-| PostgreSQL | Dolphin · 3 | 30 | 58.634 | 57.943 | 0.138 | 18.241 | 0 | 1.684 | 5.798 |
-| PostgreSQL | olph · 3 | 30.8 | 58.709 | 58.171 | 0.142 | 18.05 | 0 | 1.622 | 5.915 |
-| Elasticsearch + PostgreSQL | Dolphin · 4 | 30.7 | 57.993 | 57.804 | 0.152 | 16.802 | 16.547 | 1.068 | 4.813 |
-| Elasticsearch + PostgreSQL | Dolphin · 3 | 30.7 | 58.298 | 57.856 | 0.148 | 16.843 | 16.316 | 1.069 | 4.506 |
-| Elasticsearch + PostgreSQL | olph · 3 | 30.1 | 57.951 | 57.561 | 0.146 | 17.172 | 15.371 | 1.046 | 4.284 |
+| PostgreSQL | Dolphin · 4 | 31.3 | 58.61 | 58.516 | 0.194 | 18.459 | 0 | 1.689 | 6.519 |
+| PostgreSQL | Dolphin · 3 | 30.2 | 58.871 | 58.566 | 0.145 | 18.311 | 0 | 1.684 | 5.975 |
+| PostgreSQL | olph · 3 | 29.9 | 58.526 | 58.522 | 0.14 | 18.31 | 0 | 1.794 | 6.047 |
+| Elasticsearch + PostgreSQL | Dolphin · 4 | 29.8 | 58.012 | 57.788 | 0.162 | 16.833 | 17.325 | 1.029 | 4.909 |
+| Elasticsearch + PostgreSQL | Dolphin · 3 | 30.3 | 58.183 | 57.94 | 0.148 | 16.746 | 15.688 | 1.187 | 4.48 |
+| Elasticsearch + PostgreSQL | olph · 3 | 31.3 | 57.986 | 57.67 | 0.152 | 17.256 | 15.196 | 1.149 | 4.386 |
 
-The initial sign-in and first list took 412.89 ms with native search and 380.57 ms with the comparison enabled. The first four-result search before warm-up took 165.805 ms and 233.942 ms respectively. These are first requests from new browser sessions, with no attempt to evict operating system caches. Elasticsearch process startup took 14.23 s. Injected input, network and paint delays each increased the observed total. With two 130 ms directory delays, membership alone took 268.908 ms and 267.067 ms. Both controls failed the budget as expected, with presentation at 375.882 ms and 387.988 ms.
+The initial sign-in and first list took 419.39 ms with native search and 409.23 ms with the comparison enabled. The first four-result search before warm-up took 165.532 ms and 228.875 ms respectively. These are first requests from new browser sessions, with no attempt to evict operating system caches. Elasticsearch process startup took 13.73 s. Injected input, network and paint delays each increased the observed total. With two 130 ms directory delays, membership alone took 268.901 ms and 268.548 ms. Both controls failed the budget as expected, with presentation at 378.478 ms and 385.818 ms.
 
 ### Correctness, storage and refresh
 
-Before correction the ordered results were p00037 (Markdown), p00027 (HTML), p00013 (repeated typed note) and p00004 (title). Publishing the Markdown correction left the last three for either query. The PostgreSQL transaction and journal acknowledgement took 62.02 ms. An immediate request rejected the stale secondary checkpoint and returned the current native result. Refreshing the changed page in Elasticsearch took another 68.69 ms. Two grant withdrawals also forced native fallback until checkpoint refresh, without rewriting text. Mei lost p00027 on the first withdrawal, the dual member retained it until the second, and Jo always saw nothing. The test checked both engines against each other and the separate fixture expectations.
+Before correction the ordered results were p00037 (Markdown), p00027 (HTML), p00013 (repeated typed note) and p00004 (title). Publishing the Markdown correction left the last three for either query. The PostgreSQL transaction and journal acknowledgement took 50.89 ms. An immediate request rejected the stale secondary checkpoint and returned the current native result. Refreshing the changed page in Elasticsearch took another 71.73 ms. Two grant withdrawals also forced native fallback until checkpoint refresh, without rewriting text. Mei lost p00027 on the first withdrawal, the dual member retained it until the second, and Jo always saw nothing. The test checked both engines against each other and the separate fixture expectations.
 
-The native GIN occupied 145,342,464 bytes and took 9.17 s to build. Elasticsearch used one shard, no replicas, a 1 GiB heap, no stored source and an additional 283,350,344 bytes of primary store immediately after refresh. Reindexing 51,024 page documents from the current PostgreSQL projection took 26.76 s, excluding cluster startup. This is additional to maintaining PostgreSQL for the source, grants, receipts, excerpts and fallback. The store reading can vary with segment merges.
+The native GIN occupied 145,334,272 bytes and took 9.35 s to build. Elasticsearch used one shard, no replicas, a 1 GiB heap, no stored source and an additional 283,347,081 bytes of primary store immediately after refresh. Reindexing 51,024 page documents from the current PostgreSQL projection took 25.31 s, excluding cluster startup. This is additional to maintaining PostgreSQL for the source, grants, receipts, excerpts and fallback. The store reading can vary with segment merges.
 
-An initial wildcard-only run took 447.321 ms at p95 for four pages. Profiling showed thousands of candidate documents reaching the expensive full-text check. A second field indexes exact three-character sequences without positions or scoring. A conjunction of at most 16 such terms filters candidates before the wildcard check on the folded fragments. Only complete page-key lists reach PostgreSQL, which rechecks every permission, fragment, ranking and excerpt in one snapshot. The benchmark adapter never ships as a production connection option.
+The first wildcard-only experiment reached 447.321 ms at p95 for four pages. This was a profiling result. A later assertion in that experiment stopped the run because the harness had left the fallback flag unset for a reader with no access. The corrected harness explicitly checks this case in every complete run. Profiling showed thousands of candidate documents reaching the expensive full-text check. The comparison now indexes exact three-character sequences in a second field without positions or scoring. A conjunction of at most 16 such terms filters candidates before the wildcard check on the folded fragments. Only complete page-key lists reach PostgreSQL, which rechecks every permission, fragment, ranking and excerpt in one snapshot. The benchmark adapter never ships as a production connection option.
 
 ### Search as each reader
 
@@ -178,3 +178,24 @@ Run `pnpm run bench:recovery` in `server/`. The [rehearsal](../../../server/test
 A first-mismatch query encouraged a nested loop that visited the report table for every page. Counting invalid histories let PostgreSQL check the full set with a hash join. [Recovery tests](../../../server/tests/repository-backup.test.ts) reject both a stale report head and missing editions. An [injected rebuild failure](../../../server/tests/repository-search.test.ts) rolled back the fragments and the index together.
 
 For both “Dolphin” and “olph”, Sam saw p00027 and p00004. Mei saw p00042 and p00013. The dual member saw p00027, p00013 and p00004. Jo saw nothing. The test compared complete ordered rows and direct page views before and after recovery, including Mei’s private note. Neither Mei nor Jo could open p00027.
+
+## Integrated release
+
+On 27 December 2026, `pnpm run check` and `pnpm run build` passed in both packages at `739b7be`. The built editor also passed `pnpm run test:release` in `web/`. The [machine-readable results](search-results.json) contain the six sets of individual presentation times, component percentiles, access checks, query plans, storage measurements, concurrent readers, directory sweep and recovery runs. The initial regression baseline above describes the retired private workflow. These results apply to the successor.
+
+| Suite | Verified |
+| --- | --- |
+| Server | 47 tests, including disposable PostgreSQL databases, recovery failure and cancellation |
+| Web | 177 unit tests, 262 Chromium tests, two-tab checks and three presentation trace tests |
+| Standalone release | Restarted Chromium with the same profile, tested offline imports, drawings, two tabs and retry after a failed save |
+| Connected release | 31 tests including both save orders, private annotations, revocation, corrections and read-only recovery |
+| Search | 600 measured rare searches plus 400 interleaved controls, with a real secondary round trip on each timed Elasticsearch trial |
+
+There were no skipped or cancelled tests. The service, browser fixtures and both database processes shut down and disposable storage was removed. The final report uses every measured trial from the last release run. Recomputing the nearest-rank percentiles from `totalsMs` reproduced all six rows. All 600 required trials finished below 200 ms. The release criterion is the p95 of each case.
+
+| Slowest required p95 in each complete run (ms) | Standalone comparison | First full release | Final full release |
+| --- | ---: | ---: | ---: |
+| PostgreSQL | 169.685 | 171.499 | 171.357 |
+| Elasticsearch + PostgreSQL | 181.010 | 181.253 | 181.197 |
+
+All three runs used the same seed and controlled directory. The independent slow-directory check reached 378.478 ms on the native path. Production approval still requires a representative tenant and network measurement.

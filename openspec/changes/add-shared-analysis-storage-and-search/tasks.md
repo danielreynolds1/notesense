@@ -105,7 +105,7 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 14. Rehearse the integrated release
 
-- [ ] 14.1 Run `pnpm run check` and `pnpm run build` in both packages and `pnpm run test:release` in `web`. Verify the full local, connected and timed suites run without skips, stale fixtures or leaked workers.
+- [x] 14.1 Run `pnpm run check` and `pnpm run build` in both packages and `pnpm run test:release` in `web`. Verify the full local, connected and timed suites run without skips, stale fixtures or leaked workers.
 - [x] 14.2 Run all ten scenarios in the [active contract](../../specs/analysis-repository/spec.md) against the built editor and service, including independent saves in both orders, a fresh reader, Undo in the original tab, withdrawal of the last grant and review of the earlier graph. Record results per identity.
 - [x] 14.3 Rehearse the complete publication-to-restore workflow with a private note and withdrawn grant. Verify the rebuilt search and direct reads agree, the previous service cannot serve the new data, and browser-only startup still works with the repository disabled.
-- [ ] 14.4 Run `openspec validate add-shared-analysis-storage-and-search --strict` and `openspec validate --all --strict`. Check the release evidence against this successor and confirm that no superseded private-library delta was applied to the active specifications.
+- [x] 14.4 Run `openspec validate add-shared-analysis-storage-and-search --strict` and `openspec validate --all --strict`. Check the release evidence against this successor and confirm that no superseded private-library delta was applied to the active specifications.
