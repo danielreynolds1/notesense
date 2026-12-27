@@ -38,10 +38,10 @@
 
 ## 5. Maintain searchable text with repository changes
 
-- [ ] 5.1 Port Unicode normalisation, full case folding, layer name comparison and excerpt mapping. Compare composed, decomposed, expanding and mixed-script examples with [the editor](../../../web/src/repository/fold.ts).
-- [ ] 5.2 Implement transactional title, report and rich text fragments. Verify edits replace only affected fragments, removal and restore update visibility, and a rollback leaves prior matches intact.
-- [ ] 5.3 Implement bulk projection rebuild and trigram index creation. Compare rebuilt fragments against incremental results and inject a failure to prove the prior projection and index stay usable.
-- [ ] 5.4 Document the projection format and maintenance command. Follow it on a disposable repository and confirm historical report text, drafts, deleted notes, handwriting and image pixels are excluded.
+- [x] 5.1 Port Unicode normalisation, full case folding, layer name comparison and excerpt mapping. Compare composed, decomposed, expanding and mixed-script examples with [the editor](../../../web/src/repository/fold.ts).
+- [x] 5.2 Implement transactional title, report and rich text fragments. Verify edits replace only affected fragments, removal and restore update visibility, and a rollback leaves prior matches intact.
+- [x] 5.3 Implement bulk projection rebuild and trigram index creation. Compare rebuilt fragments against incremental results and inject a failure to prove the prior projection and index stay usable.
+- [x] 5.4 Document the projection format and maintenance command. Follow it on a disposable repository and confirm historical report text, drafts, deleted notes, handwriting and image pixels are excluded.
 
 ## 6. Publish reports and manage grants over REST
 

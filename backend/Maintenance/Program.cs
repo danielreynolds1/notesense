@@ -9,7 +9,7 @@ try
         case ["identity"]:
             Console.WriteLine(JsonSerializer.Serialize(new { lineage = Id(), epoch = Id() }));
             break;
-        case ["setup"] or ["drain"] or ["checkpoint"]:
+        case ["setup"] or ["drain"] or ["checkpoint"] or ["rebuild"]:
             {
                 var database = Database.Load();
                 using var store = S3Journal.Load(database.Development);
@@ -26,11 +26,18 @@ try
                 if (args[0] == "setup") await journal.Initialize(db);
                 if (args[0] == "drain") await journal.Drain(db);
                 var checkpoint = (await journal.Verify(db)).Point;
+                if (args[0] == "rebuild")
+                {
+                    var count = await Projection.Rebuild(db);
+                    await Schema.Verify(db, database, catalog: true);
+                    Console.WriteLine(JsonSerializer.Serialize(new { fragments = count }));
+                    break;
+                }
                 Console.WriteLine(JsonSerializer.Serialize(new { position = checkpoint.Position, digest = checkpoint.Tip }));
                 break;
             }
         default:
-            Console.Error.WriteLine("Expected identity, setup, checkpoint or drain.");
+            Console.Error.WriteLine("Expected identity, setup, checkpoint, drain or rebuild.");
             return 2;
     }
     return 0;

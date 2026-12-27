@@ -11,6 +11,7 @@ dotnet test --no-build -c Release
 When deliberately changing a version, update [Directory.Packages.props](Directory.Packages.props), run `dotnet restore --force-evaluate`, and review all lock file changes. Run `dotnet format --no-restore` before committing.
 
 The API serves the editor and management interface. The converter accepts untrusted documents in a separate process. Only wire contracts are shared with it. The maintenance command and API share the repository library. Tests use synthetic identities and disposable infrastructure. The [editor reference export](../web/tests/reference/export.mjs) is a separate development check.
+
 ## Disposable integration tests
 
 Use Docker, Node 26, pnpm 12 and OpenSSL for the development harness. Run from the repository root.
@@ -21,6 +22,7 @@ pnpm --dir integration test
 ```
 
 The wrapper provisions a versioned bucket in a disposable RustFS container, a private PostgreSQL 18 cluster, a streaming standby and a fresh certificate on loopback. It deletes the test databases and cluster afterwards. Leave `NOTESENSE_TEST_URL` unset unless supplying your own disposable local cluster with CREATEDB. The application never reads the test URL.
+
 ## Installation and the independent journal
 
 Use one dedicated, empty PostgreSQL 18 database encoded as UTF-8. The setup identity owns the schema, can install `pg_trgm` and has access to a dedicated strongly consistent S3 bucket with versioning already enabled. The bucket must survive loss of the database and its backups. Protect the bucket and encryption keys separately. Require TLS and [conditional object writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html), deny delete and retention changes to the application, and restrict access to the installation prefix. Only the setup role may create the initial head. Keep all entry and blob versions at least as long as any restorable base backup. A delete or lifecycle rule that hides a current version can make a restore impossible.
@@ -45,3 +47,11 @@ dotnet NoteSense.Maintenance.dll checkpoint
 ```
 
 Check that the reported position and digest match the independent head and that `SELECT position,confirmed FROM repository` shows equal values. The drain can finish a prior upload or a prior conditional head update. A missing or divergent record, mismatched identity or a primary behind the checkpoint requires isolated recovery. Keep traffic fenced. Never recreate a missing head, remove pending rows or force the position backwards.
+
+## Rebuilding the text projection
+
+Run `dotnet NoteSense.Maintenance.dll rebuild` with the setup role and the same primary, journal and identity settings as `checkpoint`. First drain writes, compare the checkpoint as above and schedule a window without traffic. Allow disk space for the old and new table, GIN and WAL. The job locks the writer row and takes an exclusive lock on `fragments`. It streams canonical documents into binary COPY, recreates `fragment_infix`, analyses it and verifies the index before commit. An interrupted transaction rolls back the truncate and the index replacement together. Check the returned fragment count, run `checkpoint` again and verify a known visible query before reopening traffic. The journal position does not advance for this derived data.
+
+Each `(page, field, source, part)` identifies one title with empty source, one visible block of the latest report keyed by revision, or a live text line keyed by a JSON pair of layer and item IDs. Parts are zero-based. Inline marks join, hard breaks and blocks separate. Display text stays unchanged. The `normal` column holds NFC, full Unicode folding and NFC again in C collation. Access still requires current grants and a visible layer at read time. Earlier editions, original source, drafts, removed layers, deleted items, strokes and image bytes never enter this projection. The editor's separate lowercase rule determines layer name uniqueness.
+
+Run `node web/tests/reference/unicode.mjs` from the root with the editor dependencies installed and Node 26 to compare the pinned tables and examples. Use `--update` only when reviewing a deliberate Unicode change, then rerun the projection tests and plan a rebuild. Rehearse the maintenance command twice on a disposable installation with `node integration/with-journal.mjs integration/with-postgres.mjs --test integration/rebuild.test.mjs` after a Debug build.
