@@ -135,7 +135,7 @@ Run `pnpm run build && node with-postgres.mjs --test dist/tests/repository-edits
 
 ### Find a page
 
-Send `POST /search` with JSON `{"query":" oLpH "}`. For a continuation include the returned `after` in a request with the same query. Input is trimmed, Unicode normalised and case folded. Quotes, %, * and punctuation are literal. Blank input returns the permitted recent list. One or two characters use a cancellable ordered scan. Longer terms can use FTS5 trigrams with a final substring check. Search joins soft wraps and formatting within a logical line. It cannot span explicit breaks, paragraphs, items or cells.
+Send `POST /search` with JSON `{"query":" oLpH "}`. For a continuation include the returned `after` in a request with the same query. Input is trimmed, Unicode normalised and case folded. Quotes, %, * and punctuation are literal. Blank input returns the permitted recent list. One or two characters use a cancellable ordered scan. Longer terms can use the PostgreSQL `pg_trgm` GIN index with a final substring check. Search joins soft wraps and formatting within a logical line. It cannot span explicit breaks, paragraphs, items or cells.
 
 Each response contains up to 20 distinct pages in visible edit order, ties by page ID. The best matching field identifies the context. For the bearing example try “Bearing vibration” (title), “sensor mount” (Sam's private note) and “occurred at 120 s” (latest report after correction). An excerpt is plain text, at most 160 characters. Report hits include the matching revision. Only the latest published text contributes. The service checks the reader's current access before selecting a snippet or taking a limit. Visibility and locking are local display choices.
 
@@ -143,7 +143,7 @@ Opaque continuations expire in five minutes and are session, reader, query, gran
 
 ### Compare search indexes
 
-Run `pnpm run bench:index`, `pnpm run bench:readers` and `pnpm run bench:directory` for query plans, storage, contention and directory latency. Follow the [browser comparison](../web/README.md#reproduce-the-repository-search-measurement) for the two-engine gate. Elasticsearch runs only in this benchmark. It holds folded, sensitive text, including private fragments. Keep any such index inside the service trust boundary. The adapter returns candidate IDs only and PostgreSQL verifies every grant, audience, literal match and excerpt. A mismatched checkpoint, failed shard, timeout or truncated response triggers a complete PostgreSQL query.
+Run `pnpm run bench:index`, `pnpm run bench:readers` and `pnpm run bench:directory` for query plans, storage, contention and directory latency. Follow the [browser comparison](../web/README.md#reproduce-the-repository-search-measurement) for the two-engine gate. The [comparison results](../openspec/changes/add-shared-analysis-storage-and-search/verification.md#browser-search-comparison) favour native PostgreSQL search on the reference workload. Elasticsearch runs only in this benchmark. It holds folded, sensitive text, including private fragments. Keep any such index inside the service trust boundary. The adapter returns candidate IDs only and PostgreSQL verifies every grant, audience, literal match and excerpt. A mismatched checkpoint, failed shard, timeout or truncated response triggers a complete PostgreSQL query.
 
 ## Cutover, backup and rollback
 

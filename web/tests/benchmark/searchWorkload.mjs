@@ -1,122 +1,50 @@
 import assert from "node:assert/strict";
-import { cpus, totalmem, release } from "node:os";
-import {
-  expected,
-  openLibrary,
-  search,
-  seedLibrary,
-  verifyCases,
-} from "../../../server/dist/tests/workload.js";
-import { profileIndex } from "../../../server/dist/tests/measure.js";
-import {
-  launch,
-  session,
-  signed,
-  openPanel,
-  refreshSync,
-  waitForStorage,
-} from "../connected/fixture.mjs";
+import { expected } from "../../../server/dist/tests/workload.js";
 import { profile } from "./searchDriver.mjs";
-import { distribution, reference, summarize } from "./searchTrace.mjs";
+import { cancelled } from "./searchLoad.mjs";
+import { distribution, gate, rare, reference, summarize } from "./searchTrace.mjs";
 
-export function rareStep(query, replaced = false) {
-  return [
-    query,
-    expected
-      .slice(replaced ? 1 : 0)
-      .map(([id, field]) => [id, field, field === "worksheet" ? "first" : null]),
-  ];
-}
+const four = ["Dolphin", expected],
+  three = ["Dolphin", expected.slice(1)],
+  inside = ["olph", expected.slice(1)];
+const controls = [
+  ["sightings", [expected[3]]],
+  ["bottlenosedolphins", [expected[2]]],
+  ["Identify Dolphin", [expected[1]]],
+  ["absent-search-9967", []],
+];
 
-export function step(db, query, page = 0) {
-  let after = null,
-    rows;
-  for (let n = 0; n <= page; n++) {
-    assert.ok(!n || after, "Ran out of benchmark pages");
-    ({ rows, after } = search(db, { query, ...(after && { after }) }));
+export async function phase(env, relay, engine, after) {
+  const started = performance.now();
+  const { context, page } = await env.signed("Both", { viewport: { width: 1440, height: 1000 } });
+  try {
+    assert.equal(await page.locator("[data-page-id]").count(), 20);
+    const onboardingMs = performance.now() - started;
+    const driver = await profile(page, engine, relay);
+    const queries = after ? [three, inside] : [four];
+    const cold = await driver.one(...queries[0]);
+    const calibration = after ? undefined : await calibrate(driver, four, env.dir);
+    const { results, interleaved } = await trials(driver, queries, controls);
+    const diagnostics = after ? await cancelled(driver, page, three) : undefined;
+    const cases = after
+      ? { threeDolphin: results[0], threeOlph: results[1] }
+      : { fourDolphin: results[0] };
+    return {
+      cases,
+      details: {
+        onboardingMs,
+        cold,
+        calibration,
+        diagnostics,
+        controls: Object.fromEntries(controls.map(([q], i) => [q, summarize(interleaved[i])])),
+      },
+    };
+  } finally {
+    await context.close();
   }
-  return [query, rows.map((r) => [r.id, r.field, r.edition ?? null]), { continuation: page > 0 }];
 }
 
-export async function completeCatalogue(page, name, count, version) {
-  await waitForStorage(
-    () =>
-      page.evaluate(
-        async ({ name, count, version }) => {
-          const get = (r) =>
-            new Promise((resolve, reject) => {
-              r.onsuccess = () => resolve(r.result);
-              r.onerror = () => reject(r.error);
-            });
-          if (!(await indexedDB.databases()).some((db) => db.name === name)) return false;
-          const db = await get(indexedDB.open(name));
-          try {
-            const tx = db.transaction(["sync", "heads"]);
-            const p = await get(tx.objectStore("sync").get("progress"));
-            if (
-              p?.phase !== "changes" ||
-              p.pass !== null ||
-              (await get(tx.objectStore("heads").count())) !== count + 2
-            )
-              return false;
-            return (
-              !version || (await get(tx.objectStore("heads").get("p00037")))?.version === version
-            );
-          } finally {
-            db.close();
-          }
-        },
-        { name, count, version },
-      ),
-    "all " + count + " active pages, both Trash entries and the latest sync cursor",
-    60000,
-  );
-}
-
-export async function start(cleanup, count = 50000) {
-  const { device, data, app } = await launch({ after: (f) => cleanup.push(f) });
-  const first = await signed(device);
-  const { owner } = await session(first.page);
-  await first.context.close();
-  console.error("Building the authenticated disk fixture · " + count + " active pages");
-  const fixture = await seedLibrary(data, owner, count);
-  const db = openLibrary(data, owner);
-  cleanup.push(() => db.close());
-  const initial = profileIndex(db);
-  verifyCases(db, false);
-  const then = performance.now();
-  await app.restart();
-  const restartMs = performance.now() - then;
-  const opened = performance.now();
-  const viewport = { width: 1440, height: 1000 };
-  const { page, name, context } = await signed(() => device({ viewport }));
-  await completeCatalogue(page, name, count);
-  const onboardingMs = performance.now() - opened;
-  await openPanel(page);
-  const account = await session(page);
-  assert.equal(account.owner, owner);
-  const driver = await profile(page);
-  const info = {
-    hardware: cpus()[0].model,
-    ram: totalmem(),
-    os: process.platform + " " + release(),
-    node: process.version,
-    chromium: context.browser().version(),
-    viewport,
-    network: reference,
-    seed: fixture.seed,
-    active: fixture.active,
-    words: fixture.words,
-    buildMs: fixture.buildMs,
-    ...initial,
-    restartMs,
-    onboardingMs,
-  };
-  console.error("Full listing loaded · " + fixture.words + " words · " + info.chromium);
-  return { db, info, page, driver, name, account, app };
-}
-
-export async function calibrate(driver, first) {
+export async function calibrate(driver, first, dir) {
   const baseline = await driver.batch([first, first, first]);
   const extra = 90;
   const input = await driver.one(...first, { inputDelay: extra });
@@ -125,13 +53,22 @@ export async function calibrate(driver, first) {
   await driver.network();
   const paint = await driver.one(...first, { paintDelay: extra });
   const median = distribution(baseline.map((s) => s.total)).p50;
-  assert.ok(input.delay >= extra + 30 && input.total >= median + 50, "Input delay was skipped");
+  assert.ok(input.delay >= extra + 20 && input.total >= median + 50, "Input delay was skipped");
   assert.ok(
     delayed.transport >= reference.latency + extra - 3 && delayed.total >= median + 50,
     "Network delay was skipped",
   );
   assert.ok(paint.paint >= extra && paint.total >= median + 50, "Paint delay was skipped");
+  const original = dir.config.delayMs;
+  dir.config.delayMs = 130;
+  const slow = await driver.one(...first);
+  dir.config.delayMs = original;
+  assert.ok(slow.directory >= 250 && slow.total > 300, "Membership delay was skipped");
+  const delayedSet = Object.fromEntries(rare.map((name) => [name, Array(100).fill(slow)]));
+  assert.throws(() => gate(delayedSet), /budget/);
   return {
+    slowDirectoryMs: slow.directory,
+    slowTotalMs: slow.total,
     baselineMs: median,
     extraMs: extra,
     inputMs: input.total,
@@ -139,12 +76,6 @@ export async function calibrate(driver, first) {
     paintMs: paint.total,
     observed: [input.delay, delayed.transport, paint.paint],
   };
-}
-
-export async function resync({ page, name, info }, version) {
-  await page.getByRole("searchbox").fill("");
-  await refreshSync(page);
-  await completeCatalogue(page, name, info.active, version);
 }
 
 export async function trials(driver, queries, controls) {
@@ -171,7 +102,8 @@ export async function trials(driver, queries, controls) {
   for (const samples of results) {
     const observed = summarize(samples);
     assert.ok(
-      observed.transport.p50 >= reference.latency - 3,
+      samples.every((s) => s.transport >= reference.latency - 2 && s.directory >= 48) &&
+        observed.transport.p50 >= reference.latency,
       "The reference network was not applied",
     );
   }

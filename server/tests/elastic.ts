@@ -172,6 +172,13 @@ function index(request: Request) {
       snapshot.state.tip !== state.tip
     )
       return null;
+    // Wildcard fields can verify many false positives on long, multi-valued
+    // reports. Exact trigrams narrow that work. The wildcard still verifies
+    // one contiguous match in a single fragment, including punctuation.
+    const points = Array.from(query);
+    const grams = new Set<string>();
+    for (let i = 0; i + 2 < points.length && grams.size < 16; i++)
+      grams.add(points.slice(i, i + 3).join(""));
     const result = await request<Matches>(
       "/library/_search?request_cache=false",
       {
@@ -179,7 +186,14 @@ function index(request: Request) {
         size: 4096,
         _source: false,
         sort: ["_doc"],
-        query: { wildcard: { normal: { value: "*" + query.replace(/[\\*?]/g, "\\$&") + "*" } } },
+        query: {
+          bool: {
+            filter: [
+              ...Array.from(grams, (gram) => ({ term: { grams: gram } })),
+              { wildcard: { normal: { value: "*" + query.replace(/[\\*?]/g, "\\$&") + "*" } } },
+            ],
+          },
+        },
       },
       "POST",
       2000,
@@ -230,11 +244,18 @@ function index(request: Request) {
             number_of_replicas: 0,
             refresh_interval: "-1",
             "index.queries.cache.enabled": false,
+            analysis: {
+              tokenizer: { triples: { type: "ngram", min_gram: 3, max_gram: 3 } },
+              analyzer: { triples: { type: "custom", tokenizer: "triples" } },
+            },
           },
           mappings: {
             _source: { enabled: false },
             dynamic: "strict",
-            properties: { normal: { type: "wildcard" } },
+            properties: {
+              normal: { type: "wildcard", copy_to: "grams" },
+              grams: { type: "text", analyzer: "triples", index_options: "docs", norms: false },
+            },
           },
         },
         "PUT",

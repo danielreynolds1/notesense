@@ -3,14 +3,17 @@ import { test } from "node:test";
 import { distribution, gate, mark, rare, timings, assertResults } from "./searchTrace.mjs";
 
 const expected = [
-  ["a", "worksheet", "first"],
-  ["b", "title", null],
+  ["a", "report", "first", "Study Dolphin"],
+  ["b", "title", null, "Dolphin"],
 ];
 const sample = {
   id: 1,
   generation: 7,
   before: 0,
   inputGeneration: 7,
+  finalGeneration: 7,
+  finalValue: "Dolphin",
+  query: "Dolphin",
   status: "online",
   rows: expected,
   bytes: 320,
@@ -19,13 +22,15 @@ const sample = {
   delay: 35,
   request: 60,
   service: 5,
-  sqlite: 1,
+  database: 1,
+  queue: 0.2,
+  directory: 3,
 };
 const event = (name, ts, extra = {}) => ({ pid: 7, tid: 2, name, ts, ...extra });
 const input = event(mark(1, "input"), 1000);
 const ready = event(mark(1, "ready-7"), 100000);
 const render = event("AnimationFrame::Render", 101000, { ph: "e", id2: { local: "result" } });
-const paint = event("Paint", 103000, { ph: "X", args: { data: { nodeName: "DIALOG" } } });
+const paint = event("Paint", 103000, { ph: "X", args: { data: { nodeName: "SECTION" } } });
 const presented = (frame = "result", ts = 111000) =>
   event("AnimationFrame::Presentation", ts, {
     id2: { local: frame },
@@ -35,13 +40,19 @@ const rendered = [input, ready, render, paint];
 
 test("require the visible identity, field, matching edition, generation and a fresh request", () => {
   assertResults(sample, expected);
+  assert.throws(() => assertResults(sample, expected, "elastic"), /round trip/);
   for (const fault of [
-    { rows: [["wrong", "worksheet", "first"], expected[1]] },
+    { rows: [["wrong", "report", "first"], expected[1]] },
     { rows: expected.slice(1) },
     { rows: expected.toReversed() },
-    { rows: [["a", "worksheet", "old"], expected[1]] },
+    { rows: [["a", "report", "old"], expected[1]] },
     { rows: [["a", "note", null], expected[1]] },
+    { rows: [["a", "report", "first", "private"], expected[1]] },
     { generation: 1 },
+    { finalGeneration: 9 },
+    { directory: undefined },
+    { queue: undefined },
+    { fallback: 0.1 },
     { status: "loading" },
     { requests: 0 },
     { transfer: 0 },
@@ -56,7 +67,10 @@ test("only the matching presented frame ends a trial, including the final 11 ms 
     request: 60,
     service: 5,
     transport: 55,
-    sqlite: 1,
+    database: 1,
+    queue: 0.2,
+    directory: 3,
+    secondary: 0,
     dom: 4,
     paint: 11,
     bytes: 320,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { assertResults, reference, trace } from "./searchTrace.mjs";
-import { button, openPanel } from "../connected/fixture.mjs";
+import { button } from "../connected/fixture.mjs";
 
 // Installed by the test in the unmodified production page. A mutation records
 // membership, never the end time. The trace reader verifies actual presentation.
@@ -20,7 +20,8 @@ function arm({ query, id, inputDelay, paintDelay, continuation }) {
     Array.from(list.children, (element) => [
       element.dataset.pageId,
       element.dataset.field,
-      element.dataset.edition ?? null,
+      element.dataset.revision ?? null,
+      element.querySelector("[data-excerpt]")?.textContent,
     ]);
   const startRows = read();
   performance.clearResourceTimings();
@@ -46,7 +47,7 @@ function arm({ query, id, inputDelay, paintDelay, continuation }) {
   const finish = () => {
     cleanup();
     const requests = performance
-      .getEntriesByName(location.origin + "/api/v1/search", "resource")
+      .getEntriesByName(location.origin + "/api/v2/search", "resource")
       // Aborted prefixes can also have a Resource Timing entry. Require a
       // single successful transfer as well as the exact final POST below.
       .filter((r) => r.startTime >= start - 0.1 && r.responseStatus === 200);
@@ -54,7 +55,7 @@ function arm({ query, id, inputDelay, paintDelay, continuation }) {
     const durations = Object.fromEntries(
       request?.serverTiming.map((e) => [e.name, e.duration]) ?? [],
     );
-    const rect = list.closest("dialog").getBoundingClientRect();
+    const rect = { top: 0, bottom: innerHeight };
     const visible = Array.from(list.children, (el) => {
       const r = el.getBoundingClientRect();
       return r.top < rect.bottom && r.bottom > rect.top && r.width > 0 && r.height > 0;
@@ -75,7 +76,11 @@ function arm({ query, id, inputDelay, paintDelay, continuation }) {
       requests: requests.length,
       delay: request?.startTime - start,
       request: request?.duration,
-      sqlite: durations.sqlite,
+      directory: durations.directory,
+      queue: durations.queue,
+      database: durations.database,
+      secondary: durations.secondary,
+      fallback: durations.fallback,
       service: durations.service,
       bytes: request?.encodedBodySize,
       transfer: request?.transferSize,
@@ -130,15 +135,14 @@ function arm({ query, id, inputDelay, paintDelay, continuation }) {
   window.searchTrial = result.promise;
 }
 
-export async function profile(page) {
+export async function profile(page, engine, link) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.enable");
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
-  const network = (latency = reference.latency) =>
-    cdp.send("Network.emulateNetworkConditions", { ...reference, latency });
-  await network();
+  await cdp.send("Network.emulateNetworkConditions", { ...reference, latency: 0 });
+  const network = link.network;
   await page.bringToFront();
-  if (!(await page.getByRole("searchbox").isVisible())) await openPanel(page);
+  await page.locator("ul[data-search-state=online]").waitFor({ state: "attached" });
   let serial = 0;
   async function type(
     query,
@@ -148,7 +152,7 @@ export async function profile(page) {
     const id = ++serial;
     const issued = [];
     const observe = (r) => {
-      if (r.url().endsWith("/api/v1/search")) issued.push(r.postDataJSON().query);
+      if (r.url().endsWith("/api/v2/search")) issued.push(r.postDataJSON().query);
     };
     page.on("request", observe);
     let sample;
@@ -166,7 +170,7 @@ export async function profile(page) {
       "The final query must go to the service exactly once",
     );
     try {
-      assertResults(sample, expected);
+      assertResults(sample, expected, engine);
       assert.equal(sample.obsolete, false);
     } catch (cause) {
       throw new Error("Unexpected trial " + JSON.stringify({ issued, sample }), { cause });

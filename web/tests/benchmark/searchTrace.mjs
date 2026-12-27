@@ -29,7 +29,16 @@ export function gate(results) {
   }
 }
 
-export function assertResults(sample, expected) {
+export function assertResults(sample, expected, engine = "postgres") {
+  assert.equal(sample.finalGeneration, sample.generation, "Obsolete final generation");
+  assert.equal(sample.finalValue, sample.query, "Obsolete final input");
+  for (const name of ["directory", "queue", "database", "service"])
+    assert.ok(Number.isFinite(sample[name]) && sample[name] >= 0, "Missing " + name);
+  if (["Dolphin", "olph"].includes(sample.query)) {
+    assert.equal(sample.fallback, undefined, "Unexpected fallback in a rare trial");
+    if (engine === "elastic") assert.ok(sample.secondary > 0, "Missing Elasticsearch round trip");
+    else assert.equal(sample.secondary, undefined, "Unexpected secondary request");
+  }
   assert.equal(sample.status, "online", "Not a complete online result");
   assert.ok(
     (sample.continuation
@@ -37,7 +46,7 @@ export function assertResults(sample, expected) {
       : sample.generation > sample.before) && sample.generation === sample.inputGeneration,
     "Obsolete result generation",
   );
-  assert.deepEqual(sample.rows, expected, "Wrong page IDs, order, fields or edition");
+  assert.deepEqual(sample.rows, expected, "Wrong page IDs, order, fields, revision or excerpts");
   assert.equal(sample.requests, 1, "Each trial must issue exactly one uncached final search");
   assert.ok(sample.bytes > 0 && sample.transfer > 0, "Missing network transfer");
 }
@@ -69,9 +78,17 @@ export function timings(events, sample) {
       e.pid === ready.pid && e.tid === ready.tid && e.ts >= ready.ts && (!next || e.ts < next.ts),
   );
   const paint = thread.find(
-    (e) => e.name === "Paint" && e.ph === "X" && /^DIALOG\b/.test(e.args?.data?.nodeName),
+    (e) => e.name === "Paint" && e.ph === "X" && /^SECTION\b/.test(e.args?.data?.nodeName),
   );
-  assert.ok(paint, "Correct results never painted");
+  assert.ok(
+    paint,
+    "Correct results never painted " +
+      sample.query +
+      " " +
+      JSON.stringify([
+        ...new Set(thread.filter((e) => e.name === "Paint").map((e) => e.args?.data?.nodeName)),
+      ]).slice(0, 500),
+  );
   const render = thread.findLast(
     (e) => e.name === "AnimationFrame::Render" && e.ph === "e" && e.ts <= paint.ts,
   );
@@ -89,12 +106,27 @@ export function timings(events, sample) {
   );
   const total = (frame.ts - start.ts) / 1000;
   assert.ok(total < 5000, "Timed out waiting for result presentation");
-  const { delay, request, service, sqlite, bytes, transfer } = sample;
+  const {
+    delay,
+    request,
+    service,
+    directory,
+    queue,
+    database,
+    secondary = 0,
+    bytes,
+    transfer,
+  } = sample;
   const transport = request - service;
   const dom = (ready.ts - start.ts) / 1000 - delay - request;
   const paintMs = (frame.ts - ready.ts) / 1000;
   assert.ok(
-    delay >= 0 && request >= 0 && service >= sqlite && sqlite >= 0 && paintMs >= 0 && dom >= -1,
+    delay >= 0 &&
+      request >= 0 &&
+      service + 0.1 >= database + queue + directory + secondary &&
+      database >= 0 &&
+      paintMs >= 0 &&
+      dom >= -1,
     "Inconsistent trace clocks",
   );
   return {
@@ -103,7 +135,10 @@ export function timings(events, sample) {
     request,
     transport,
     service,
-    sqlite,
+    directory,
+    queue,
+    database,
+    secondary,
     dom,
     paint: paintMs,
     bytes,
