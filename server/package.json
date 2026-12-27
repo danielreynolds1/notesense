@@ -11,6 +11,7 @@
     "restore": "node dist/src/admin.js restore",
     "bench:directory": "pnpm run build && node with-postgres.mjs dist/tests/permissions.js",
     "bench:index": "pnpm run build && node with-postgres.mjs dist/tests/measure.js",
+    "bench:recovery": "pnpm run build && node with-postgres.mjs dist/tests/recovery.js",
     "bench:readers": "pnpm run build && node with-postgres.mjs dist/tests/readers.js",
     "build": "node build.mjs",
     "start": "node dist/src/main.js",

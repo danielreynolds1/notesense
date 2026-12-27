@@ -114,7 +114,12 @@ try {
   const results = Object.fromEntries(
     Object.entries(measured).map(([name, runs]) => [
       name,
-      Object.fromEntries(Object.entries(runs).map(([k, v]) => [k, summarize(v)])),
+      Object.fromEntries(
+        Object.entries(runs).map(([k, v]) => [
+          k,
+          { ...summarize(v), totalsMs: v.map((sample) => sample.total) },
+        ]),
+      ),
     ]),
   );
   console.log(

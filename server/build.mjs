@@ -13,6 +13,7 @@ await build({
     "tests/measure.ts",
     "tests/permissions.ts",
     "tests/readers.ts",
+    "tests/recovery.ts",
   ]),
   bundle: true,
   loader: { ".html": "text", ".md": "text", ".woff": "dataurl" },

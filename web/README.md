@@ -271,6 +271,8 @@ Use Node 26, pnpm 12, Playwright Chromium and local SSD storage. Install both pa
 
 ```sh
 pnpm --dir ../server install --frozen-lockfile
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
 pnpm run build:connected
 pnpm run test:connected
 export NOTESENSE_ELASTICSEARCH_HOME=/absolute/path/to/elasticsearch-9.6.0
@@ -279,7 +281,7 @@ pnpm run bench:search
 
 The [driver](tests/benchmark/runSearch.mjs) uses one 50,000-page PostgreSQL fixture and an independent result oracle. It compares native trigram search with a refreshed Elasticsearch wildcard index, an exact trigram prefilter and PostgreSQL verification, including the correction and grant withdrawal. The foreground browser loads only the first authorised batch. A relay adds 25 ms in each direction. Chromium caps bandwidth at 20 Mbit/s down and 5 Mbit/s up. Two authenticated directory calls each have a 25 ms delay.
 
-[Trace checks](tests/benchmark/searchTrace.mjs) match the last trusted input, the result generation, all ordered identities, fields, excerpts and revisions, the result region paint and its Chromium presentation frame. A timeout, lost sample, wrong row, unexpected fallback or unrounded p95 of 200 ms or more fails the gate. See the [controlled measurements and deployment limits](../openspec/changes/add-shared-analysis-storage-and-search/verification.md).
+[Trace checks](tests/benchmark/searchTrace.mjs) match the last trusted input, the result generation, all ordered identities, fields, excerpts and revisions, the result region paint and its Chromium presentation frame. A timeout, lost sample, wrong row, unexpected fallback or unrounded p95 of 200 ms or more fails the gate. The final JSON includes each trial’s input-to-presentation time in `totalsMs`, in run order within each case. See the [controlled measurements and deployment limits](../openspec/changes/add-shared-analysis-storage-and-search/verification.md).
 
 `pnpm run test:release` builds both packages and runs the standalone workflow, production connected tests and timed comparison. `pnpm run check` runs the local suites and trace checks without a live tenant or Elasticsearch.
 
