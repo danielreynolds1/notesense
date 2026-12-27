@@ -30,6 +30,8 @@ def provision():
         "archive-writer",
         "journal",
         "monitor-journal",
+        "setup-journal",
+        "recovery-journal",
         "test-trust",
         "installation",
         "preview",

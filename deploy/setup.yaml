@@ -32,7 +32,7 @@ spec:
             limits: {cpu: "2", memory: 1Gi}
           envFrom:
             - secretRef: {name: installation}
-            - secretRef: {name: journal}
+            - secretRef: {name: setup-journal}
           env:
             - {name: HOME, value: /tmp}
             - name: NOTESENSE_DATABASE

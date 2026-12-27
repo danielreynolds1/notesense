@@ -165,13 +165,11 @@ def provision():
             "NOTESENSE_JOURNAL_SECRET": key("journalsecret"),
         },
     )
-    # The lab shares synthetic journal credentials within the journal
-    # endpoint. Production uses an additional read-only policy for this job.
-    monitor_journal = get("secret", "journal")["data"]
-    secret(
-        "monitor-journal",
-        {k: base64.b64decode(v).decode() for k, v in monitor_journal.items()},
-    )
+    # Synthetic credentials are scoped to the separate journal endpoint.
+    # Production assigns each of these Secret names a distinct IAM policy.
+    journal = get("secret", "journal")["data"]
+    for name in ["setup-journal", "monitor-journal", "recovery-journal"]:
+        secret(name, {k: base64.b64decode(v).decode() for k, v in journal.items()})
     secret("test-trust", {"ca.crt": root})
     secret("converter-secret", {"token": key("converter-token")})
     cert, private = certificate(

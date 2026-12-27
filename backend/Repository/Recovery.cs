@@ -155,11 +155,17 @@ public sealed class Recovery(IJournalStore store, Database settings, Checkpoint 
             await Preview(db, state);
             Require(await db.Value<bool>("SELECT EXISTS (SELECT FROM recovery WHERE next_epoch=$1 AND seal=$2)", next.Epoch, approvedSeal), "forbidden");
             Require(state.Position == trusted.Position && state.Tip == trusted.Tip, "unavailable");
+            // Reject premature activation before another full scan and index build.
+            // Check again immediately before switching the external checkpoint.
+            var after = trusted with { Identity = next };
+            var staged = await store.Read(Journal.HeadName, db.Token);
+            Require(staged != null, "unavailable");
+            var prior = JsonSerializer.Deserialize<Checkpoint>(staged.Value, Json);
+            Require(prior == after || prior == (trusted with { Fence = approvedSeal }), "unavailable");
             await Replay.VerifyHistory(db, journal, trusted, state);
             await Integrity.Verify(db);
             Require(await Replay.Seal(db) == approvedSeal, "unavailable");
             await Projection.Rebuild(db);
-            var after = trusted with { Identity = next };
             var current = await store.Read(Journal.HeadName, db.Token);
             Require(current != null, "unavailable");
             // If the process died after the conditional write, only the same

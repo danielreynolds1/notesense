@@ -58,6 +58,7 @@ def monitor():
         ["deploy/check-health.sh", NS],
         cwd=ROOT,
         env=dict(os.environ, BACKUP_MAX_AGE_SECONDS="1"),
+        check=False,
         capture_output=True,
         text=True,
     )

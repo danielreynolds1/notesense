@@ -20,6 +20,8 @@ RESTORED = "notesense-rehearsal"
 FIXTURE = "ns-fixtures"
 PG = "notesense-pg"
 CLUSTER = os.environ["K3D_CLUSTER"]
+if not __debug__:
+    raise RuntimeError("The drill requires enabled assertions")
 TENANT = "22222222-2222-4222-8222-222222222222"
 assert re.fullmatch("ns-[a-z0-9-]+", CLUSTER)
 assert Path(os.environ["KUBECONFIG"]).resolve() == DIR / "config"
@@ -30,6 +32,7 @@ def run(*args, data=None, check=True, env=None, timeout=300):
     result = subprocess.run(
         args,
         input=data,
+        check=False,
         capture_output=True,
         text=True,
         cwd=ROOT,

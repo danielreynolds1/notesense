@@ -6,7 +6,9 @@ public static class Integrity
 {
     private static async Task None(Db db, string violations)
     {
-        Require(!await db.Value<bool>("SELECT EXISTS (" + violations + ")"), "unavailable");
+        // Healthy repositories exhaust the scan. Planning EXISTS for the first
+        // failure can produce a quadratic nested loop across pages and reports.
+        Require(await db.Value<bool>("SELECT count(*)=0 FROM (" + violations + ") violations"), "unavailable");
     }
 
     private static async Task Reports(Db db)
