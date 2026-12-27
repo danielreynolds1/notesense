@@ -12,6 +12,60 @@ All 33 connected tests passed with the HTTP adapter, including snapshot recovery
 
 **Production approval withheld.** The controlled runs use synthetic tenants and synthetic reports. No representative Microsoft Entra tenant, workload assignments or approved external cluster were available. The local performance gate and the Kubernetes recovery drill do not satisfy that requirement. The [deployment guide](../../../deploy/README.md) and [production acceptance checklist](../../../backend/identity.md#production-acceptance) carry the same decision.
 
+### Representative Entra checks
+
+| Required evidence | Status |
+| --- | --- |
+| Separate reader and workload registrations, consent, app roles and rejected mixed credentials | Unverified in tenant |
+| Direct and nested memberships, overlapping grants, group overage and a decisive membership on a later Graph page | Unverified in tenant |
+| Token renewal across replicas, throttling, revocation and failed renewal | Unverified in tenant |
+| 100 or more browser trials for each of four-hit `Dolphin`, three-hit `Dolphin` and three-hit `olph` with a measured 50 ms client round trip | No live p95 values |
+| Site-specific access policies, independent storage failure domains, archive retention and recovery rehearsal | Unverified on target infrastructure |
+
+Do not switch production traffic until every row has reviewed evidence. Use a representative protected installation and fresh directory resolution for every operation. Reject any wrong or timed-out result, or an unrounded nearest-rank p95 of 200 ms or more for any case. Keep only redacted measurements with the release record.
+
+## Clean checkout on 27 December 2026
+
+A fresh, independent shallow clone at `3beb32b` contained neither retired server files nor previous dependency or build directories. It stayed clean after the checks. Versions were macOS 27.3 arm64, .NET SDK 10.0.302, local .NET 10.0.10, Linux container runtime 10.0.16, Node 26.15.1, pnpm 12.30.1, Chromium 161.0.8219.4, Docker 29.6.1 and OpenSpec 2.4.2. The test database and object store were disposable. All 525 counted tests passed with no skips.
+
+| Check | Outcome |
+| --- | --- |
+| Frozen package installs, peers, locked NuGet restore and Release compilation | Passed with no build warnings or errors |
+| .NET tests against real PostgreSQL, standby and versioned storage | 29 passed |
+| HTTP integration with Elasticsearch enabled | 21 passed |
+| Connected editor with the REST-published fixtures | 33 passed |
+| Frontend units, browser tests and trace controls | 177 + 262 + 3 passed |
+| Multi-tab, standalone restart, offline editing, Unicode and converter reference checks | Passed |
+| .NET formatting, frontend formatting, lint and type checking | Passed |
+| Management OpenAPI and 22 examples | Passed |
+| Linux API, converter and maintenance image inspection | Passed, including seven converter tests repeated without network and command-line smoke checks |
+| Strict OpenSpec validation | 16 existing specs and this change passed |
+| External production checks | Outstanding as listed above |
+
+The [offline audit](../../../integration/audit-search.mjs) rechecked the stored trials from the clean checkout. Negative controls rejected an incorrect revision, a shortened total, a missing secondary lookup, smoke-only evidence and a pending journal position.
+
+## Reproduce the local checks
+
+Use a clean checkout, Docker, OpenSSL, Bash, curl, jq, uv and the pinned SDK. Install Chromium through Playwright. Set `NOTESENSE_ELASTICSEARCH_HOME` to a verified, extracted Elasticsearch 9.6.0 distribution. Run the following from the root. The browser measurement should be run separately on an idle host. The [cluster driver](../../../integration/cluster/README.md) is a separate destructive test restricted to its own disposable deployment.
+
+```sh
+pnpm --dir integration install --frozen-lockfile
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web peers check
+pnpm --dir web exec playwright install chromium
+pnpm --dir web run build:connected
+(cd backend && dotnet format --no-restore --verify-no-changes)
+pnpm --dir integration run test:contract
+pnpm --dir integration run test:dotnet
+pnpm --dir integration run test:api
+pnpm --dir web run check
+(cd web && node tests/reference/export.mjs && node tests/reference/unicode.mjs)
+(cd web && node tests/benchmark/release.mjs)
+pnpm --dir web run test:connected
+integration/images.sh
+openspec validate --all --strict --no-interactive
+```
+
 ## Controlled browser and search comparison
 
 **Use PostgreSQL for serving.** Native `pg_trgm` plus a literal recheck had the lower p95 in every case. Elasticsearch adds a second index and a freshness dependency. Its test-only adapter never supplies the authority to display a result. A separate PostgreSQL process checked the authorised results, including changes to versions, grants, private notes and fallback while the secondary was stale.
