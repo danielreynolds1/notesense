@@ -12,10 +12,10 @@ import {
   isolated,
   openStore,
   operatorFixture,
-  repositoryServer,
   tenant,
   testGroup,
 } from "../../../server/dist/tests/service.js";
+import { startProcess } from "./process.mjs";
 import { openReview } from "../../operator/review.mjs";
 import { bearingWithSetup } from "../fixtures/bearing.mjs";
 
@@ -157,18 +157,20 @@ export async function launch(t, { seed, transport } = {}) {
     : await (await openStore(database, tenant)).end();
   async function start(candidates, settings = {}) {
     await app?.close();
-    app = await repositoryServer({
-      database,
-      history,
-      tenant,
-      provider: dir.provider,
-      webRoot: resolve("dist"),
-      operator: operator.options,
-      ...(candidates && { candidates }),
-      ...settings,
-    });
-    url = await app.listen({ host: "127.0.0.1", port: 0 });
-    if (transport) url = transport(url);
+    app = await startProcess(
+      new URL(dir.provider.directory.endpoint).origin,
+      {
+        database,
+        history,
+        tenant,
+        webRoot: resolve("dist"),
+        operator: operator.options,
+        ...(candidates && { candidates }),
+        ...settings,
+      },
+      transport,
+    );
+    url = app.url;
     dir.provider.origin = url;
   }
   await start();
@@ -248,6 +250,7 @@ export async function launch(t, { seed, transport } = {}) {
     publish,
     grants,
     install,
+    operator,
     inspect,
     get url() {
       return url;

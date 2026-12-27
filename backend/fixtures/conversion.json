@@ -1,0 +1,2751 @@
+{
+  "bearing.html": {
+    "layout": {
+      "version": 1,
+      "bounds": {
+        "left": -432,
+        "top": 0,
+        "right": 432,
+        "bottom": 507.008
+      },
+      "drawings": [
+        {
+          "kind": "run",
+          "text": "Bearing",
+          "colour": "#202337",
+          "size": 32,
+          "bounds": {
+            "left": -400,
+            "right": -275.552,
+            "top": 32,
+            "bottom": 75.80799999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 32,
+          "bounds": {
+            "left": -275.552,
+            "right": -267.232,
+            "top": 32,
+            "bottom": 75.80799999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "vibration",
+          "colour": "#202337",
+          "size": 32,
+          "bounds": {
+            "left": -267.232,
+            "right": -122.08000000000001,
+            "top": 32,
+            "bottom": 75.80799999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "VIB-17",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -400,
+            "right": -351.12,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -351.12,
+            "right": -346.96,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "·",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -346.96,
+            "right": -342.67199999999997,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -342.67199999999997,
+            "right": -338.51199999999994,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Run",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -338.51199999999994,
+            "right": -308.78399999999993,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -308.78399999999993,
+            "right": -304.6239999999999,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "3",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -304.6239999999999,
+            "right": -295.4719999999999,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -295.4719999999999,
+            "right": -291.3119999999999,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "·",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -291.3119999999999,
+            "right": -287.0239999999999,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -287.0239999999999,
+            "right": -282.86399999999986,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Sensor",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -282.86399999999986,
+            "right": -231.21599999999987,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -231.21599999999987,
+            "right": -227.05599999999987,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "A",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -227.05599999999987,
+            "right": -216.83199999999988,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -216.83199999999988,
+            "right": -212.67199999999988,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "on",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -212.67199999999988,
+            "right": -193.10399999999987,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -193.10399999999987,
+            "right": -188.94399999999987,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "the",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -188.94399999999987,
+            "right": -164.25599999999986,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -164.25599999999986,
+            "right": -160.09599999999986,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "drive-end",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -160.09599999999986,
+            "right": -88.46399999999986,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -88.46399999999986,
+            "right": -84.30399999999986,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "bearing",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -84.30399999999986,
+            "right": -25.999999999999858,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "2.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -400,
+            "right": -386.56,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Held",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -372,
+            "right": -337.152,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -337.152,
+            "right": -332.99199999999996,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "shaft",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -332.99199999999996,
+            "right": -295.18399999999997,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -295.18399999999997,
+            "right": -291.02399999999994,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "speed",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -291.02399999999994,
+            "right": -245.63199999999995,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -245.63199999999995,
+            "right": -241.47199999999995,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "at",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -241.47199999999995,
+            "right": -226.71999999999994,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -226.71999999999994,
+            "right": -222.55999999999995,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "1,800",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -222.55999999999995,
+            "right": -181.66399999999993,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -181.66399999999993,
+            "right": -177.50399999999993,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "rpm.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -177.50399999999993,
+            "right": -141.80799999999994,
+            "top": 121.19999999999997,
+            "bottom": 143.10399999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "3.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -400,
+            "right": -386.56,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Recorded",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -372,
+            "right": -300.672,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -300.672,
+            "right": -296.512,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "velocity",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -296.512,
+            "right": -239.808,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -239.808,
+            "right": -235.648,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "for",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -235.648,
+            "right": -213.856,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -213.856,
+            "right": -209.696,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "100",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -209.696,
+            "right": -182.24,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -182.24,
+            "right": -178.08,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "s.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -178.08,
+            "right": -166.12800000000001,
+            "top": 146.10399999999998,
+            "bottom": 168.00799999999998
+          }
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "top": 171.00799999999998,
+            "right": 400,
+            "bottom": 172.00799999999998
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "top": 376.008,
+            "right": 400,
+            "bottom": 377.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "top": 171.00799999999998,
+            "right": -399,
+            "bottom": 377.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 399,
+            "top": 171.00799999999998,
+            "right": 400,
+            "bottom": 377.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": -80,
+            "top": 171.00799999999998,
+            "bottom": 172.00799999999998
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": -80,
+            "top": 256.008,
+            "bottom": 257.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": -399,
+            "top": 171.00799999999998,
+            "bottom": 257.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -81,
+            "right": -80,
+            "top": 171.00799999999998,
+            "bottom": 257.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "image",
+          "bounds": {
+            "left": -393,
+            "top": 178.00799999999998,
+            "right": -273,
+            "bottom": 250.00799999999998
+          },
+          "asset": "image-0",
+          "alt": "Bearing velocity in mm/s over 100 s, peaking at 60 s"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -80,
+            "right": 400,
+            "top": 171.00799999999998,
+            "bottom": 257.008
+          },
+          "colour": "#deefff"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -80,
+            "right": 400,
+            "top": 171.00799999999998,
+            "bottom": 172.00799999999998
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -80,
+            "right": 400,
+            "top": 256.008,
+            "bottom": 257.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -80,
+            "right": -79,
+            "top": 171.00799999999998,
+            "bottom": 257.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 399,
+            "right": 400,
+            "top": 171.00799999999998,
+            "bottom": 257.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "run",
+          "text": "RMS",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 109.43199999999999,
+            "right": 143.832,
+            "top": 178.00799999999998,
+            "bottom": 199.91199999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 143.832,
+            "right": 147.992,
+            "top": 178.00799999999998,
+            "bottom": 199.91199999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "velocity",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 147.992,
+            "right": 210.56799999999998,
+            "top": 178.00799999999998,
+            "bottom": 199.91199999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Drive",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 86.536,
+            "right": 126.104,
+            "top": 199.91199999999998,
+            "bottom": 221.81599999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 126.104,
+            "right": 130.264,
+            "top": 199.91199999999998,
+            "bottom": 221.81599999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": "end",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 130.264,
+            "right": 159.01600000000002,
+            "top": 199.91199999999998,
+            "bottom": 221.81599999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 159.01600000000002,
+            "right": 163.17600000000002,
+            "top": 199.91199999999998,
+            "bottom": 221.81599999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": "2.8",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 163.17600000000002,
+            "right": 185.76800000000003,
+            "top": 199.91199999999998,
+            "bottom": 221.81599999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 185.76800000000003,
+            "right": 189.92800000000003,
+            "top": 199.91199999999998,
+            "bottom": 221.81599999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": "mm/s",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 189.92800000000003,
+            "right": 233.46400000000003,
+            "top": 199.91199999999998,
+            "bottom": 221.81599999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Free",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 90,
+            "right": 122.64,
+            "top": 221.81599999999997,
+            "bottom": 243.71999999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 122.64,
+            "right": 126.8,
+            "top": 221.81599999999997,
+            "bottom": 243.71999999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": "end",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 126.8,
+            "right": 155.552,
+            "top": 221.81599999999997,
+            "bottom": 243.71999999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 155.552,
+            "right": 159.712,
+            "top": 221.81599999999997,
+            "bottom": 243.71999999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": "1.9",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 159.712,
+            "right": 182.304,
+            "top": 221.81599999999997,
+            "bottom": 243.71999999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 182.304,
+            "right": 186.464,
+            "top": 221.81599999999997,
+            "bottom": 243.71999999999997
+          }
+        },
+        {
+          "kind": "run",
+          "text": "mm/s",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 186.464,
+            "right": 230,
+            "top": 221.81599999999997,
+            "bottom": 243.71999999999997
+          }
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": -80,
+            "top": 257.008,
+            "bottom": 258.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": -80,
+            "top": 376.008,
+            "bottom": 377.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": -399,
+            "top": 257.008,
+            "bottom": 377.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -81,
+            "right": -80,
+            "top": 257.008,
+            "bottom": 377.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "run",
+          "text": "The",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -393,
+            "right": -365.192,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -365.192,
+            "right": -361.032,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": "peak",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -361.032,
+            "right": -326.77599999999995,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -326.77599999999995,
+            "right": -322.61599999999993,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": "vibration",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -322.61599999999993,
+            "right": -258.90399999999994,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -258.90399999999994,
+            "right": -254.74399999999994,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": "occurred",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -254.74399999999994,
+            "right": -188.05599999999993,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -188.05599999999993,
+            "right": -183.89599999999993,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": "at",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -183.89599999999993,
+            "right": -169.14399999999992,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -169.14399999999992,
+            "right": -164.98399999999992,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": "60",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -164.98399999999992,
+            "right": -146.67999999999992,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -146.67999999999992,
+            "right": -142.51999999999992,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "run",
+          "text": "s.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -142.51999999999992,
+            "right": -130.56799999999993,
+            "top": 264.008,
+            "bottom": 285.912
+          }
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -80,
+            "right": 400,
+            "top": 257.008,
+            "bottom": 258.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -80,
+            "right": 400,
+            "top": 376.008,
+            "bottom": 377.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -80,
+            "right": -79,
+            "top": 257.008,
+            "bottom": 377.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 399,
+            "right": 400,
+            "top": 257.008,
+            "bottom": 377.008
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "image",
+          "bounds": {
+            "left": -400,
+            "top": 387.008,
+            "right": -240,
+            "bottom": 475.008
+          },
+          "asset": "image-1",
+          "alt": "Sensor A on the bearing housing"
+        }
+      ],
+      "regions": [
+        {
+          "key": "vibration-trace",
+          "bounds": {
+            "left": -393,
+            "top": 178.00799999999998,
+            "right": -273,
+            "bottom": 250.00799999999998
+          }
+        },
+        {
+          "key": "bearing-rms",
+          "bounds": {
+            "left": -80,
+            "right": 400,
+            "top": 257.008,
+            "bottom": 377.008
+          }
+        }
+      ]
+    },
+    "fragments": [
+      "Bearing vibration",
+      "VIB-17 · Run 3 · Sensor A on the drive-end bearing",
+      "2.",
+      "Held shaft speed at 1,800 rpm.",
+      "3.",
+      "Recorded velocity for 100 s.",
+      "RMS velocity",
+      "Drive end 2.8 mm/s",
+      "Free end 1.9 mm/s",
+      "The peak vibration occurred at 60 s."
+    ],
+    "images": [
+      {
+        "width": 120,
+        "height": 72,
+        "rgba": "32f9a2200bceba6c574c53e57db19e6c65b8eddcade8a1cf09d5d3fddd876c1c"
+      },
+      {
+        "width": 160,
+        "height": 88,
+        "rgba": "92d8d362df544be20e182237dc65ad9c7654231eb14eec2ced843a31dd8ad2c5"
+      }
+    ],
+    "warnings": []
+  },
+  "correction.md": {
+    "layout": {
+      "version": 1,
+      "bounds": {
+        "left": -432,
+        "top": 0,
+        "right": 432,
+        "bottom": 700.7999999999998
+      },
+      "drawings": [
+        {
+          "kind": "run",
+          "text": "Bearing",
+          "colour": "#202337",
+          "size": 32,
+          "bounds": {
+            "left": -400,
+            "right": -275.552,
+            "top": 32,
+            "bottom": 75.80799999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 32,
+          "bounds": {
+            "left": -275.552,
+            "right": -267.232,
+            "top": 32,
+            "bottom": 75.80799999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "vibration",
+          "colour": "#202337",
+          "size": 32,
+          "bounds": {
+            "left": -267.232,
+            "right": -122.08000000000001,
+            "top": 32,
+            "bottom": 75.80799999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 32,
+          "bounds": {
+            "left": -122.08000000000001,
+            "right": -113.76000000000002,
+            "top": 32,
+            "bottom": 75.80799999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "review",
+          "colour": "#202337",
+          "size": 32,
+          "bounds": {
+            "left": -113.76000000000002,
+            "right": -7.936000000000021,
+            "top": 32,
+            "bottom": 75.80799999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "VIB-17",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -400,
+            "right": -351.12,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -351.12,
+            "right": -346.96,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "·",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -346.96,
+            "right": -342.67199999999997,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -342.67199999999997,
+            "right": -338.51199999999994,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Run",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -338.51199999999994,
+            "right": -308.78399999999993,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -308.78399999999993,
+            "right": -304.6239999999999,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "3",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -304.6239999999999,
+            "right": -295.4719999999999,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -295.4719999999999,
+            "right": -291.3119999999999,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "·",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -291.3119999999999,
+            "right": -287.0239999999999,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -287.0239999999999,
+            "right": -282.86399999999986,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Corrected",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -282.86399999999986,
+            "right": -208.83199999999985,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -208.83199999999985,
+            "right": -204.67199999999985,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "time",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -204.67199999999985,
+            "right": -170.78399999999985,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -170.78399999999985,
+            "right": -166.62399999999985,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "scale",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -166.62399999999985,
+            "right": -129.15199999999984,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -129.15199999999984,
+            "right": -124.99199999999985,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "for",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -124.99199999999985,
+            "right": -103.19999999999985,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -103.19999999999985,
+            "right": -99.03999999999985,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "sensor",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -99.03999999999985,
+            "right": -48.511999999999844,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -48.511999999999844,
+            "right": -44.35199999999985,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "run",
+          "text": "A",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -44.35199999999985,
+            "right": -34.127999999999844,
+            "top": 90.8,
+            "bottom": 112.704
+          }
+        },
+        {
+          "kind": "image",
+          "bounds": {
+            "left": -400,
+            "top": 121.19999999999999,
+            "right": 400,
+            "bottom": 361.2
+          },
+          "asset": "image-0",
+          "alt": "Bearing velocity in mm/s over 200 s, peaking at 120 s"
+        },
+        {
+          "kind": "run",
+          "text": "The",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -400,
+            "right": -372.192,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -372.192,
+            "right": -368.032,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": "peak",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -368.032,
+            "right": -333.77599999999995,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -333.77599999999995,
+            "right": -329.61599999999993,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": "vibration",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -329.61599999999993,
+            "right": -265.90399999999994,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -265.90399999999994,
+            "right": -261.7439999999999,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": "occurred",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -261.7439999999999,
+            "right": -195.05599999999993,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -195.05599999999993,
+            "right": -190.89599999999993,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": "at",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -190.89599999999993,
+            "right": -176.14399999999992,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -176.14399999999992,
+            "right": -171.98399999999992,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": "120",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -171.98399999999992,
+            "right": -144.5279999999999,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -144.5279999999999,
+            "right": -140.3679999999999,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": "s.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -140.3679999999999,
+            "right": -128.4159999999999,
+            "top": 361.2,
+            "bottom": 383.104
+          }
+        },
+        {
+          "kind": "run",
+          "text": "1.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -400,
+            "right": -386.56,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Shaft",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -372,
+            "right": -333.072,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -333.072,
+            "right": -328.912,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": "speed",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -328.912,
+            "right": -283.52,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -283.52,
+            "right": -279.35999999999996,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": "held",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -279.35999999999996,
+            "right": -246.47999999999996,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -246.47999999999996,
+            "right": -242.31999999999996,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": "at",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -242.31999999999996,
+            "right": -227.56799999999996,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -227.56799999999996,
+            "right": -223.40799999999996,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": "1,800",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -223.40799999999996,
+            "right": -182.51199999999994,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -182.51199999999994,
+            "right": -178.35199999999995,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": "rpm.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -178.35199999999995,
+            "right": -142.65599999999995,
+            "top": 391.59999999999997,
+            "bottom": 413.50399999999996
+          }
+        },
+        {
+          "kind": "run",
+          "text": "2.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -400,
+            "right": -386.56,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": "The",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -372,
+            "right": -344.192,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -344.192,
+            "right": -340.032,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": "corrected",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -340.032,
+            "right": -268.43199999999996,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -268.43199999999996,
+            "right": -264.27199999999993,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": "recording",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -264.27199999999993,
+            "right": -191.61599999999993,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -191.61599999999993,
+            "right": -187.45599999999993,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": "duration",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -187.45599999999993,
+            "right": -122.99199999999993,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -122.99199999999993,
+            "right": -118.83199999999994,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": "is",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -118.83199999999994,
+            "right": -107.03999999999994,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -107.03999999999994,
+            "right": -102.87999999999994,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": "200",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -102.87999999999994,
+            "right": -75.42399999999994,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -75.42399999999994,
+            "right": -71.26399999999994,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": "s.",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -71.26399999999994,
+            "right": -59.31199999999994,
+            "top": 424.99999999999994,
+            "bottom": 446.90399999999994
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Both",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -380,
+            "right": -344.256,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -344.256,
+            "right": -340.09599999999995,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "channels",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -340.09599999999995,
+            "right": -272.9599999999999,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -272.9599999999999,
+            "right": -268.7999999999999,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "use",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -268.7999999999999,
+            "right": -242.2239999999999,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -242.2239999999999,
+            "right": -238.0639999999999,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "the",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -238.0639999999999,
+            "right": -213.37599999999992,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -213.37599999999992,
+            "right": -209.21599999999992,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "same",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -209.21599999999992,
+            "right": -168.59199999999993,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -168.59199999999993,
+            "right": -164.43199999999993,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "velocity",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -164.43199999999993,
+            "right": -107.72799999999994,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -107.72799999999994,
+            "right": -103.56799999999994,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "units",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -103.56799999999994,
+            "right": -66.22399999999993,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": ".",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -66.22399999999993,
+            "right": -61.935999999999936,
+            "top": 458.3999999999999,
+            "bottom": 480.3039999999999
+          }
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "top": 458.3999999999999,
+            "right": -397,
+            "bottom": 488.7999999999999
+          },
+          "colour": "#9a9db4"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": 0,
+            "top": 488.7999999999999,
+            "bottom": 489.7999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": 0,
+            "top": 524.1999999999999,
+            "bottom": 525.1999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": -399,
+            "top": 488.7999999999999,
+            "bottom": 525.1999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -1,
+            "right": 0,
+            "top": 488.7999999999999,
+            "bottom": 525.1999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "run",
+          "text": "Bearing",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -393,
+            "right": -330.776,
+            "top": 495.7999999999999,
+            "bottom": 517.7039999999998
+          }
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 0,
+            "right": 400,
+            "top": 488.7999999999999,
+            "bottom": 489.7999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 0,
+            "right": 400,
+            "top": 524.1999999999999,
+            "bottom": 525.1999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 0,
+            "right": 1,
+            "top": 488.7999999999999,
+            "bottom": 525.1999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 399,
+            "right": 400,
+            "top": 488.7999999999999,
+            "bottom": 525.1999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "run",
+          "text": "RMS",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 7,
+            "right": 41.400000000000006,
+            "top": 495.7999999999999,
+            "bottom": 517.7039999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 41.400000000000006,
+            "right": 45.56,
+            "top": 495.7999999999999,
+            "bottom": 517.7039999999998
+          }
+        },
+        {
+          "kind": "run",
+          "text": "velocity",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 45.56,
+            "right": 108.13600000000001,
+            "top": 495.7999999999999,
+            "bottom": 517.7039999999998
+          }
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": 0,
+            "top": 525.1999999999999,
+            "bottom": 526.1999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": 0,
+            "top": 560.5999999999999,
+            "bottom": 561.5999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": -399,
+            "top": 525.1999999999999,
+            "bottom": 561.5999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -1,
+            "right": 0,
+            "top": 525.1999999999999,
+            "bottom": 561.5999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "run",
+          "text": "Drive",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -393,
+            "right": -353.432,
+            "top": 532.1999999999999,
+            "bottom": 554.1039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -353.432,
+            "right": -349.272,
+            "top": 532.1999999999999,
+            "bottom": 554.1039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "end",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -349.272,
+            "right": -320.52,
+            "top": 532.1999999999999,
+            "bottom": 554.1039999999999
+          }
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 0,
+            "right": 400,
+            "top": 525.1999999999999,
+            "bottom": 526.1999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 0,
+            "right": 400,
+            "top": 560.5999999999999,
+            "bottom": 561.5999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 0,
+            "right": 1,
+            "top": 525.1999999999999,
+            "bottom": 561.5999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 399,
+            "right": 400,
+            "top": 525.1999999999999,
+            "bottom": 561.5999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "run",
+          "text": "2.8",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 7,
+            "right": 29.592000000000002,
+            "top": 532.1999999999999,
+            "bottom": 554.1039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 29.592000000000002,
+            "right": 33.752,
+            "top": 532.1999999999999,
+            "bottom": 554.1039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "mm/s",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 33.752,
+            "right": 77.28800000000001,
+            "top": 532.1999999999999,
+            "bottom": 554.1039999999999
+          }
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": 0,
+            "top": 561.5999999999999,
+            "bottom": 562.5999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": 0,
+            "top": 596.9999999999999,
+            "bottom": 597.9999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -400,
+            "right": -399,
+            "top": 561.5999999999999,
+            "bottom": 597.9999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": -1,
+            "right": 0,
+            "top": 561.5999999999999,
+            "bottom": 597.9999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "run",
+          "text": "Free",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -393,
+            "right": -360.36,
+            "top": 568.5999999999999,
+            "bottom": 590.5039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -360.36,
+            "right": -356.2,
+            "top": 568.5999999999999,
+            "bottom": 590.5039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "end",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -356.2,
+            "right": -327.448,
+            "top": 568.5999999999999,
+            "bottom": 590.5039999999999
+          }
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 0,
+            "right": 400,
+            "top": 561.5999999999999,
+            "bottom": 562.5999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 0,
+            "right": 400,
+            "top": 596.9999999999999,
+            "bottom": 597.9999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 0,
+            "right": 1,
+            "top": 561.5999999999999,
+            "bottom": 597.9999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "rect",
+          "bounds": {
+            "left": 399,
+            "right": 400,
+            "top": 561.5999999999999,
+            "bottom": 597.9999999999999
+          },
+          "colour": "#98a0af"
+        },
+        {
+          "kind": "run",
+          "text": "1.9",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 7,
+            "right": 29.592000000000002,
+            "top": 568.5999999999999,
+            "bottom": 590.5039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 29.592000000000002,
+            "right": 33.752,
+            "top": 568.5999999999999,
+            "bottom": 590.5039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "mm/s",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": 33.752,
+            "right": 77.28800000000001,
+            "top": 568.5999999999999,
+            "bottom": 590.5039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "<b>Sensor A</b>",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -400,
+            "right": -256,
+            "top": 607.9999999999999,
+            "bottom": 629.9039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "<span>",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -400,
+            "right": -345.328,
+            "top": 638.3999999999999,
+            "bottom": 660.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "Drive-end",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -345.328,
+            "right": -271.856,
+            "top": 638.3999999999999,
+            "bottom": 660.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": " ",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -271.856,
+            "right": -267.69599999999997,
+            "top": 638.3999999999999,
+            "bottom": 660.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "mount",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -267.69599999999997,
+            "right": -217.50399999999996,
+            "top": 638.3999999999999,
+            "bottom": 660.3039999999999
+          }
+        },
+        {
+          "kind": "run",
+          "text": "</span>",
+          "colour": "#202337",
+          "size": 16,
+          "bounds": {
+            "left": -217.50399999999996,
+            "right": -156.87999999999997,
+            "top": 638.3999999999999,
+            "bottom": 660.3039999999999
+          }
+        }
+      ],
+      "regions": [
+        {
+          "key": "vibration-trace",
+          "bounds": {
+            "left": -400,
+            "top": 121.19999999999999,
+            "right": 400,
+            "bottom": 361.2
+          }
+        },
+        {
+          "key": "bearing-rms",
+          "bounds": {
+            "left": -400,
+            "top": 361.2,
+            "right": 400,
+            "bottom": 383.59999999999997
+          }
+        }
+      ]
+    },
+    "fragments": [
+      "Bearing vibration review",
+      "VIB-17 · Run 3 · Corrected time scale for sensor A",
+      "The peak vibration occurred at 120 s.",
+      "1.",
+      "Shaft speed held at 1,800 rpm.",
+      "2.",
+      "The corrected recording duration is 200 s.",
+      "Both channels use the same velocity units.",
+      "Bearing",
+      "RMS velocity",
+      "Drive end",
+      "2.8 mm/s",
+      "Free end",
+      "1.9 mm/s",
+      "<b>Sensor A</b>",
+      "<span>Drive-end mount</span>"
+    ],
+    "images": [
+      {
+        "width": 800,
+        "height": 240,
+        "rgba": "49acbdbf64d2c9fdab357f472eb0778421cbccfaa93620eafb992d52bc1df4ed"
+      }
+    ],
+    "warnings": [
+      "Kept link labels without navigation.",
+      "Raw HTML in Markdown is shown as literal text."
+    ]
+  },
+  "empty.md": {
+    "error": "This document is empty."
+  },
+  "nul.html": {
+    "error": "Expected a UTF-8 text document."
+  },
+  "utf8.md": {
+    "error": "Save the document as UTF-8 before importing."
+  },
+  "deep.html": {
+    "error": "Reduce the document to 50,000 nodes and 64 levels of nesting."
+  }
+}

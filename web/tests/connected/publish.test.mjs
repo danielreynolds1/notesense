@@ -3,22 +3,24 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  serviceFixture,
   dynamics,
   testGroup,
   operatorCommand,
   temporary,
 } from "../../../server/dist/tests/service.js";
+import { launch } from "./fixture.mjs";
+import { signIn } from "./reader.mjs";
 import { openReview } from "../../operator/review.mjs";
 import { bearingWithSetup } from "../fixtures/bearing.mjs";
 
 test("a publisher reviews the complete bearing report, an administrator grants access, and the reader can revisit both editions", async (t) => {
-  const { operator, signIn, client } = await serviceFixture(t, false);
+  const app = await launch(t),
+    { operator } = app;
   const dir = temporary(t),
     file = join(dir, "bearing.html");
   writeFileSync(file, bearingWithSetup());
-  const sam = client(await signIn("Sam")),
-    mei = client(await signIn("Mei"));
+  const sam = (await signIn(app, "Sam")).read,
+    mei = (await signIn(app, "Mei")).read;
   function environment(credentials) {
     const path = join(dir, credentials.id);
     writeFileSync(path, JSON.stringify(credentials), { mode: 0o600 });
