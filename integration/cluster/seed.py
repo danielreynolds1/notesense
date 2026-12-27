@@ -3,9 +3,15 @@
 # ///
 """Seed a quiescent k3d test repository. Never connect to a supplied application URL."""
 
-from install import job_manifest
-from lab import *
+import base64
+import json
+import os
+import secrets
+import subprocess
 import sys
+
+from install import job_manifest
+from lab import DIR, PG, ROOT, apply, forward, get, key, kubectl, wait, wait_job
 
 
 def seed():

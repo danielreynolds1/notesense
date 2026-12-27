@@ -20,6 +20,7 @@ const server = http
       { host: "127.0.0.1", port: 8080, path: req.url, method: req.method, headers, agent: false },
       (reply) => {
         if (injection === "lost" && reply.statusCode === 200) {
+          console.log("Withheld committed reply");
           reply.resume();
           return;
         }
@@ -32,7 +33,9 @@ const server = http
     if (injection === "partial") {
       const parts = [];
       for await (const chunk of req) parts.push(chunk);
-      api.write(Buffer.concat(parts).subarray(0, 128));
+      api.write(Buffer.concat(parts).subarray(0, 128), () =>
+        console.log("Forwarded first 128 bytes"),
+      );
     } else req.pipe(api);
   })
   .listen(8081);

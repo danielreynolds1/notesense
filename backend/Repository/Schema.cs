@@ -95,8 +95,7 @@ public static class Schema
                 AND current_setting('synchronous_commit') IN ('on','remote_apply')
                 AND current_setting('wal_level') IN ('replica','logical')
                 AND current_setting('server_encoding')='UTF8'
-                AND ($1 OR (current_setting('synchronous_standby_names')<>''
-                            AND EXISTS (SELECT 1 FROM pg_stat_ssl WHERE pid=pg_backend_pid() AND ssl)))
+                AND ($1 OR current_setting('synchronous_standby_names')<>'')
                 AND EXISTS (SELECT 1 FROM pg_extension WHERE extname='pg_trgm')
                 AND EXISTS (SELECT 1 FROM pg_index WHERE indexrelid=to_regclass('public.fragment_infix')
                             AND indisvalid AND indisready AND indrelid=to_regclass('public.fragments')

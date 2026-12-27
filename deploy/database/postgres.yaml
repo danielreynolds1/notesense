@@ -59,6 +59,10 @@ spec:
         login: true
         connectionLimit: 28
         passwordSecret: {name: db-check}
+      - name: ns_monitor
+        login: true
+        connectionLimit: 3
+        passwordSecret: {name: db-monitor}
       - name: ns_restore
         login: true
         inherit: false

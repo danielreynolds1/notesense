@@ -3,11 +3,28 @@
 # ///
 """Overlay synthetic identity and probe routing on the unmodified release images."""
 
-from lab import *
-from database import status
+import base64
 import io
-import tarfile
+import secrets
 import sys
+import tarfile
+from pathlib import Path
+
+from database import status
+from lab import (
+    FIXTURE,
+    NS,
+    ROOT,
+    apply,
+    certificate,
+    get,
+    key,
+    kubectl,
+    load,
+    secret,
+    wait,
+    wait_job,
+)
 
 GATEWAY = "notesense-ingress"
 PROBE = "notesense-probe:test"
@@ -20,8 +37,9 @@ CONSTRAINED = {
 }
 
 
-def gateway():
-    apply({"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": GATEWAY}})
+def gateway(namespace=NS):
+    ingress = namespace + "-ingress"
+    apply({"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": ingress}})
     archive = io.BytesIO()
     with tarfile.open(fileobj=archive, mode="w:gz") as tgz:
         for source in ["cluster/gateway.mjs", "directory.mjs"]:
@@ -37,7 +55,7 @@ def gateway():
             "metadata": {"name": "synthetic-issuer"},
             "binaryData": {"probe.tgz": base64.b64encode(archive.getvalue()).decode()},
         },
-        GATEWAY,
+        ingress,
     )
     cert, private = certificate(
         "test-issuer", ["login.microsoftonline.com", "graph.microsoft.com"]
@@ -45,10 +63,10 @@ def gateway():
     secret(
         "directory-tls",
         {"tls.crt": cert, "tls.key": private},
-        GATEWAY,
+        ingress,
         kind="kubernetes.io/tls",
     )
-    secret("gateway", {"DRILL_KEY": key("drill")}, GATEWAY)
+    secret("gateway", {"DRILL_KEY": key("drill")}, ingress)
     selector = {"app": "notesense-gateway"}
     apply(
         [
@@ -78,6 +96,12 @@ def gateway():
                                 "-ec",
                                 "cd /tmp && tar xzf /fixture/probe.tgz && exec node gateway.mjs",
                             ],
+                            "env": [
+                                {
+                                    "name": "DRILL_SERVICE",
+                                    "value": "notesense." + namespace + ".svc",
+                                }
+                            ],
                             "envFrom": [{"secretRef": {"name": "gateway"}}],
                             "readinessProbe": {
                                 "tcpSocket": {"port": 8443},
@@ -102,14 +126,14 @@ def gateway():
                 },
             },
         ],
-        GATEWAY,
+        ingress,
     )
     kubectl(
         "wait",
         "--for=condition=Ready",
         "pod/gateway",
         "--timeout=90s",
-        namespace=GATEWAY,
+        namespace=ingress,
     )
 
 
@@ -122,8 +146,12 @@ def trust(pod):
     pod["volumes"].append({"name": "trust", "secret": {"secretName": "test-trust"}})
 
 
-def policy():
+def policy(namespace=NS):
     converter, api, clients = load("network")
+    ingress = namespace + "-ingress"
+    api["spec"]["ingress"][0]["from"][0]["namespaceSelector"]["matchLabels"][
+        "kubernetes.io/metadata.name"
+    ] = ingress
     # The probe binds only this test port. The actual Kestrel listener stays
     # behind the same Service and the converter has its unmodified policy.
     api["spec"]["ingress"][0]["ports"].append({"port": 8081, "protocol": "TCP"})
@@ -138,14 +166,14 @@ def policy():
             },
             {
                 "namespaceSelector": {
-                    "matchLabels": {"kubernetes.io/metadata.name": GATEWAY}
+                    "matchLabels": {"kubernetes.io/metadata.name": ingress}
                 },
                 "podSelector": {"matchLabels": {"app": "notesense-gateway"}},
             },
         ],
         "ports": [{"port": p, "protocol": "TCP"} for p in [9000, 8443]],
     }
-    apply([api, converter, clients])
+    apply([api, converter, clients], namespace)
 
 
 def job_manifest(command, name):
@@ -167,14 +195,14 @@ def setup():
     print("Verified setup at position", result["position"], flush=True)
 
 
-def workloads():
+def workloads(namespace=NS):
     service, api, budget, *converter = load("workloads")
     service["spec"]["ports"][0]["targetPort"] = "witness"
     pod = api["spec"]["template"]["spec"]
     trust(pod)
     pod["hostAliases"] = [
         {
-            "ip": get("service", "issuer", GATEWAY)["spec"]["clusterIP"],
+            "ip": get("service", "issuer", namespace + "-ingress")["spec"]["clusterIP"],
             "hostnames": ["login.microsoftonline.com", "graph.microsoft.com"],
         }
     ]
@@ -182,6 +210,7 @@ def workloads():
     pod["containers"].append(
         {
             "name": "witness",
+            "lifecycle": {"preStop": {"sleep": {"seconds": 5}}},
             "image": PROBE,
             "imagePullPolicy": "Never",
             "securityContext": CONSTRAINED,

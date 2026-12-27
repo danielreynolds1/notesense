@@ -3,10 +3,24 @@
 # ///
 """Test-only S3 endpoints and secrets. Everything lives in a throwaway k3d cluster."""
 
-from lab import *
+import base64
+
 import boto3
-from botocore.exceptions import ClientError
 from botocore.config import Config
+from botocore.exceptions import ClientError
+from lab import (
+    DIR,
+    FIXTURE,
+    NS,
+    TENANT,
+    apply,
+    certificate,
+    forward,
+    get,
+    key,
+    kubectl,
+    secret,
+)
 
 RUSTFS = "rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620"
 
@@ -127,7 +141,7 @@ def provision():
             "region": "us-east-1",
         },
     )
-    for role in ["setup", "api", "check", "restore"]:
+    for role in ["setup", "api", "check", "restore", "monitor"]:
         secret(
             "db-" + role,
             {"username": "ns_" + role, "password": key("db-" + role)},
@@ -150,6 +164,13 @@ def provision():
             "NOTESENSE_JOURNAL_ACCESS": key("journalaccess", 10),
             "NOTESENSE_JOURNAL_SECRET": key("journalsecret"),
         },
+    )
+    # The lab shares synthetic journal credentials within the journal
+    # endpoint. Production uses an additional read-only policy for this job.
+    monitor_journal = get("secret", "journal")["data"]
+    secret(
+        "monitor-journal",
+        {k: base64.b64decode(v).decode() for k, v in monitor_journal.items()},
     )
     secret("test-trust", {"ca.crt": root})
     secret("converter-secret", {"token": key("converter-token")})

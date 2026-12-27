@@ -1,0 +1,43 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Render only in a separate namespace. Supply site-specific object storage
+# URLs, read-only source credentials and the verified backup identifier.
+resources:
+  - ../database
+  - source.yaml
+patches:
+  - target: {kind: Cluster, name: notesense-pg}
+    patch: |-
+      - op: replace
+        path: /spec/bootstrap
+        value:
+          recovery:
+            source: original
+            database: notesense
+            owner: ns_setup
+            secret: {name: db-setup}
+            recoveryTarget:
+              backupID: REPLACE_BACKUP_ID
+              targetImmediate: true
+      - op: add
+        path: /spec/externalClusters
+        value:
+          - name: original
+            plugin:
+              name: barman-cloud.cloudnative-pg.io
+              parameters:
+                barmanObjectName: original-archive
+                serverName: notesense-pg
+  - target: {kind: ObjectStore, name: notesense-archive}
+    patch: |-
+      - op: replace
+        path: /spec/configuration/destinationPath
+        value: s3://notesense-physical/REPLACE_UNIQUE_NEW_PREFIX
+  - target: {kind: ScheduledBackup, name: notesense-daily}
+    patch: |-
+      - op: replace
+        path: /spec/immediate
+        value: false
+      - op: add
+        path: /spec/suspend
+        value: true

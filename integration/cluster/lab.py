@@ -4,18 +4,19 @@ import base64
 import contextlib
 import json
 import os
-from pathlib import Path
 import re
 import secrets
 import subprocess
 import time
 import uuid
+from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DIR = Path(os.environ["NS_LAB"]).resolve()
 NS = "notesense"
+RESTORED = "notesense-rehearsal"
 FIXTURE = "ns-fixtures"
 PG = "notesense-pg"
 CLUSTER = os.environ["K3D_CLUSTER"]

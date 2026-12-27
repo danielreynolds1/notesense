@@ -3,11 +3,11 @@
 # ///
 """Apply the checked-in operator resources with smaller disposable nodes."""
 
-from lab import *
+from lab import NS, PG, apply, get, load, wait
 
 
 def manifests():
-    archive, database, schedule, network = load("postgres")
+    archive, database, schedule, network = load("database/postgres")
     archive["spec"]["configuration"]["endpointURL"] = "https://archive.ns-fixtures.svc"
     spec = database["spec"]
     spec["resources"] = {

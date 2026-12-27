@@ -29,7 +29,11 @@ export async function signIn(app, name = "Sam", target = app.url) {
       ...(data && { body: JSON.stringify(data) }),
     });
     const rawPayload = Buffer.from(await result.arrayBuffer());
-    assert.equal(result.status, status, path + " " + rawPayload.toString("utf8", 0, 200));
+    assert.equal(
+      result.status,
+      status,
+      path.split("?")[0] + " " + rawPayload.toString("utf8", 0, 200),
+    );
     assert.equal(result.headers.get("cache-control"), "private, no-store");
     return { rawPayload, headers: result.headers, json: () => JSON.parse(rawPayload) };
   };

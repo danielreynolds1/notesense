@@ -31,7 +31,7 @@ try
                 Console.WriteLine(JsonSerializer.Serialize(result, Json));
                 break;
             }
-        case ["setup"] or ["drain"] or ["checkpoint"] or ["rebuild"]:
+        case ["setup"] or ["drain"] or ["checkpoint"] or ["rebuild"] or ["monitor"]:
             {
                 var database = Database.Load();
                 using var store = S3Journal.Load(database.Development);
@@ -48,6 +48,26 @@ try
                 if (args[0] == "setup") await journal.Initialize(db);
                 if (args[0] == "drain") await journal.Drain(db);
                 var checkpoint = (await journal.Verify(db)).Point;
+                if (args[0] == "monitor")
+                {
+                    await store.CheckVersioning(shutdown.Token);
+                    // A busy writer can be between SQL commit and remote CAS.
+                    // Fail only if a confirmed head cannot catch this sample.
+                    long position = (await Schema.Read(db)).Position;
+                    if (checkpoint.Position < position)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(10), shutdown.Token);
+                        checkpoint = (await journal.Verify(db)).Point;
+                    }
+                    Require(checkpoint.Position >= position, "unavailable");
+                    Require(await db.Value<bool>("""
+                        SELECT last_archived_time >= clock_timestamp()-interval '5 minutes'
+                            AND (last_failed_time IS NULL OR last_failed_time<=last_archived_time)
+                        FROM pg_stat_archiver
+                        """), "unavailable");
+                    Console.WriteLine("{\"healthy\":true}");
+                    break;
+                }
                 if (args[0] == "checkpoint")
                 {
                     await store.CheckVersioning(shutdown.Token);
@@ -67,7 +87,7 @@ try
                 break;
             }
         default:
-            Console.Error.WriteLine("Expected identity, setup, checkpoint, drain, rebuild, restore, fence or activate.");
+            Console.Error.WriteLine("Expected identity, setup, checkpoint, monitor, drain, rebuild, restore, fence or activate.");
             return 2;
     }
     return 0;

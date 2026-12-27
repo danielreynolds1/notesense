@@ -3,7 +3,10 @@
 # ///
 """Verify a real surge and drain against the configured connection budget."""
 
-from lab import *
+import time
+from pathlib import Path
+
+from lab import apply, get, kubectl
 from verify import permissions, sql
 
 apply(

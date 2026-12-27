@@ -14,8 +14,10 @@ assert.equal(resolve(env.KUBECONFIG), resolve(lab, "config"));
 const ctx = execFileSync("kubectl", ["config", "current-context"], { encoding: "utf8" }).trim();
 assert.match(ctx, /^k3d-ns-[a-z0-9-]+$/);
 assert.equal(ctx, "k3d-" + env.K3D_CLUSTER);
+const namespace = env.DRILL_NAMESPACE;
+assert.ok(["notesense", "notesense-rehearsal"].includes(namespace));
 export function kube(...args) {
-  return execFileSync("kubectl", ["--context=" + ctx, "-n", "notesense", ...args], {
+  return execFileSync("kubectl", ["--context=" + ctx, "-n", namespace, ...args], {
     encoding: "utf8",
     timeout: 150000,
   }).trim();

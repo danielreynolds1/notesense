@@ -3,9 +3,12 @@
 # ///
 """Probe actual Service routes, SQL privileges, operating limits and quorum."""
 
-from lab import *
+import json
+import subprocess
+
 from database import status
-from install import GATEWAY, PROBE, CONSTRAINED
+from install import CONSTRAINED, GATEWAY, PROBE
+from lab import FIXTURE, NS, PG, apply, get, kubectl
 
 
 def sql(query, primary=None, namespace=NS):

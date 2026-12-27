@@ -47,13 +47,23 @@ public sealed record Database(string Connection, Installation Identity, bool Dev
         return options;
     }
 
+    // Check TLS on the newly opened connection while still the login role.
+    // SET ROLE used by recovery jobs hides that login's pg_stat_ssl row.
+    internal async Task CheckTransport(Db db)
+    {
+        if (!Development)
+            Require(await db.Value<bool>("SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()"), "unavailable");
+    }
+
     public async Task<Db> Direct(CancellationToken token, int commandTimeout = 30)
     {
         var connection = new NpgsqlConnection(Configure().ConnectionString);
         try
         {
             await connection.OpenAsync(token);
-            return new Db(connection, token) { CommandTimeout = commandTimeout };
+            var db = new Db(connection, token) { CommandTimeout = commandTimeout };
+            await CheckTransport(db);
+            return db;
         }
         catch { await connection.DisposeAsync(); throw; }
     }
@@ -147,7 +157,9 @@ public sealed class Pool : IAsyncDisposable
         builder.UsePhysicalConnectionInitializer(_ => throw new InvalidOperationException(), async connection =>
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            await initialise(new Db(connection, timeout.Token));
+            var db = new Db(connection, timeout.Token);
+            await database.CheckTransport(db);
+            await initialise(db);
         });
         source = builder.Build();
     }

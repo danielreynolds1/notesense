@@ -67,7 +67,7 @@ http
         const response = await new Promise((resolve, reject) => {
           const send = http.request(
             {
-              host: "notesense.notesense.svc",
+              host: process.env.DRILL_SERVICE ?? "notesense.notesense.svc",
               port: 80,
               agent: false,
               path,
@@ -76,6 +76,9 @@ http
             },
             resolve,
           );
+          const connecting = setTimeout(() => send.destroy(), 1500);
+          send.on("socket", (socket) => socket.once("connect", () => clearTimeout(connecting)));
+          send.on("close", () => clearTimeout(connecting));
           send.setTimeout(50000, () => send.destroy());
           send.on("error", reject);
           send.end(body);
@@ -92,8 +95,11 @@ http
       }
       throw new Error("target not selected");
     } catch {
-      res.writeHead(502);
-      res.end("test gateway failed");
+      res.writeHead(502, {
+        "cache-control": "private, no-store",
+        "content-type": "application/json",
+      });
+      res.end(JSON.stringify({ code: "transport" }));
     }
   })
   .listen(8080, "127.0.0.1");

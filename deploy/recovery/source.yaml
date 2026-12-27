@@ -1,0 +1,18 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: original-archive
+spec:
+  configuration:
+    destinationPath: s3://notesense-physical/production
+    endpointURL: https://archive.example.invalid
+    endpointCA: {name: archive-ca, key: ca.crt}
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId: {name: archive-reader, key: access}
+      secretAccessKey: {name: archive-reader, key: secret}
+      region: {name: archive-reader, key: region}
+    wal:
+      maxParallel: 4
+    data:
+      jobs: 2

@@ -1,10 +1,13 @@
 -- The application owner installs the schema. CNPG manages all logins and
 -- grants ns_restore membership of ns_setup with inheritance disabled.
 REVOKE ALL ON DATABASE notesense FROM PUBLIC;
-GRANT CONNECT ON DATABASE notesense TO ns_api,ns_check,ns_restore;
+GRANT CONNECT ON DATABASE notesense TO ns_api,ns_check,ns_restore,ns_monitor;
 GRANT TEMP ON DATABASE notesense TO ns_api;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public,login TO ns_api,ns_check;
+GRANT USAGE ON SCHEMA public TO ns_monitor;
+GRANT SELECT ON repository,history TO ns_monitor;
+GRANT SELECT (position) ON outbox TO ns_monitor;
 
 GRANT SELECT ON repository,history,analyses,grants,people,pages,reports,resources,
     layers,items,personal,events,fragments TO ns_api,ns_check;
