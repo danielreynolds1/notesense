@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>NoteSense</RootNamespace>
+    <AssemblyName>NoteSense.$(MSBuildProjectName)</AssemblyName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.Text.Json" />
+    <Using Include="System.Text.Json.Nodes.JsonObject" Alias="Obj" />
+    <Using Include="System.Text.Json.Nodes.JsonArray" Alias="Arr" />
+    <Using Include="System.Text.Json.Nodes.JsonNode" Alias="Node" />
+    <Using Include="NoteSense.Wire" Static="true" />
+  </ItemGroup>
+</Project>

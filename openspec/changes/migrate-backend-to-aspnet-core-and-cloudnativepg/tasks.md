@@ -5,7 +5,7 @@
 - [x] 1.1 Capture the [v2 protocol](../../../web/src/repository/protocol.ts) as reader request, response, error and binary fixtures. Run them against the current server and record a passing baseline.
 - [x] 1.2 Separate the connected editor tests from in-process Fastify calls. Exercise the current service through an HTTP process adapter with a disposable PostgreSQL database and controllable local identity provider. Verify shutdown after both success and failure.
 - [x] 1.3 Export test-only reference outputs for the HTML bearing report, sensor image, Markdown correction and invalid inputs. Check that repeated exports agree on geometry, anchors, text fragments and decoded pixels independently of generated IDs.
-- [ ] 1.4 Add the pinned .NET 10 solution, API, converter, maintenance job and test projects with locked dependencies. Document local setup and verify locked restore, build and test from a clean checkout.
+- [x] 1.4 Add the pinned .NET 10 solution, API, converter, maintenance job and test projects with locked dependencies. Document local setup and verify locked restore, build and test from a clean checkout.
 
 ## 2. Create a fresh repository and durable write path
 
