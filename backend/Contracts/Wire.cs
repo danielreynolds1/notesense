@@ -12,9 +12,12 @@ public sealed class Fault(string code, int? status = null, string? field = null)
     public string? Field { get; } = field;
     public int Status { get; } = status ?? code switch
     {
-        "sign_in" => 401, "forbidden" => 403, "missing" => 404,
+        "sign_in" => 401,
+        "forbidden" => 403,
+        "missing" => 404,
         "stale" or "epoch" or "replay" or "cursor" => 409,
-        "busy" or "unavailable" => 503, _ => 400
+        "busy" or "unavailable" => 503,
+        _ => 400
     };
 }
 
@@ -24,7 +27,9 @@ public static class Wire
     public const long SafeInteger = 9_007_199_254_740_991;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
-        AllowDuplicateProperties = false, PropertyNameCaseInsensitive = false, MaxDepth = 96,
+        AllowDuplicateProperties = false,
+        PropertyNameCaseInsensitive = false,
+        MaxDepth = 96,
         NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict
     };
     private static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false, MaxDepth = 96 };

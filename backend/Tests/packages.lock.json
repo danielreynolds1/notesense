@@ -199,7 +199,8 @@
         "dependencies": {
           "AWSSDK.S3": "[4.1.100.2, )",
           "NoteSense.Contracts": "[1.0.0, )",
-          "Npgsql": "[10.0.4, )"
+          "Npgsql": "[10.0.4, )",
+          "System.Threading.RateLimiting": "[10.0.9, )"
         }
       },
       "AWSSDK.S3": {
@@ -229,6 +230,12 @@
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "10.0.0"
         }
+      },
+      "System.Threading.RateLimiting": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.9, )",
+        "resolved": "10.0.9",
+        "contentHash": "VgZO8VEK/bX89MGJS3SQ0IhGfM8tMnCBIoXuKqTQ/jB7L3phQY2mKUdg6/W1LtIZkkE6EC0EjEowGbk5VFgH8Q=="
       }
     }
   }
