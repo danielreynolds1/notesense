@@ -152,3 +152,15 @@ The [search scenarios](../../../web/tests/connected/search.test.mjs) used 100 ac
 | Jo | None |
 
 Text containing an image tag stayed plain text. No resource was fetched and no code ran. Deleted and unfinished notes were excluded. Keyboard navigation reached a second batch and restored the selected row on return. Revocation invalidated its continuation. A delayed private result could not survive a superseding request, source switch or identity change. An unavailable search showed a connection message, and an obsolete report match was checked again before opening.
+
+## Publication and recovery
+
+The [recovery rehearsal](../../../web/tests/connected/recovery.test.mjs) published VIB-17, granted both groups, recorded Shared and Only me annotations and took a live snapshot with three display resources. It then saved Mei's calibration reminder, published the Markdown correction and withdrew Dynamics. The original listener was stopped and unreachable. Recovery replayed all three later journal entries into a separate empty PostgreSQL database, verified the resources and rebuilt the search projection.
+
+| Fresh reader | Direct page and search after restore |
+| --- | --- |
+| Mei | Identical to the authorised pre-shutdown view. Both revisions opened. Search found the Shared observation, her private calibration and the latest correction. The phrase in Sam's private note stayed absent. |
+| Dual member | Retained Test access to the Shared observation and the latest report. Neither private note contributed to the view or excerpts. |
+| Sam and Jo | No list entry, search result or direct page. Restoring the older snapshot did not revive the Dynamics grant. |
+
+The restored service first ran read-only. It declined writes, and the retired v1 protocol returned 404. When writes resumed with fresh sessions the previous epoch's request was rejected, and a new observation was immediately searchable. The previous private database format is also rejected by the server's store tests. Loading the plain web build without a repository passed the offline editor restart, document, tab and failure-recovery checks.
