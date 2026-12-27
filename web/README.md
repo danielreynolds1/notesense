@@ -2,7 +2,7 @@
 
 Use NoteSense to review engineering analyses. Circle a peak on a graph, highlight a measurement in a table or write an observation beside an image. The report stays read-only beneath your annotation layers.
 
-This editor saves pages in one browser. The [shared repository contract](../docs/analysis-repository.md) describes planned group access and private notes. Hiding a local layer changes what you see. Locking it protects against accidental edits. Neither makes the notes private.
+**This browser** saves personal pages on this device. A [connected installation](../server/README.md) also offers **Analyses** for [shared reports](../docs/analysis-repository.md). Hiding or locking a layer is a display preference. Choose **Only me** when creating an analysis layer for a private observation.
 
 NoteSense opens the last editable page in this browser. On first use you get a blank, unbounded **Untitled page**. No account or note service is required. A first stroke, finished text box, layer change or page rename saves this automatic blank. **New page** keeps a new page even when empty.
 
@@ -29,57 +29,31 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 - Open the title to see the problem in the page list. **Recover as a copy** opens the readable previous save under a new ID with just its own editions. A damaged resource can affect both saves if both use it. Unsupported layouts, invalid references and damaged notes stay protected even on hidden layers. If neither save is readable, keep the site data and open another page. A newer release may be needed.
 - To remove the current page, wait for **Saved locally**, open the title and choose **Move to Trash**. Check the name and identifying details before confirming. To undo removal, open **Trash** in the page list and choose **Restore**. The original ID and both saves return. Each page expires 30 days (720 hours) after its own removal. If the app was closed, cleanup runs when it can next access storage.
 
-## Use an account on more than one device
+## Open shared analyses
 
-Open the title and choose **Sign in** on a [connected installation](../server/README.md). Check the name and account identifier. **This browser** and **Account** have their own lists, last page, zoom and selected revision. Signing in leaves the browser pages private. An automatic blank is temporary in either library. A saved page created in **Account** joins its outgoing queue immediately.
+Start the browser-only editor with `pnpm run dev` from [Development](#development). To use the service instead, build both packages, [initialise PostgreSQL and configure sign-in](../server/README.md), then start the service behind its configured HTTPS origin. The connected editor still starts on your local page. Open the page title, choose **Analyses**, allow the sign-in window and sign in with your organisation. An empty repository shows **No analyses available**. Only authorised operators can publish a report, issue a correction or change group grants.
 
-1. In **This browser**, open a saved worksheet and wait for **Saved locally**. Open the title, choose **Copy to account** and check the page, save time and destination. **Cancel** leaves both libraries alone. **Copy page** creates an independent, editable account copy and opens it after the local save. Copy each page you choose this way. If the ID already exists, cancel or choose **Copy with a new ID**. Return to **This browser** to check the unchanged original.
-2. An account copy includes the accepted revisions, original files, layouts and embedded images. Originals may include private content or discarded markup missing from the preview. For a new account import or replacement, review the same disclosure before choosing **Create page** or **Add revision**. Preview and cancellation stay on this device.
-3. After the first connected visit, open a page to download its contents. Let the save finish. Disconnect, draw a stroke, complete a text box and wait for **Saved locally**. Close the tab, reopen the same site in the same profile while offline and check the edits. Only downloaded pages are available offline. The editor saves each finished change and the information needed to send it together. Reconnect to resume. Check sync before relying on a second device.
-4. If the session expires, the unlocked device can still edit its downloaded pages. Choose **Sign in again** as the same owner to resume transfers. A different login has its own library. **Sign out** locks the previous account in every tab and preserves unsent work. Offline sign-out finishes server revocation on reconnect.
-5. On shared computers use separate browser profiles. Anyone with profile or device access may be able to read local storage outside the editor. To reduce what stays on the device, finish your saves, close other account tabs, switch to **This browser** and open **Offline storage**. Choose **Remove downloads**. This keeps the title listing and skips pages in use, pending changes and unresolved conflicts. **Sign out** before leaving. Clearing site data can destroy unsent work and browser-only originals.
+Choose a row by analysis, title and page ID. Use **Background revision** to revisit an earlier edition. Open the title again to return to the list, sign out or switch to **This browser**. A local page with the same name stays separate. There is no account migration, download, copy to another library or shared Trash. Old pending uploads are ignored.
 
-### Read the two save indicators
+### Choose who can read your next mark
 
-The first line describes the open page on this device. **Temporary page**, **Finish text to save**, **Saving**, **Saved locally**, **Save failed** and **Read-only** have the same meaning in both libraries. Open the indicator to see outstanding local saves on other pages. Keep the tab open for an unfinished or failed save.
+1. Open **VIB-17** as Sam. The graph opens in **Pan**. Choose **Add Shared layer** before circling the peak. Check the author, audience and layer in the header. The destination remains visible when you close the panel. Tab to **Open layers** to return.
+2. Select the circle, choose **Attach to anchor** and select `vibration-trace`. Add an **Only me** layer, then type “Check the sensor mount” and finish the box. Attach it to the same graph. The destination only affects new items. The layer's author and audience are fixed.
+3. Open the same page as Mei. Sam's Shared layer is read-only. Hide or reorder it, then show it again. This only changes your view. Create your own Shared layer and mark a table row. Each author can use the same layer name. Only the author can rename or remove their layer, and removal requires confirmation.
+4. Back as Sam, choose **Refresh**. Check the circle and Mei's mark. Switch revisions and check the graph anchor. A centre at 60% across the graph stays at 60% without changing the size of a mark. A missing anchor shows a warning for visible affected notes and uses the [placement fallback](#how-annotations-follow-a-correction).
+5. Correct the private label and erase your circle on the earlier revision. Return to the current one. Mei sees the erasure and her own mark. Only Sam sees the corrected label. **Undo** reverses the erasure on its original layer. **Redo** reapplies it. A changed, locked or hidden target can block replay. Selecting a colleague's layer or removing your own never redirects writing.
 
-For **Account**, the second line describes the service separately.
+### Search current text
 
-| Status                                   | What to do                                                                                                                           |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Pending sync or Syncing                  | Continue editing. The newest change or its files still need acknowledgement.                                                         |
-| Offline                                  | Keep this browser's site data. Reconnect to resume uploads and fetch changes.                                                        |
-| Checking sync                            | Wait while the device reconciles the saved page with the service.                                                                    |
-| Synced                                   | The service acknowledged this saved version and its required files.                                                                  |
-| Sign in to sync                          | Choose **Sign in again** as the same owner.                                                                                          |
-| Sync failed, Update failed or Check sync | Open the save indicator for the affected page and choose **Retry sync**. A failed download leaves the previous complete copy intact. |
-| Review conflict                          | Open the page list and review both versions before deciding what to keep.                                                            |
+Use **Search titles, typed notes and reports** in Analyses. Try “Dolphin” and “olph”. Both find a title like “Dolphin sightings”, a typed “bottlenosedolphins”, an HTML table cell or a Markdown paragraph with the word. The list shows one row per permitted page, with a plain-text excerpt. When several fields match, the title takes priority, then a note, then the latest report. Each reader's private notes can match only for that reader. Hiding a layer does not change search access. Ink, image pixels, source markup, unfinished text and earlier editions are excluded.
 
-Check background problems under **Account sync** even if the active page is synced. The service retries temporary failures with increasing delays up to 30 seconds. Devices check for changes on return to the editor, on reconnect and every 15 seconds while visible. Open a listed page while online to make it available offline.
+Use Enter for the first match, or tab to a row or **Next pages**. Opening a report match selects the matching revision. If a correction removes a phrase, the old edition remains readable without contributing a search hit. For example, after the worked correction try “occurred at 60 s” and “occurred at 120 s”. Only the latter should match the report. In **This browser**, search always checks local titles only, even offline.
 
-## Find a page by its words
+### Save, reconnect and resolve a conflict
 
-Open the page title and enter **Dolphin** or **olph**. Both find **Dolphins** and **bottlenosedolphin**, ignoring case. Each page appears once, newest edit first. **Next pages** and **Previous pages** move through results in groups of 20. Enter opens the first current result. Escape closes the list and leaves the page unchanged.
+**Finish text to save** means the current box is still open. **Awaiting acknowledgement** means at least one edit is pending. Wait for **Saved to repository**. Independent layers can save concurrently. If two tabs edit the same layer, use **Review** to compare the current and pending versions. **Cancel** retains pending work in this tab. **Reapply my edits** uses the latest version and preserves unrelated additions. **Discard pending edits** drops the rejected changes on this layer. A removed target cannot be overwritten.
 
-- **Account** online searches titles, finished typed notes and readable text in the newest published HTML or Markdown worksheet. Check the match label and excerpt. Opening a worksheet match shows that edition, even if you were reading an older one. Browsing older editions leaves search unchanged.
-- **This browser** always searches titles on this device. No search is sent. The account also uses known titles while offline. A page marked **Needs connection** has no local content to open. If a request fails, reconnect and choose **Retry search**.
-- While changes await sync, you can find the page by its latest local title. Its body matches return after publication. Drafts, older editions, Trash, handwriting and text inside images are excluded. Punctuation is literal. A change of bold or a visual line wrap can split a word on screen without breaking a match. Separate boxes, cells and explicit line breaks stay separate.
-
-Try naming a page **Dolphins**, typing **bottlenosedolphin** twice on **Wildlife** and importing a worksheet with **Dolphin** in a cell under a different title. Once all three are synced, either example query finds three pages in the connected account. Disconnect and the same query finds only **Dolphins**. Repeat in **This browser** and only the title matches, online or offline.
-
-## Recover competing account changes
-
-If two devices edit the same page, the first version accepted stays in the account. This applies even when each device wrote on a different layer. Open **Pages**, then **Review conflict** under **Account sync**. Compare the titles, timestamps and version identifiers. Reconnect if the account version is still being checked.
-
-- **Keep my work as a new page** saves the complete local version with a new ID, all its imported files and fresh Undo history. Wait for **Synced** on the copy before opening it elsewhere.
-- **Discard my changes** asks again. **Cancel** or Escape leaves the local version available. **Confirm discard** permanently discards those local changes and accepts the account state, which may include removal.
-- If a copy fails, check available storage and any edits in other tabs. Reopen the review and retry. After a server backup recovery, the same review protects newer work still on your device.
-
-### Account Trash
-
-Wait for **Saved locally**. Open **Pages**, choose **Move to Trash** and check the name before confirming. The page disappears from this device's active list immediately. **Removal pending** has no expiry date. Choose **Cancel removal** while the request is still unsent. Once the transfer starts, wait for confirmation. If another device edited the page first, choose **Dismiss removal**, review its latest contents and confirm a new removal only if still wanted.
-
-After acceptance, **Trash** shows the account deadline. Choose **Restore** early enough for the service to accept the request before that time. **Restore pending** means the page is still unavailable. The recovery window is 30 days (720 hours) from server acceptance, even if you originally removed the page offline. At expiry the service removes both saves and all editions. Devices learn about remote changes on reconnect and clean up their copies. Independent unsent edits can still be kept under a new ID. **This browser** keeps its own 30-day clock from local removal.
+Analyses require a connection. On interruption the editor covers the report and stops accepting input. Keep the tab open. Choose **Reconnect** or sign in again as the same reader. The editor rechecks the page and retries an uncertain save with its original identity, so a lost acknowledgement cannot duplicate a stroke. Pending work exists only in memory. Reloading, a crash or leaving after a warning can lose it. A different reader, a new restore epoch, confirmed access loss or sign-out clears protected work. The editor checks access during operations, on returning to the tab and every 15 seconds while viewing. A disconnected device cannot learn about a revocation until it reconnects.
 
 ## Review a local analysis and its corrections
 
@@ -241,7 +215,7 @@ Each selected item is highlighted inside one shared outline. The count shows how
 
 For fine adjustments, tab to the move handle and use the arrow keys. The width grip accepts Left and Right. Hold Shift for ten page units at a time. To delete the set, choose **Delete selection** or press Delete with the canvas focused. One Undo restores all the items in their original paint order. While editing words, Delete acts on the text.
 
-## Managing layers
+## Managing layers on local pages
 
 Open the **…** menu on a note layer to act on that row without changing the selection. Use Enter or Space to open it, the arrow keys to navigate and Escape to dismiss.
 
@@ -291,20 +265,23 @@ After `pnpm run build`, use `node tests/benchmark/release.mjs` to check the stat
 
 Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests/benchmark/runEditorStorage.mjs). It verifies item IDs and point counts after a burst of 120 taps, switching and reloading. Run `pnpm run bench:documents` for the [same dense strokes over two long reports](tests/benchmark/runDocuments.mjs). It measures import, revision switching, zoom, saving, retained heap and reload, and checks that note edits write no background records. These commands serve the built files through Playwright request interception, leaving your normal profile untouched.
 
-### Reproduce the account search measurement
+### Reproduce the repository search measurement
 
-Use Node 26 and install both packages with their frozen lockfiles. Install the Playwright Chromium build as described above. Run from `web/` on local SSD storage with several GiB free. The [benchmark](tests/benchmark/runSearch.mjs) starts a loopback test issuer and the built service, creates a temporary account database, then deletes the test profile and database on exit. No personal pages or production credentials are needed.
+Use Node 26, pnpm 12, Playwright Chromium and local SSD storage. Install both packages with their frozen lockfiles. Set `NOTESENSE_ELASTICSEARCH_HOME` to a clean extracted [Elasticsearch 9.6.0 distribution](https://www.elastic.co/downloads/past-releases/elasticsearch-9-6-0) for your platform. The comparison launches its own disposable single-node instance on loopback with 1 GiB heap, a fresh configuration and synthetic data. It never accepts an existing cluster URL. The deployed editor only needs the PostgreSQL service.
 
 ```sh
 pnpm --dir ../server install --frozen-lockfile
+pnpm run build:connected
+pnpm run test:connected
+export NOTESENSE_ELASTICSEARCH_HOME=/absolute/path/to/elasticsearch-9.6.0
 pnpm run bench:search
 ```
 
-The driver verifies the full 50,000-page listing, uses a foreground desktop viewport and applies 50 ms latency, 20 Mbit/s down and 5 Mbit/s up to the query connection. The first search after restarting the service is reported separately. Startup and initial catalogue acquisition use loopback speed. The OS file cache is left intact. Ten warm-ups per rare case precede 100 fresh trials, interleaved with other queries. The report includes observed request and transfer times, SQLite and service timings, result bytes, index costs, common and short terms, misses, continuation, interrupted requests and concurrent writes.
+The [driver](tests/benchmark/runSearch.mjs) uses one 50,000-page PostgreSQL fixture and an independent result oracle. It compares native trigram search with a refreshed wildcard index and PostgreSQL verification, including the correction and grant withdrawal. The foreground browser loads only the first authorised batch. A relay adds 25 ms in each direction. Chromium caps bandwidth at 20 Mbit/s down and 5 Mbit/s up. Two authenticated directory calls each have a 25 ms delay.
 
-[Trace checks](tests/benchmark/searchTrace.mjs) start at the final trusted input timestamp. They match the panel's result generation, exact ordered IDs, fields and worksheet editions to the dialog paint and the same Chromium frame's presentation. Calendar time outside this interval and extra frames used to collect trace events do not enter the sample. The gate requires nearest-rank p95 **below 200 ms** in each of the four-hit Dolphin, three-hit Dolphin and three-hit olph cases. A wrong, stale, missing or timed-out result fails the run. To verify rejection, run `NOTESENSE_BENCH_PAINT_MS=120 pnpm run test:release`. It intentionally delays the four-hit frames and should fail the same gate. Unset that variable for normal measurements.
+[Trace checks](tests/benchmark/searchTrace.mjs) match the last trusted input, the result generation, all ordered identities, fields, excerpts and revisions, the result region paint and its Chromium presentation frame. A timeout, lost sample, wrong row, unexpected fallback or unrounded p95 of 200 ms or more fails the gate. See the [controlled measurements and deployment limits](../openspec/changes/add-shared-analysis-storage-and-search/verification.md).
 
-`pnpm run test:release` builds both packages and runs the standalone sequence, connected production tests and the full search benchmark. The ordinary checks use deterministic fixtures and synthetic timing records so they are independent of machine speed.
+`pnpm run test:release` builds both packages and runs the standalone workflow, production connected tests and timed comparison. `pnpm run check` runs the local suites and trace checks without a live tenant or Elasticsearch.
 
 ## Updating dependencies
 

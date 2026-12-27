@@ -17,6 +17,12 @@ Run the command from `server/`. The first run reports checkpoint 0 and creates a
 
 Startup checks PostgreSQL WAL, fsync, full page writes, synchronous commit, UTF-8 and the trigram index. The service uses read-only snapshots and a bounded pool with reserved writer capacity. Each accepted change records its receipt, events, index update and recovery outbox atomically. Acknowledgement waits for the separate journal. After an interruption restart with the same paths to reconcile before writing. Do not delete the journal or force the checkpoint forward.
 
+## Start and check both sources
+
+For a local-only session run `pnpm --dir ../web run dev` and create a page in the editor. It opens without a sign-in request or a repository. For the connected installation configure sign-in below, run `pnpm --dir ../web run build` and `pnpm start` from `server/`, then serve the loopback listener through the configured HTTPS origin. Open the title, select **Analyses** and sign in. The initial list is empty. Publish and grant the worked example below, then choose **Refresh**. Return to **This browser** to check that the local page is still editable.
+
+For an isolated end-to-end check without tenant credentials run `pnpm --dir ../web run build:connected` followed by `pnpm --dir ../web run test:connected`. These use a disposable PostgreSQL cluster, a loopback identity provider and a real browser. The [editor guide](../web/README.md#open-shared-analyses) covers the two sources, layer ownership, revision search and recovery. Older clients cannot call the repository, including with a known page ID.
+
 ## Repository protocol
 
 All routes are under `/api/v2`. See the [wire types](../web/src/repository/protocol.ts). The reader receives a permitted view. It is never a complete local document to send back.
@@ -134,6 +140,10 @@ Send `POST /search` with JSON `{"query":" oLpH "}`. For a continuation include t
 Each response contains up to 20 distinct pages in visible edit order, ties by page ID. The best matching field identifies the context. For the bearing example try “Bearing vibration” (title), “sensor mount” (Sam's private note) and “occurred at 120 s” (latest report after correction). An excerpt is plain text, at most 160 characters. Report hits include the matching revision. Only the latest published text contributes. The service checks the reader's current access before selecting a snippet or taking a limit. Visibility and locking are local display choices.
 
 Opaque continuations expire in five minutes and are session, reader, query, grant and visible-change specific. Restart from the first page on 409. Opening a result always requires a fresh check. With `Server-Timing`, `directory` measures complete membership resolution, `queue` measures dispatch to worker start, `database` measures the authorised search and `service` includes all three. These values contain no query or content.
+
+### Compare search indexes
+
+Run `pnpm run bench:index`, `pnpm run bench:readers` and `pnpm run bench:directory` for query plans, storage, contention and directory latency. Follow the [browser comparison](../web/README.md#reproduce-the-repository-search-measurement) for the two-engine gate. Elasticsearch runs only in this benchmark. It holds folded, sensitive text, including private fragments. Keep any such index inside the service trust boundary. The adapter returns candidate IDs only and PostgreSQL verifies every grant, audience, literal match and excerpt. A mismatched checkpoint, failed shard, timeout or truncated response triggers a complete PostgreSQL query.
 
 ## Cutover, backup and rollback
 

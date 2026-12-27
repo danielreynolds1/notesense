@@ -135,7 +135,7 @@ export const bearing = () => convert("bearing.html", bearingWithSetup());
 export const correction = () =>
   convert("corrected.md", readFileSync("tests/fixtures/bearing-vibration.md", "utf8"));
 
-export async function launch(t, { seed } = {}) {
+export async function launch(t, { seed, transport } = {}) {
   const root = await mkdtemp(join(tmpdir(), "ns-web-"));
   const { database, drop } = await isolated(),
     history = join(root, "journal");
@@ -168,6 +168,7 @@ export async function launch(t, { seed } = {}) {
       ...settings,
     });
     url = await app.listen({ host: "127.0.0.1", port: 0 });
+    if (transport) url = transport(url);
     dir.provider.origin = url;
   }
   await start();

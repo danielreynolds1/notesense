@@ -164,59 +164,61 @@ export function AnalysisList({ workspace }: { workspace: Workspace }) {
             }}
           />
           {workspace.message && <p>{workspace.message}</p>}
-          <output aria-label="Analysis results" className="text-xs text-muted" aria-live="polite">
-            {state === "loading"
-              ? "Searching…"
-              : state === "failed"
-                ? "Search unavailable. Try a different term."
-                : page.rows.length
-                  ? page.rows.length +
-                    (page.after ? "+" : "") +
-                    (page.rows.length === 1 ? " page" : " pages")
-                  : query.trim()
-                    ? "No matching pages"
-                    : "No analyses available"}
-          </output>
-          <ul
-            ref={list}
-            aria-label="Analysis pages"
-            className="flex flex-col gap-1"
-            data-search-generation={generation}
-            data-search-state={state}
-          >
-            {page.rows.map((row) => {
-              const hit = "field" in row ? row : null;
-              return (
-                <li
-                  key={row.id}
-                  data-page-id={row.id}
-                  data-field={hit?.field}
-                  data-revision={hit?.revision}
-                >
-                  <button
-                    type="button"
-                    className="flex w-full cursor-pointer items-start gap-3 rounded-lg border border-line p-3 text-left hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent"
-                    onClick={() => void workspace.open(row)}
+          <section aria-label="Matches" className="flex transform-gpu flex-col gap-3">
+            <output aria-label="Analysis results" className="text-xs text-muted" aria-live="polite">
+              {state === "loading"
+                ? "Searching…"
+                : state === "failed"
+                  ? "Search unavailable. Try a different term."
+                  : page.rows.length
+                    ? page.rows.length +
+                      (page.after ? "+" : "") +
+                      (page.rows.length === 1 ? " page" : " pages")
+                    : query.trim()
+                      ? "No matching pages"
+                      : "No analyses available"}
+            </output>
+            <ul
+              ref={list}
+              aria-label="Analysis pages"
+              className="flex flex-col gap-1"
+              data-search-generation={generation}
+              data-search-state={state}
+            >
+              {page.rows.map((row) => {
+                const hit = "field" in row ? row : null;
+                return (
+                  <li
+                    key={row.id}
+                    data-page-id={row.id}
+                    data-field={hit?.field}
+                    data-revision={hit?.revision}
                   >
-                    <Icon name="page" className="mt-0.5 size-5 shrink-0 text-muted" />
-                    <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
-                      <span className="font-semibold">{row.title}</span>
-                      <span className="text-xs text-muted">
-                        {identity(row)}
-                        {hit && " · " + fields[hit.field]}
-                        {hit?.revision && " · Revision " + hit.revision}
-                      </span>
-                      {hit && (
-                        <span data-excerpt="" className="text-readout">
-                          {hit.excerpt}
+                    <button
+                      type="button"
+                      className="flex w-full cursor-pointer items-start gap-3 rounded-lg border border-line p-3 text-left hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent"
+                      onClick={() => void workspace.open(row)}
+                    >
+                      <Icon name="page" className="mt-0.5 size-5 shrink-0 text-muted" />
+                      <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
+                        <span className="font-semibold">{row.title}</span>
+                        <span className="text-xs text-muted">
+                          {identity(row)}
+                          {hit && " · " + fields[hit.field]}
+                          {hit?.revision && " · Revision " + hit.revision}
                         </span>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                        {hit && (
+                          <span data-excerpt="" className="text-readout">
+                            {hit.excerpt}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
           {page.after && (
             <ActionButton variant="text" disabled={!ready} onClick={() => fetchRows(query, true)}>
               Next pages

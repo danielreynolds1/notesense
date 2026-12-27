@@ -62,9 +62,9 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 - [x] 8.1 Switch the service and editor to the versioned repository protocol. Remove private routes, owner provisioning and account-only endpoints. Verify an old client cannot list, upload, replay or mutate through the old API, including when page IDs coincide.
 - [x] 8.2 Replace the Account source with [Analyses](specs/page-library/spec.md). Remove account copy, download management, account Trash, offline queues, background senders and owner conflict-copy flows. Seed an old profile and pending queue and verify neither is consumed or shown.
-- [ ] 8.3 Keep the browser database and document formats independent. Open existing versions, edit offline, search titles, switch tabs and restore local Trash. Confirm the same page bytes, anchors, recovery and local editing protections survive sign-in and sign-out.
-- [ ] 8.4 Add in-memory repository browsing, authorised page and revision loading, and per-session reuse of verified assets. Test duplicate titles across sources, stale downloads and revision changes. Inspect persisted browser stores for report text, titles, author data and credentials.
-- [ ] 8.5 Replace predecessor-only tests and instructions with the two-source workflow in `web/README.md` and `server/README.md`. Follow both modes from clean startup, check the repository remains empty until publication and verify no account path remains reachable.
+- [x] 8.3 Keep the browser database and document formats independent. Open existing versions, edit offline, search titles, switch tabs and restore local Trash. Confirm the same page bytes, anchors, recovery and local editing protections survive sign-in and sign-out.
+- [x] 8.4 Add in-memory repository browsing, authorised page and revision loading, and per-session reuse of verified assets. Test duplicate titles across sources, stale downloads and revision changes. Inspect persisted browser stores for report text, titles, author data and credentials.
+- [x] 8.5 Replace predecessor-only tests and instructions with the two-source workflow in `web/README.md` and `server/README.md`. Follow both modes from clean startup, check the repository remains empty until publication and verify no account path remains reachable.
 
 ## 9. Enforce authorship and audience in the editor
 
@@ -97,9 +97,9 @@ This checklist replaces the connected behaviour of the private-library branch. S
 
 ## 13. Verify the performance budget
 
-- [ ] 13.1 Connect the built editor to the workload from 7.6 without downloading the private catalogue. Verify traces include lookup time, queueing, transport, database and frame presentation. Demonstrate that excessive lookup delay, a stale generation, a wrong field or a missing sample fails the gate.
+- [x] 13.1 Connect the built editor to the workload from 7.6 without downloading the private catalogue. Verify traces include lookup time, queueing, transport, database and frame presentation. Demonstrate that excessive lookup delay, a stale generation, a wrong field or a missing sample fails the gate.
 - [ ] 13.2 Extend `pnpm run bench:search` in `web` to run 100 or more interleaved trials per rare case. Assert exact identities, order, fields, excerpts and revision on every trial. Require each unrounded input-to-presentation p95 below 200 ms and report p50/p95/p99, hardware and network conditions.
-- [ ] 13.3 Adapt `pnpm run bench:index` and `pnpm run bench:readers` in `server`. Record query plans, space versus whole words, rebuild and update costs, short and denied-heavy queries, cancellations and 1/8/32 distinct readers with a writer. Verify no canvas reads, private matches or lost saves.
+- [x] 13.3 Adapt `pnpm run bench:index` and `pnpm run bench:readers` in `server`. Record query plans, space versus whole words, rebuild and update costs, short and denied-heavy queries, cancellations and 1/8/32 distinct readers with a writer. Verify no canvas reads, private matches or lost saves.
 - [ ] 13.4 Document the PostgreSQL and Elasticsearch results with reproducible benchmark commands and release evidence, separating controlled and deployment directory results. Verify the report records membership latency and explicitly withholds deployment sign-off until a representative tenant run passes.
 - [ ] 13.5 Benchmark a separate Elasticsearch index alongside PostgreSQL on the same 50,000 accessible pages and three browser cases even if native search passes. Verify exact current access and excerpts, stale-index fallback, corrections and revocation. Compare latency, space, rebuild, update visibility and operational cost, then recommend a deployment choice.
 
