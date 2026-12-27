@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import cookies from "@fastify/cookie";
 import * as oidc from "openid-client";
 import {
@@ -200,7 +200,7 @@ export function identity(app: FastifyInstance, provider: Provider, epoch: string
     forget(digest(req.cookies[key]!));
     return reply.clearCookie(key, cookie).code(204).send();
   });
-  return async function guard(req: FastifyRequest) {
+  return async function guard(req: FastifyRequest, reply: FastifyReply) {
     const login = current(req),
       { access, session } = login;
     const start = performance.now();
@@ -221,7 +221,18 @@ export function identity(app: FastifyInstance, provider: Provider, epoch: string
         throw new RepositoryError("sign_in");
       }
     };
-    const groups = await resolveGroups(provider.directory, access, renew);
+    // Disconnecting a superseded search must stop its membership pagination.
+    // Token renewal is shared across the session and outlives any one request.
+    const request = new AbortController();
+    const abort = () => request.abort();
+    if (reply.raw.destroyed) abort();
+    reply.raw.once("close", abort);
+    let groups;
+    try {
+      groups = await resolveGroups(provider.directory, access, renew, request.signal);
+    } finally {
+      reply.raw.off("close", abort);
+    }
     req.directoryMs = performance.now() - start;
     check(current(req) === login, "sign_in");
     req.viewer = {

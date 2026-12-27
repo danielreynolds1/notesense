@@ -17,11 +17,15 @@ export function objectId(value: unknown) {
   return value.toLowerCase();
 }
 
-async function memberships(directory: ProviderDirectory, access: GraphAccess) {
+async function memberships(
+  directory: ProviderDirectory,
+  access: GraphAccess,
+  request: AbortSignal,
+) {
   const first = new URL(directory.endpoint);
   const visited = new Set<string>(),
     groups = new Set<string>();
-  const signal = AbortSignal.timeout(directory.timeoutMs ?? 5000);
+  const signal = AbortSignal.any([request, AbortSignal.timeout(directory.timeoutMs ?? 5000)]);
   let url = first;
   for (;;) {
     check(
@@ -70,6 +74,7 @@ export async function resolveGroups(
   directory: ProviderDirectory,
   access: GraphAccess,
   renew: () => Promise<void>,
+  request: AbortSignal,
 ) {
   async function refresh() {
     access.renewal ??= renew().finally(() => {
@@ -82,11 +87,11 @@ export async function resolveGroups(
     const expired = Date.now() + 30_000 >= access.expiresAt;
     if (expired) await refresh();
     try {
-      return await memberships(directory, access);
+      return await memberships(directory, access, request);
     } catch (e) {
       if (expired || !(e instanceof RepositoryError) || e.code !== "sign_in") throw e;
       await refresh();
-      return await memberships(directory, access);
+      return await memberships(directory, access, request);
     }
   } catch (e) {
     if (e instanceof RepositoryError) throw e;

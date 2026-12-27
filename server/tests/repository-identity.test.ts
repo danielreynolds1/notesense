@@ -101,3 +101,59 @@ test("renew an expiring delegated token once, without exporting it to the editor
   dir.config.fault = "renew";
   assert.equal((await read(short)).statusCode, 401);
 });
+
+test("disconnecting an obsolete request ends its Graph lookup without cancelling a newer lookup", async (t) => {
+  const { app, dir, read } = await fixture(t);
+  const sam = await login(app);
+  const membership = Fastify({ logger: false });
+  const arrived = Promise.withResolvers<void>(),
+    release = Promise.withResolvers<void>(),
+    closed = Promise.withResolvers<boolean>();
+  let requests = 0;
+  membership.get("/groups", async (_req, reply) => {
+    if (++requests === 1) {
+      reply.raw.once("close", () => closed.resolve(!reply.raw.writableEnded));
+      arrived.resolve();
+      await release.promise;
+    }
+    return { value: [{ "@odata.type": "#microsoft.graph.group", id: dynamics }] };
+  });
+  t.after(() => membership.close());
+  dir.provider.directory.endpoint =
+    (await membership.listen({ host: "127.0.0.1", port: 0 })) + "/groups";
+  const address = await app.listen({ host: "127.0.0.1", port: 0 });
+  const controller = new AbortController();
+  const cookie = Object.entries(sam.cookies)
+    .map(([name, value]) => name + "=" + value)
+    .join("; ");
+  try {
+    const pending = fetch(address + "/checked", {
+      method: "POST",
+      headers: { ...sam.headers, cookie },
+      signal: controller.signal,
+    });
+    await Promise.race([
+      arrived.promise,
+      pending.then((r) => assert.fail("Unexpected status " + r.status)),
+    ]);
+    controller.abort();
+    await assert.rejects(pending, { name: "AbortError" });
+    const next = await read(sam);
+    assert.equal(next.statusCode, 200);
+    assert.deepEqual(next.json().groups, [dynamics]);
+    assert.equal(requests, 2);
+    const timeout = setTimeout(() => closed.resolve(false), 1000);
+    try {
+      assert.equal(
+        await closed.promise,
+        true,
+        "Old lookup still running after its client disconnected",
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
+  } finally {
+    controller.abort();
+    release.resolve();
+  }
+});
