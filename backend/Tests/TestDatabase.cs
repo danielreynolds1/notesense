@@ -3,7 +3,7 @@ using Xunit;
 
 namespace NoteSense.Tests;
 
-public sealed class PostgresFactAttribute : FactAttribute
+public class PostgresFactAttribute : FactAttribute
 {
     public PostgresFactAttribute()
     {

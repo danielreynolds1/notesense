@@ -45,7 +45,7 @@ public class StorageTests
             INSERT INTO analyses VALUES ('a','v'),('b','w');
             INSERT INTO people VALUES ('sam'),('mei');
             INSERT INTO pages VALUES ('p','a','report','r2',1,'v'), ('q','b','other','z',1,'w');
-            INSERT INTO reports SELECT page,id,n,'{}','[]','[]','\x01','html','digest','c','test','[]' FROM
+            INSERT INTO reports SELECT page,id,n,'{}','[]','[]','\x01','html',encode(sha256('\x01'::bytea),'hex'),'c','test','[]' FROM
              (VALUES ('p','r1',1), ('p','r2',2), ('q','z',1)) rows(page,id,n);
             INSERT INTO layers(page,id,author,label,audience,name,folded,version,created)
                 VALUES('p','layer','sam','Sam','private','Note','note','v',1);

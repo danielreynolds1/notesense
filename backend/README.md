@@ -13,11 +13,35 @@ When deliberately changing a version, update [Directory.Packages.props](Director
 The API serves the editor and management interface. The converter accepts untrusted documents in a separate process. Only wire contracts are shared with it. The maintenance command and API share the repository library. Tests use synthetic identities and disposable infrastructure. The [editor reference export](../web/tests/reference/export.mjs) is a separate development check.
 ## Disposable integration tests
 
-Use Node 26, pnpm 12 and OpenSSL for the development harness. Run from the repository root.
+Use Docker, Node 26, pnpm 12 and OpenSSL for the development harness. Run from the repository root.
 
 ```sh
 pnpm --dir integration install --frozen-lockfile
 pnpm --dir integration test
 ```
 
-The wrapper provisions a private PostgreSQL 18 cluster, a streaming standby and a fresh certificate on loopback. It deletes the test databases and cluster afterwards. Leave `NOTESENSE_TEST_URL` unset unless supplying your own disposable local cluster with CREATEDB. The application never reads the test URL.
+The wrapper provisions a versioned bucket in a disposable RustFS container, a private PostgreSQL 18 cluster, a streaming standby and a fresh certificate on loopback. It deletes the test databases and cluster afterwards. Leave `NOTESENSE_TEST_URL` unset unless supplying your own disposable local cluster with CREATEDB. The application never reads the test URL.
+## Installation and the independent journal
+
+Use one dedicated, empty PostgreSQL 18 database encoded as UTF-8. The setup identity owns the schema, can install `pg_trgm` and has access to a dedicated strongly consistent S3 bucket with versioning already enabled. The bucket must survive loss of the database and its backups. Protect the bucket and encryption keys separately. Require TLS and [conditional object writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html), deny delete and retention changes to the application, and restrict access to the installation prefix. Only the setup role may create the initial head. Keep all entry and blob versions at least as long as any restorable base backup. A delete or lifecycle rule that hides a current version can make a restore impossible.
+
+1. Run `dotnet run --no-build -c Release --project Maintenance -- identity` once. Store the generated values in the installation secret as `NOTESENSE_LINEAGE` and `NOTESENSE_EPOCH` alongside `NOTESENSE_TENANT`, the Entra directory UUID. Reuse them for every pod and every ordinary restart.
+2. Inject `NOTESENSE_DATABASE` as a quoted Npgsql connection string through the secret manager. Use the primary service DNS name, `SSL Mode=VerifyFull` and `Root Certificate=/run/db/ca.crt`. Normal installations must have synchronous replication and durable commits. The development exception `NOTESENSE_DEVELOPMENT=1` is limited to loopback PostgreSQL. Leave it unset on Kubernetes.
+3. Set `NOTESENSE_JOURNAL_ENDPOINT` to the HTTPS service origin, `NOTESENSE_JOURNAL_BUCKET` to the bucket name and `NOTESENSE_JOURNAL_REGION` to its signing region. The default prefix is `notesense`. Use a workload identity or inject `NOTESENSE_JOURNAL_ACCESS` and `NOTESENSE_JOURNAL_SECRET`. Do not copy secrets into command arguments or log them.
+4. With the setup identity, run the following commands in the published maintenance directory. The first call installs the schema and creates the initial conditional checkpoint. A repeat checks the original identity and catalog. It never imports a previous database.
+
+```sh
+dotnet NoteSense.Maintenance.dll setup
+dotnet NoteSense.Maintenance.dll checkpoint
+```
+
+A writer takes the repository row lock, checks the caller and receipt, applies changes and captures the canonical row operations in that transaction. The history digest covers the preceding digest, tenant, lineage, epoch and position. The source and asset bytes are addressed by SHA-256 and verified against their database digest before the checkpoint advances. Sessions, search fragments and temporary conversion output stay outside this journal. The primary retains each position digest. Only externally confirmed outbox rows are disposable.
+
+An interrupted acknowledgement can mean a committed operation. Retry the **same** operation key and body. During a journal outage, pause new submissions, restore bucket and network access and run the following commands with the same installation secrets.
+
+```sh
+dotnet NoteSense.Maintenance.dll drain
+dotnet NoteSense.Maintenance.dll checkpoint
+```
+
+Check that the reported position and digest match the independent head and that `SELECT position,confirmed FROM repository` shows equal values. The drain can finish a prior upload or a prior conditional head update. A missing or divergent record, mismatched identity or a primary behind the checkpoint requires isolated recovery. Keep traffic fenced. Never recreate a missing head, remove pending rows or force the position backwards.

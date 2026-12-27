@@ -111,7 +111,11 @@ CREATE FUNCTION record_change() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF current_setting('notesense.journal', true) = 'on' THEN
         INSERT INTO pg_temp.changes(table_name, operation, entry)
-        VALUES (TG_TABLE_NAME, TG_OP, CASE WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END);
+        VALUES (TG_TABLE_NAME, TG_OP, CASE
+            WHEN TG_OP = 'DELETE' THEN to_jsonb(OLD)
+            WHEN TG_TABLE_NAME = 'resources' THEN to_jsonb(NEW) - 'bytes'
+            WHEN TG_TABLE_NAME = 'reports' THEN to_jsonb(NEW) - 'source'
+            ELSE to_jsonb(NEW) END);
     END IF;
     RETURN NULL;
 END $$;

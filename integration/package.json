@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node with-postgres.mjs run-dotnet.mjs"
+    "test": "node with-journal.mjs with-postgres.mjs run-dotnet.mjs"
   },
   "devDependencies": {
     "embedded-postgres": "18.7.0-beta.19",

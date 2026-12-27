@@ -12,10 +12,10 @@
 - [x] 2.1 Implement the versioned PostgreSQL schema and setup job with tenant, lineage and epoch checks. Run initialisation twice and concurrently. Confirm an empty start, safe re-entry and refusal of old, occupied or incomplete databases without modifying them.
 - [x] 2.2 Add composite ownership constraints, revision and item ordering, private activity, grant, event, audit, receipt and fragment indexes. Integration-test cross-page references, duplicate keys and valid retained editions in PostgreSQL.
 - [x] 2.3 Add bounded Npgsql reader and writer pools with cancellation, verified TLS and startup checks. Demonstrate reserved write capacity under read pressure and rejection of a standby, invalid certificate, unsafe durability settings or missing trigram index.
-- [ ] 2.4 Implement ordered atomic mutations, stable fingerprints, epoch fencing and principal-scoped receipts. Race two connections, reuse a key with different content and interrupt a transaction. Verify one committed result or complete rollback.
-- [ ] 2.5 Write canonical recovery records and position digests in the same transaction. Verify the outbox covers revisions, referenced bytes, grants, edits, deletions, receipts and audit while excluding login state and derived search data.
-- [ ] 2.6 Add immutable journal objects and conditional checkpoint advancement. Test two concurrent drainers against a disposable compatible store, lost replies, conflicting objects and a crash between upload and head advancement. Confirm no premature success.
-- [ ] 2.7 Implement restart reconciliation and write admission during journal outages. Document setup, privileges and troubleshooting. Follow the documented steps to drain a pending tail and reject missing, divergent or foreign history.
+- [x] 2.4 Implement ordered atomic mutations, stable fingerprints, epoch fencing and principal-scoped receipts. Race two connections, reuse a key with different content and interrupt a transaction. Verify one committed result or complete rollback.
+- [x] 2.5 Write canonical recovery records and position digests in the same transaction. Verify the outbox covers revisions, referenced bytes, grants, edits, deletions, receipts and audit while excluding login state and derived search data.
+- [x] 2.6 Add immutable journal objects and conditional checkpoint advancement. Test two concurrent drainers against a disposable compatible store, lost replies, conflicting objects and a crash between upload and head advancement. Confirm no premature success.
+- [x] 2.7 Implement restart reconciliation and write admission during journal outages. Document setup, privileges and troubleshooting. Follow the documented steps to drain a pending tail and reject missing, divergent or foreign history.
 
 ## 3. Separate interactive and automated identity
 
