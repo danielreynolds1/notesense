@@ -7,7 +7,7 @@ import { build } from "vite";
 import { bearingWithSetup } from "../fixtures/bearing.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const output = resolve(root, "../backend/fixtures");
+const output = resolve(root, "../backend/tests/fixtures");
 const inputs = {
   "bearing.html": bearingWithSetup(),
   "correction.md": readFileSync(resolve(root, "tests/fixtures/bearing-vibration.md")),

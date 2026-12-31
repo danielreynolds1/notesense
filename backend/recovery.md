@@ -11,7 +11,7 @@ Retain the entire ordered journal from position 1, every referenced blob and pro
 ## Establish the recovery point
 
 1. Remove reader and management traffic, drain the writer pods, and freeze pipeline retries. Preserve the old deployment, its configuration, the database, the backups and the journal. Restrict network access to the recovery team. Do not serve a restored cluster using the ordinary Service.
-2. On the last verified primary, run `dotnet NoteSense.Maintenance.dll drain`, then `dotnet NoteSense.Maintenance.dll checkpoint`. Record the emitted `position` and `digest` in an access-controlled incident record. Check that confirmed equals position and outbox is empty. Compare with the independently protected latest head, its version history and the last observed acknowledgements. Resolve any uncertain save before cutover. A backup timestamp or its outbox is insufficient evidence.
+2. On the last verified primary, run `dotnet NoteSense.Maintenance.Cli.dll drain`, then `dotnet NoteSense.Maintenance.Cli.dll checkpoint`. Record the emitted `position` and `digest` in an access-controlled incident record. Check that confirmed equals position and outbox is empty. Compare with the independently protected latest head, its version history and the last observed acknowledgements. Resolve any uncertain save before cutover. A backup timestamp or its outbox is insufficient evidence.
 3. Stop on a gap, a conflicting record, a later entry, an unavailable journal, an unresolved writer or an unknown latest position. If the old primary has been lost, isolate all prior writers and recover its last trustworthy state from base plus WAL for comparison and fencing. The commands require a matched reference at the trusted position. If this cannot be established, leave shared access closed. Never shorten history or invent a head to pass verification.
 4. Restore a separate CloudNativePG cluster from the chosen backup and WAL through the intended point. Use the same PostgreSQL major and schema, a separate `-rw` Service and CA, independent volumes and a distinct archive prefix. Restrict ingress to maintenance and a private verification deployment. Revoke restored runtime access until cutover. Use the recorded tenant, lineage and epoch. Do not run `setup` on the candidate.
 
@@ -23,7 +23,7 @@ Run these commands in the maintenance image, using separate secrets for the orig
 export NOTESENSE_TRUST_POSITION="$confirmed_position"
 export NOTESENSE_TRUST_DIGEST="$confirmed_digest"
 export NOTESENSE_MAINTENANCE_TARGET="$candidate_rw/$database"
-dotnet NoteSense.Maintenance.dll restore
+dotnet NoteSense.Maintenance.Cli.dll restore
 ```
 
 The job checks schema, primary, installation, versioned history, immutable rows and every referenced object. It quarantines the copy, clears login attempts, tokens, sessions and the protection key ring, then replays committed transactions in position order. It repairs sequences, checks retained reports, bytes, layout, anchors, item order, receipts and audit, rebuilds the search projection and GIN index, and returns `position`, `replayed`, `fragments`, `nextEpoch` and a canonical `seal`. An interrupted restore can be run again against the same pinned head. Only committed positions are skipped. Keep the values with the verification evidence.
@@ -38,12 +38,12 @@ Before fencing, a rejected candidate can be discarded after preserving diagnosti
 # Original primary, with its own connection and the same trusted values.
 export NOTESENSE_APPROVED_SEAL="$accepted_seal"
 export NOTESENSE_MAINTENANCE_TARGET="$original_rw/$database"
-dotnet NoteSense.Maintenance.dll fence
+dotnet NoteSense.Maintenance.Cli.dll fence
 
 # Candidate primary, with the candidate's connection, CA, trusted values and seal.
 export NOTESENSE_MAINTENANCE_TARGET="$candidate_rw/$database"
 export NOTESENSE_NEXT_EPOCH="$verified_next_epoch"
-dotnet NoteSense.Maintenance.dll activate
+dotnet NoteSense.Maintenance.Cli.dll activate
 ```
 
 Fencing compares the approved seal to the complete original before disabling writes. It marks the external head with that seal. Activation revalidates the candidate, requires the matching fence, conditionally changes the head to the staged epoch and clears verification credentials. Retry the same command and inputs if a reply is lost. Never edit the epoch, head or readiness flag by hand. Keep the old writers scaled down and revoke their database, journal and key access. Rotate the protection certificate, omit previous certificates and issue fresh credentials to the new deployment. Bind it to the new epoch, confirm the new checkpoint and test fresh sign-in, grants, search and an authorised write before opening ingress.

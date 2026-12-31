@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <InternalsVisibleTo Include="NoteSense.Converter.Cli.Tests" />
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="Meziantou.Framework.Fonts" />
+    <PackageReference Include="Meziantou.Framework.Imaging" />
+    <EmbeddedResource Include="Fonts/*.woff" />
+    <None Update="Fonts/*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Notices/*" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../Interfaces/Interfaces.csproj" />
+  </ItemGroup>
+</Project>

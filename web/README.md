@@ -31,7 +31,7 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 
 ## Open shared analyses
 
-Start the browser-only editor with `pnpm run dev` from [Development](#development). To use the service instead, build both packages, [initialise PostgreSQL and configure sign-in](../backend/README.md), then start the service behind its configured HTTPS origin. The connected editor still starts on your local page. Open the page title, choose **Analyses**, allow the sign-in window and sign in with your organisation. An empty repository shows **No analyses available**. Authorised engineering pipelines [publish and correct reports through REST](../backend/publication.md). A separate application permission controls analysis group grants.
+For local development, [run the full stack with Aspire](../backend/README.md#run-the-full-stack-with-aspire) to start Vite, the API and a local sign-in service together. For a deployed installation, build both packages, [initialise PostgreSQL and configure sign-in](../backend/README.md), then start the service behind its configured HTTPS origin. The connected editor still starts on your local page. Open the page title, choose **Analyses**, allow the sign-in window and sign in with your organisation. An empty repository shows **No analyses available**. Authorised engineering pipelines [publish and correct reports through REST](../backend/publication.md). A separate application permission controls analysis group grants.
 
 Choose a row by analysis, title and page ID. Use **Background revision** to revisit an earlier edition. Open the title again to return to the list, sign out or switch to **This browser**. A local page with the same name stays separate. There is no account migration, download, copy to another library or shared Trash. Old pending uploads are ignored.
 
@@ -121,6 +121,10 @@ The preview and page use the same fixed layout. Graphs, table cells, line breaks
 **A missing key keeps its attachment.** The editor uses the latest earlier match in import order, regardless of the order you visited the revisions or saved the page. If a note is at Y = 200 in revision 1 and Y = 500 in revision 2, jumping from 1 to a revision 3 without that key shows it at Y = 500 with a warning. Moving it 40 units across a 400-unit-wide fallback cell moves it 20 units in an earlier 200-unit-wide cell. Before the first match, the saved position applies. Browsing alone never rewrites the saved points.
 
 ## Development
+
+For the connected editor with hot reload, run `dotnet run --project src/AppHost` from `backend/` and open [localhost:5174](http://localhost:5174). See the [Aspire setup](../backend/README.md#run-the-full-stack-with-aspire) for prerequisites and the local sign-in flow.
+
+### Browser-only editor
 
 Use Node.js 22.12+ on the 22.x line, 24.x, or 26+. [Install pnpm](https://pnpm.io/installation) and run all commands from `web/`. Check that `pnpm --version` matches the version pinned in [package.json](package.json) under `packageManager`.
 
@@ -269,7 +273,7 @@ Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests
 
 ### Reproduce the repository search measurement
 
-Run in `web/` with the [pinned .NET SDK](../backend/global.json), Node 26, pnpm 12, Docker, OpenSSL, Playwright Chromium and local SSD storage. Use a clean extracted [Elasticsearch 9.6.0 distribution](https://www.elastic.co/downloads/past-releases/elasticsearch-9-6-0) for your platform after checking its SHA-512. The test launches a disposable single node on loopback with a 1 GiB heap and synthetic data. Only [the benchmark host](../backend/Benchmark/Program.cs) can use this candidate source. The published API uses PostgreSQL.
+Run in `web/` with the [pinned .NET SDK](../backend/global.json), Node 26, pnpm 12, Docker, OpenSSL, Playwright Chromium and local SSD storage. Use a clean extracted [Elasticsearch 9.6.0 distribution](https://www.elastic.co/downloads/past-releases/elasticsearch-9-6-0) for your platform after checking its SHA-512. The test launches a disposable single node on loopback with a 1 GiB heap and synthetic data. Only [the benchmark host](../backend/benchmarks/Benchmark/Program.cs) can use this candidate source. The published API uses PostgreSQL.
 
 ```sh
 pnpm --dir ../integration install --frozen-lockfile

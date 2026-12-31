@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="*.sql" />
+    <ProjectReference Include="../Domain/Domain.csproj" />
+    <PackageReference Include="System.Threading.RateLimiting" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="AWSSDK.S3" />
+  </ItemGroup>
+</Project>

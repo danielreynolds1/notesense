@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="Unicode.txt" />
+    <None Update="*LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../Interfaces/Interfaces.csproj" />
+  </ItemGroup>
+</Project>

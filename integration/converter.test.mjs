@@ -10,7 +10,7 @@ import { bearingWithSetup } from "../web/tests/fixtures/bearing.mjs";
 const secret = randomUUID();
 const headers = { authorization: "Bearer " + secret, "content-type": "application/octet-stream" };
 async function converter(t, extra = {}) {
-  const server = await start("Converter", { NOTESENSE_CONVERTER_SECRET: secret, ...extra });
+  const server = await start("Converter.Cli", { NOTESENSE_CONVERTER_SECRET: secret, ...extra });
   t.after(server.close);
   return server.url;
 }

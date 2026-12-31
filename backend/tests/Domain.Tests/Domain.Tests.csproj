@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Domain/Domain.csproj" />
+    <Compile Include="../Helpers/TestNotes.cs" Link="Helpers/TestNotes.cs" />
+    <Content Include="../fixtures/fold.json" Link="fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

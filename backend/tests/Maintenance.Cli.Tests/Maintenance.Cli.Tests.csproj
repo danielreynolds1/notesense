@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Maintenance.Cli/Maintenance.Cli.csproj" />
+    <Compile Include="../Helpers/TestDatabase.cs" Link="Helpers/TestDatabase.cs" />
+    <Compile Include="../Helpers/TestStore.cs" Link="Helpers/TestStore.cs" />
+  </ItemGroup>
+</Project>

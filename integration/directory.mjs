@@ -22,7 +22,7 @@ const apps = {
   [administrator]: ["88888888-8888-4888-8888-888888888888", "99999999-9999-4999-8999-999999999999"],
 };
 
-export async function directory({ issuer, graph } = {}) {
+export async function directory({ issuer, graph, port = 0 } = {}) {
   const keys = await generateKeyPair("RS256"),
     other = await generateKeyPair("RS256");
   const config = {
@@ -195,7 +195,7 @@ export async function directory({ issuer, graph } = {}) {
     }
     send(result);
   });
-  server.listen(0, "127.0.0.1");
+  server.listen(port, "127.0.0.1");
   await once(server, "listening");
   const local = "http://127.0.0.1:" + server.address().port;
   const address = issuer ?? local;
@@ -211,4 +211,8 @@ export async function directory({ issuer, graph } = {}) {
         server.closeAllConnections();
       }),
   };
+}
+
+if (import.meta.main) {
+  await directory({ issuer: process.env.NOTESENSE_TEST_ISSUER, port: Number(process.env.PORT) });
 }

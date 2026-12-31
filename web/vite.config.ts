@@ -5,9 +5,19 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const api = process.env.NOTESENSE_API_URL;
+
 export default defineConfig({
+  server: api ? { proxy: { "/api/v2": api } } : {},
   plugins: [
     react(),
+    !!api && {
+      name: "notesense-connected-editor",
+      apply: "serve",
+      transformIndexHtml() {
+        return [{ tag: "meta", attrs: { name: "notesense-service", content: "v2" } }];
+      },
+    },
     tailwindcss(),
     {
       name: "notesense-offline-files",

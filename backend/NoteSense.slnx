@@ -1,9 +1,22 @@
 <Solution>
-  <Project Path="Contracts/Contracts.csproj" />
-  <Project Path="Repository/Repository.csproj" />
-  <Project Path="Api/Api.csproj" />
-  <Project Path="Converter/Converter.csproj" />
-  <Project Path="Maintenance/Maintenance.csproj" />
-  <Project Path="Tests/Tests.csproj" />
-  <Project Path="Benchmark/Benchmark.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/Api/Api.csproj" />
+    <Project Path="src/AppHost/AppHost.csproj" />
+    <Project Path="src/Converter.Cli/Converter.Cli.csproj" />
+    <Project Path="src/Domain/Domain.csproj" />
+    <Project Path="src/Infrastructure/Infrastructure.csproj" />
+    <Project Path="src/Interfaces/Interfaces.csproj" />
+    <Project Path="src/Maintenance.Cli/Maintenance.Cli.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Benchmark/Benchmark.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Api.Tests/Api.Tests.csproj" />
+    <Project Path="tests/Converter.Cli.Tests/Converter.Cli.Tests.csproj" />
+    <Project Path="tests/Domain.Tests/Domain.Tests.csproj" />
+    <Project Path="tests/Infrastructure.Tests/Infrastructure.Tests.csproj" />
+    <Project Path="tests/Interfaces.Tests/Interfaces.Tests.csproj" />
+    <Project Path="tests/Maintenance.Cli.Tests/Maintenance.Cli.Tests.csproj" />
+  </Folder>
 </Solution>
