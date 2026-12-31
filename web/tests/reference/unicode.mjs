@@ -53,9 +53,9 @@ const examples = [
   "Dolphin",
 ];
 for (const [name, content] of [
-  ["Repository/Unicode.txt", lines.join("\n") + "\n"],
+  ["src/Domain/Unicode.txt", lines.join("\n") + "\n"],
   [
-    "fixtures/fold.json",
+    "tests/fixtures/fold.json",
     JSON.stringify(
       examples.map((text) => [text, fold(text), text.toLowerCase()]),
       null,

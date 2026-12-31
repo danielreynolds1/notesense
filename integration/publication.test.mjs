@@ -246,7 +246,7 @@ test("conversion failures, overload, cancellation and grant change during conver
     revision: v1.revision,
     grants,
   };
-  const fast = await start("Converter", {
+  const fast = await start("Converter.Cli", {
     NOTESENSE_CONVERTER_SECRET: app.env.NOTESENSE_CONVERTER_SECRET,
     NOTESENSE_CONVERSION_TIMEOUT_MS: "5",
   });

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Converter.Cli/Converter.Cli.csproj" />
+    <Content Include="../fixtures/conversion.json;../fixtures/*.png" Link="fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../web/tests/fixtures/bearing-vibration.*;../../../web/tests/fixtures/sensor-mount.png" Link="fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

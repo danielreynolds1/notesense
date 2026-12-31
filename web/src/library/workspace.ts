@@ -77,7 +77,7 @@ export class Workspace {
     window.addEventListener("pagehide", this.hide);
     window.addEventListener("pageshow", this.returned);
     this.interval = window.setInterval(this.poll, 15000);
-    if ("serviceWorker" in navigator)
+    if (import.meta.env.PROD && "serviceWorker" in navigator)
       void navigator.serviceWorker
         .register("/notesense-sw.js", { updateViaCache: "none" })
         .catch(() => {

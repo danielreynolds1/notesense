@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Api/Api.csproj" />
+    <Compile Include="../Helpers/TestDatabase.cs" Link="Helpers/TestDatabase.cs" />
+  </ItemGroup>
+</Project>

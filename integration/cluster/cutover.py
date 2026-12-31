@@ -108,7 +108,7 @@ def protected(name, namespace, extra):
 
         def refused():
             log = kubectl("logs", name, "-c", "api", namespace=namespace, check=False)
-            return log.count("Repository not ready (Fault)") >= 2
+            return log.count("Repository not ready (ProtocolException)") >= 2
 
         wait(refused, "closed admission " + name, timeout=40)
         with forward("pod/" + name, 8080, namespace) as port:

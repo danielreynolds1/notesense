@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Infrastructure/Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Converter.Cli/Converter.Cli.csproj" />
+    <Compile Include="../Helpers/TestDatabase.cs" Link="Helpers/TestDatabase.cs" />
+    <Compile Include="../Helpers/TestStore.cs" Link="Helpers/TestStore.cs" />
+    <Compile Include="../Helpers/TestNotes.cs" Link="Helpers/TestNotes.cs" />
+    <Content Include="../../../web/tests/fixtures/bearing-vibration.md" Link="fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

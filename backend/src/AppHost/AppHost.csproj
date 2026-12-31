@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AspireCliInvocationMode>DnxPinned</AspireCliInvocationMode>
+    <IsPublishable>false</IsPublishable>
+    <IsPackable>false</IsPackable>
+    <UserSecretsId>e3ef45c4-1466-4a8b-bd19-96e440fb4b1d</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <!-- Aspire 17.0.2 still depends on YamlDotNet 18.1.0 (GHSA-r5w3-c3gf-w53h). -->
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+</Project>

@@ -13,7 +13,15 @@ import { isolated } from "./databases.mjs";
 const backend = fileURLToPath(new URL("../backend/", import.meta.url));
 const build = process.env.NOTESENSE_TEST_BUILD ?? "Debug";
 export const assembly = (name) =>
-  resolve(backend, name, "bin", build, "net10.0", "NoteSense." + name + ".dll");
+  resolve(
+    backend,
+    name === "Benchmark" ? "benchmarks" : "src",
+    name,
+    "bin",
+    build,
+    "net10.0",
+    "NoteSense." + name + ".dll",
+  );
 export async function address() {
   const server = createServer().listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -67,7 +75,7 @@ export async function certificate(root) {
 }
 
 export async function job(env, ...args) {
-  const child = spawn("dotnet", [assembly("Maintenance"), ...args], {
+  const child = spawn("dotnet", [assembly("Maintenance.Cli"), ...args], {
     env: { ...process.env, ...env },
   });
   let out = "",
@@ -84,7 +92,7 @@ export async function start(name, env, url = undefined) {
   const child = spawn("dotnet", [assembly(name)], {
     cwd: backend,
     env: {
-      ...(name === "Converter"
+      ...(name === "Converter.Cli"
         ? Object.fromEntries(
             Object.entries(process.env).filter(([k]) => !k.startsWith("NOTESENSE_")),
           )
@@ -112,7 +120,7 @@ export async function start(name, env, url = undefined) {
     const deadline = Date.now() + 30000;
     while (Date.now() < deadline && child.exitCode === null && !child.signalCode) {
       try {
-        const response = await fetch(url + (name === "Converter" ? "/live" : "/api/v2/health"), {
+        const response = await fetch(url + (name === "Converter.Cli" ? "/live" : "/api/v2/health"), {
           signal: AbortSignal.timeout(1500),
         });
         await response.text();
@@ -167,7 +175,7 @@ export async function service(t, overrides = {}, { seed, transport } = {}) {
   };
   if (!env.NOTESENSE_CONVERTER_URL) {
     env.NOTESENSE_CONVERTER_SECRET = randomUUID();
-    const converter = await start("Converter", {
+    const converter = await start("Converter.Cli", {
       NOTESENSE_CONVERTER_SECRET: env.NOTESENSE_CONVERTER_SECRET,
       NOTESENSE_CONVERSION_SLOTS: "3",
     });
