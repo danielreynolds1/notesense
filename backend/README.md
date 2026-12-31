@@ -1,6 +1,6 @@
 # NoteSense service
 
-Run commands in this directory with the SDK pinned in [global.json](global.json). All projects target .NET 10. The solution restores packages from the public NuGet feed. Declare package references in each project and manage versions centrally in [Directory.Packages.props](Directory.Packages.props).
+Run commands in this directory with the SDK pinned in [global.json](global.json). All projects target .NET 11. The solution restores packages from the public NuGet feed. Declare package references in each project and manage versions centrally in [Directory.Packages.props](Directory.Packages.props).
 
 ```sh
 dotnet restore
@@ -10,7 +10,7 @@ dotnet test --no-build -c Release
 
 Run `dotnet format --no-restore` before committing.
 
-The build treats warnings as errors. [Directory.Build.props](Directory.Build.props) enables Microsoft's recommended analyzer rules and the C# style checks in [.editorconfig](.editorconfig). The global `Microsoft.CodeAnalysis.NetAnalyzers` package supplies version 11 rules while the SDK and runtime stay on .NET 10. When upgrading to a new analyzer major version, update `MicrosoftCodeAnalysisNetAnalyzersRulesVersion` alongside the package and verify with `dotnet format --verify-no-changes --no-restore`.
+The build treats warnings as errors. [Directory.Build.props](Directory.Build.props) enables Microsoft's recommended analyzer rules and the C# style checks in [.editorconfig](.editorconfig). The global `Microsoft.CodeAnalysis.NetAnalyzers` package supplies the version 11 rules. When upgrading to a new analyzer major version, update `MicrosoftCodeAnalysisNetAnalyzersRulesVersion` alongside the package and verify with `dotnet format --verify-no-changes --no-restore`.
 
 ## Run the full stack with Aspire
 
@@ -24,7 +24,7 @@ Open [the editor](http://localhost:5174) when the dashboard shows **web** as hea
 
 On an empty repository with no journal history, Aspire publishes three sample reports for Sam's group. Open **Bearing vibration**, **Cooling loop performance** or **Bracket deflection** to try search and annotations. Setup skips repositories with existing analyses or journal history, so subsequent runs preserve your changes and permissions.
 
-Aspire starts PostgreSQL 18 and RustFS, runs `Maintenance.Cli setup` and waits for the converter and local directory before starting the API. A **Finished** setup resource with exit code 0 means setup succeeded. Press Ctrl+C to stop the stack. Run the same command to resume with your saved data. You may need to sign in again. Browser-only pages remain in IndexedDB for the same origin. Set the `WebPort` environment variable to use a different port.
+Aspire starts PostgreSQL 19.0 and RustFS, runs `Maintenance.Cli setup` and waits for the converter and local directory before starting the API. A **Finished** setup resource with exit code 0 means setup succeeded. Press Ctrl+C to stop the stack. Run the same command to resume with your saved data. You may need to sign in again. Browser-only pages remain in IndexedDB for the same origin. Set the `WebPort` environment variable to use a different port.
 
 The Docker volumes `notesense-aspire-postgres` and `notesense-aspire-journal` hold the shared database and versioned journal. AppHost keeps the installation identity, credentials and private certificate in `NoteSense/Aspire` under the current user's local application data directory (`~/Library/Application Support/NoteSense/Aspire` on macOS). Keep these files private and retain them with both volumes. Checkouts using the same account and Docker engine share this installation.
 
@@ -56,14 +56,14 @@ pnpm --dir integration run test:contract
 pnpm --dir integration test
 ```
 
-The integration command builds the solution in Release mode and runs both the .NET and HTTP suites. For the connected browser suite follow the [editor checks](../web/README.md#reproduce-the-repository-search-measurement). The wrapper provisions a versioned bucket in a disposable RustFS container, a private PostgreSQL 18 cluster, a streaming standby and a fresh certificate on loopback. It deletes the test databases and cluster afterwards. Leave `NOTESENSE_TEST_URL` unset unless supplying your own disposable local cluster with CREATEDB. The application never reads the test URL.
+The integration command builds the solution in Release mode and runs both the .NET and HTTP suites. Keep `embedded-postgres` on the PostgreSQL 19 release line to match the [server version check](src/Infrastructure/Schema.cs) and [deployment](../deploy/database/postgres.yaml). For the connected browser suite follow the [editor checks](../web/README.md#reproduce-the-repository-search-measurement). The wrapper provisions a versioned bucket in a disposable RustFS container, a private PostgreSQL 19 cluster, a streaming standby and a fresh certificate on loopback. It deletes the test databases and cluster afterwards. Leave `NOTESENSE_TEST_URL` unset unless supplying your own disposable local cluster with CREATEDB. The application never reads the test URL.
 
 ## Installation and the independent journal
 
-Use one dedicated, empty PostgreSQL 18 database encoded as UTF-8. The setup identity owns the schema, can install `pg_trgm` and has access to a dedicated strongly consistent S3 bucket with versioning already enabled. The bucket must survive loss of the database and its backups. Protect the bucket and encryption keys separately. Require TLS and [conditional object writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html), deny delete and retention changes to the application, and restrict access to the installation prefix. Only the setup role may create the initial head. Retain every journal entry and blob for the lifetime of the installation, including its recovery period. Verification follows the entire chain. A delete or lifecycle rule that hides a current version can make a restore impossible.
+Use one dedicated, empty PostgreSQL 19 database encoded as UTF-8. The setup identity owns the schema, can install `pg_trgm` and has access to a dedicated strongly consistent S3 bucket with versioning already enabled. The bucket must survive loss of the database and its backups. Protect the bucket and encryption keys separately. Require TLS and [conditional object writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html), deny delete and retention changes to the application, and restrict access to the installation prefix. Only the setup role may create the initial head. Retain every journal entry and blob for the lifetime of the installation, including its recovery period. Verification follows the entire chain. A delete or lifecycle rule that hides a current version can make a restore impossible.
 
 1. Run `dotnet run --no-build -c Release --project src/Maintenance.Cli -- identity` once. Store the generated values in the installation secret as `NOTESENSE_LINEAGE` and `NOTESENSE_EPOCH` alongside `NOTESENSE_TENANT`, the Entra directory UUID. Reuse them for every pod and every ordinary restart.
-2. Inject `NOTESENSE_DATABASE` as a quoted Npgsql connection string through the secret manager. Use the primary service DNS name, `SSL Mode=VerifyFull` and `Root Certificate=/run/db/ca.crt`. Normal installations must have synchronous replication and durable commits. The development exception `NOTESENSE_DEVELOPMENT=1` is limited to loopback PostgreSQL. Leave it unset on Kubernetes.
+2. Inject `NOTESENSE_DATABASE` as a quoted Npgsql connection string through the secret manager. When upgrading to [Npgsql 11](https://www.npgsql.org/doc/release-notes/11.0.html), remove `Multiplexing` and `Write Coalescing Buffer Threshold Bytes` from existing connection strings. Use the primary service DNS name, `SSL Mode=VerifyFull` and `Root Certificate=/run/db/ca.crt`. Normal installations must have synchronous replication and durable commits. The development exception `NOTESENSE_DEVELOPMENT=1` is limited to loopback PostgreSQL. Leave it unset on Kubernetes.
 3. Set `NOTESENSE_JOURNAL_ENDPOINT` to the HTTPS service origin, `NOTESENSE_JOURNAL_BUCKET` to the bucket name and `NOTESENSE_JOURNAL_REGION` to its signing region. The default prefix is `notesense`. Use a workload identity or inject `NOTESENSE_JOURNAL_ACCESS` and `NOTESENSE_JOURNAL_SECRET`. Do not copy secrets into command arguments or log them.
 4. With the setup identity, run the following commands in the published maintenance directory. The first call installs the schema and creates the initial conditional checkpoint. A repeat checks the original identity and catalog. It never imports a previous database.
 

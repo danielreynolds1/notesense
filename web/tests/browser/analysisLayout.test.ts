@@ -4,7 +4,7 @@ import type { Drawing } from "../../src/model/background";
 import { decodeBackground } from "../../src/storage/background";
 import markdownReport from "../fixtures/bearing-vibration.md?raw";
 import htmlReport from "../fixtures/bearing-vibration.html?raw";
-import alternateFont from "@fontsource/noto-sans-mono/files/noto-sans-mono-latin-400-normal.woff?inline";
+import alternateFont from "@fontsource/noto-sans-mono/files/noto-sans-mono-latin-400-normal.woff2?inline";
 
 function read(text: string, format: "html" | "markdown" = "html") {
   return prepareDocument(

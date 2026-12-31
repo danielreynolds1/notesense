@@ -10,11 +10,11 @@
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
     <PackageVersion Include="AngleSharp" Version="1.11.4" />
     <PackageVersion Include="Markdig" Version="1.8.0" />
-    <PackageVersion Include="Meziantou.Framework.Fonts" Version="1.0.19" />
-    <PackageVersion Include="Meziantou.Framework.Imaging" Version="1.2.31" />
-    <PackageVersion Include="System.Threading.RateLimiting" Version="10.0.9" />
-    <PackageVersion Include="Npgsql" Version="10.0.4" />
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
+    <PackageVersion Include="Meziantou.Framework.Fonts" Version="1.0.22" />
+    <PackageVersion Include="Meziantou.Framework.Imaging" Version="1.2.35" />
+    <PackageVersion Include="System.Threading.RateLimiting" Version="11.0.1" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.3" />
     <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.26.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />

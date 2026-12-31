@@ -5,7 +5,7 @@
     <PackageReference Include="Markdig" />
     <PackageReference Include="Meziantou.Framework.Fonts" />
     <PackageReference Include="Meziantou.Framework.Imaging" />
-    <EmbeddedResource Include="Fonts/*.woff" />
+    <EmbeddedResource Include="Fonts/*.woff2" />
     <None Update="Fonts/*.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Notices/*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../Interfaces/Interfaces.csproj" />

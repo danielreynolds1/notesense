@@ -1,12 +1,12 @@
 import { create, registerFormat, type Font } from "fontkit/core";
-import { WOFFFont } from "fontkit/formats/WOFFFont";
-import regular from "@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff?inline";
-import bold from "@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff?inline";
-import italic from "@fontsource/noto-sans/files/noto-sans-latin-400-italic.woff?inline";
-import boldItalic from "@fontsource/noto-sans/files/noto-sans-latin-700-italic.woff?inline";
-import mono from "@fontsource/noto-sans-mono/files/noto-sans-mono-latin-400-normal.woff?inline";
+import { WOFF2Font } from "fontkit/formats/WOFF2Font";
+import regular from "@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2?inline";
+import bold from "@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2?inline";
+import italic from "@fontsource/noto-sans/files/noto-sans-latin-400-italic.woff2?inline";
+import boldItalic from "@fontsource/noto-sans/files/noto-sans-latin-700-italic.woff2?inline";
+import mono from "@fontsource/noto-sans-mono/files/noto-sans-mono-latin-400-normal.woff2?inline";
 
-registerFormat(WOFFFont);
+registerFormat(WOFF2Font);
 const faces = { regular, bold, italic, boldItalic, mono };
 export type Face = keyof typeof faces;
 const cache = new Map<Face, Font>();

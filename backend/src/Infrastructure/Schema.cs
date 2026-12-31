@@ -87,7 +87,7 @@ public static class Schema
     public static async Task<State> Verify(Db db, Database settings, bool catalog = false, bool isolated = false)
     {
         Require(await db.Value<bool>("""
-            SELECT current_setting('server_version_num')::int / 10000 = 18
+            SELECT current_setting('server_version_num')::int / 10000 = 19
                 AND NOT pg_is_in_recovery() AND current_setting('transaction_read_only')='off'
                 AND current_setting('fsync')='on' AND current_setting('full_page_writes')='on'
                 AND current_setting('synchronous_commit') IN ('on','remote_apply')

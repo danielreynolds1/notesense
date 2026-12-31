@@ -18,7 +18,7 @@ internal sealed class Typesetter : IDisposable
     ];
     private static FontFace Load(string name)
     {
-        using var stream = typeof(Typesetter).Assembly.GetManifestResourceStream(typeof(Typesetter), "Fonts." + name + ".woff")
+        using var stream = typeof(Typesetter).Assembly.GetManifestResourceStream(typeof(Typesetter), "Fonts." + name + ".woff2")
             ?? throw new InvalidOperationException("Missing bundled face.");
         return FontLoader.Load(stream, Environment).Single();
     }

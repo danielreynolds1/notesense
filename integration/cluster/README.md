@@ -2,7 +2,7 @@
 
 Use a development machine. This creates a three-node k3d cluster on the local Docker daemon, installs real operators and deliberately kills pods, including the PostgreSQL primary. The driver creates a private kubeconfig and loopback API endpoint. It removes only its randomly named cluster and temporary directory on exit. Keep the terminal log for timings. Avoid shell tracing and never retain temporary credentials, cookies or fixture state.
 
-Use Docker with about 8 GiB RAM and at least 25 GiB free disk, k3d 5.9.0, kubectl 1.36 or 1.37, OpenSSL, jq, uv, Node 26 and pnpm 12.30.1. Run from the repository root in a clean checkout. The [operator installer](../../deploy/install-operators.sh) verifies the pinned SHA-256 digests. For an approved local mirror set `NOTESENSE_OPERATOR_DIR` to a directory containing `cnpg.yaml`, `cert-manager.yaml` and `plugin.yaml` with exactly those bytes.
+Use Docker with about 8 GiB RAM and at least 25 GiB free disk, k3d 5.9.0, kubectl 1.36 or 1.37, OpenSSL, jq, uv, Node 26 and pnpm 12.31.0. Run from the repository root in a clean checkout. The [operator installer](../../deploy/install-operators.sh) verifies the pinned SHA-256 digests. For an approved local mirror set `NOTESENSE_OPERATOR_DIR` to a directory containing `cnpg.yaml`, `cert-manager.yaml` and `plugin.yaml` with exactly those bytes.
 
 ```sh
 pnpm --dir integration install --frozen-lockfile

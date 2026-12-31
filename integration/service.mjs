@@ -19,7 +19,7 @@ export const assembly = (name) =>
     name,
     "bin",
     build,
-    "net10.0",
+    "net11.0",
     "NoteSense." + name + ".dll",
   );
 export async function address() {

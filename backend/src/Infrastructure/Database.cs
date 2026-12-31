@@ -23,7 +23,7 @@ public sealed record Database(string Connection, Installation Identity, bool Dev
     {
         var options = new NpgsqlConnectionStringBuilder(Connection);
         Require(!string.IsNullOrWhiteSpace(options.Database) && options.Database is not ("postgres" or "template0" or "template1"), "unsupported");
-        Require(!string.IsNullOrEmpty(options.Host) && !options.Host.Contains(',') && !options.Multiplexing, "unsupported");
+        Require(!string.IsNullOrEmpty(options.Host) && !options.Host.Contains(','), "unsupported");
         if (Development) Require(options.Host is "127.0.0.1" or "localhost" or "::1", "forbidden");
         Require(options.SslMode == SslMode.VerifyFull || (Development && options.SslMode == SslMode.Disable), "forbidden");
         if (Installation.Optional("DATABASE_PASSWORD") is { } password) options.Password = password;

@@ -7,7 +7,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var installation = LocalInstallation.Open();
 var password = builder.AddParameter("database-password", installation.DatabasePassword, secret: true);
 var database = builder.AddPostgres("postgres", password: password)
-    .WithImageTag("18.3")
+    .WithImageTag("19.0")
     .WithDataVolume("notesense-aspire-postgres")
     .AddDatabase("notesense");
 var access = builder.AddParameter("journal-access", installation.JournalAccess, secret: true);
