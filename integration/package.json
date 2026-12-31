@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev:directory": "node directory.mjs",
-    "build": "cd ../backend && dotnet restore --locked-mode && dotnet build --no-restore -c Release",
+    "build": "cd ../backend && dotnet restore && dotnet build --no-restore -c Release",
     "test": "pnpm run build && pnpm run test:dotnet && pnpm run test:api",
     "test:dotnet": "node with-journal.mjs with-postgres.mjs run-dotnet.mjs --no-build -c Release",
     "test:api": "NOTESENSE_TEST_BUILD=Release node with-journal.mjs with-postgres.mjs --test --test-concurrency=1 *.test.mjs",

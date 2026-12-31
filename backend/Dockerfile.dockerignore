@@ -2,7 +2,6 @@
 !backend/
 !backend/**/*.cs
 !backend/**/*.csproj
-!backend/**/packages.lock.json
 !backend/*.props
 !backend/tests/Directory.Build.props
 !backend/.editorconfig

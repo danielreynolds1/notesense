@@ -1,14 +1,14 @@
 # NoteSense service
 
-Run commands in this directory with the SDK pinned in [global.json](global.json). All projects target .NET 10. The solution uses the public NuGet feed, central package versions and checked-in per-project lock files.
+Run commands in this directory with the SDK pinned in [global.json](global.json). All projects target .NET 10. The solution restores packages from the public NuGet feed. Declare package references in each project and manage versions centrally in [Directory.Packages.props](Directory.Packages.props).
 
 ```sh
-dotnet restore --locked-mode
+dotnet restore
 dotnet build --no-restore -c Release
 dotnet test --no-build -c Release
 ```
 
-When deliberately changing a version, update [Directory.Packages.props](Directory.Packages.props), run `dotnet restore --force-evaluate`, and review all lock file changes. Run `dotnet format --no-restore` before committing.
+Run `dotnet format --no-restore` before committing.
 
 The build treats warnings as errors. [Directory.Build.props](Directory.Build.props) enables Microsoft's recommended analyzer rules and the C# style checks in [.editorconfig](.editorconfig). The global `Microsoft.CodeAnalysis.NetAnalyzers` package supplies version 11 rules while the SDK and runtime stay on .NET 10. When upgrading to a new analyzer major version, update `MicrosoftCodeAnalysisNetAnalyzersRulesVersion` alongside the package and verify with `dotnet format --verify-no-changes --no-restore`.
 
@@ -56,7 +56,7 @@ pnpm --dir integration run test:contract
 pnpm --dir integration test
 ```
 
-The integration command builds the locked Release solution and runs both the .NET and HTTP suites. For the connected browser suite follow the [editor checks](../web/README.md#reproduce-the-repository-search-measurement). The wrapper provisions a versioned bucket in a disposable RustFS container, a private PostgreSQL 18 cluster, a streaming standby and a fresh certificate on loopback. It deletes the test databases and cluster afterwards. Leave `NOTESENSE_TEST_URL` unset unless supplying your own disposable local cluster with CREATEDB. The application never reads the test URL.
+The integration command builds the solution in Release mode and runs both the .NET and HTTP suites. For the connected browser suite follow the [editor checks](../web/README.md#reproduce-the-repository-search-measurement). The wrapper provisions a versioned bucket in a disposable RustFS container, a private PostgreSQL 18 cluster, a streaming standby and a fresh certificate on loopback. It deletes the test databases and cluster afterwards. Leave `NOTESENSE_TEST_URL` unset unless supplying your own disposable local cluster with CREATEDB. The application never reads the test URL.
 
 ## Installation and the independent journal
 

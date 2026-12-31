@@ -52,10 +52,10 @@ After fencing, keep traffic closed until the verified cutover completes. After a
 
 ## Repeat the local drill
 
-From the repository root with locked dependencies installed, a built editor and Docker available, run the following. The tests use isolated PostgreSQL databases, disposable versioned object storage and a synthetic directory. They inject history and asset faults, interrupt replay and activation, and check both the original and restored reader views.
+From the repository root with the web and integration dependencies installed, a built editor and Docker available, run the following. The tests use isolated PostgreSQL databases, disposable versioned object storage and a synthetic directory. They inject history and asset faults, interrupt replay and activation, and check both the original and restored reader views.
 
 ```sh
-(cd backend && dotnet build --no-restore)
+(cd backend && dotnet build)
 node integration/with-journal.mjs integration/with-postgres.mjs integration/run-dotnet.mjs --no-restore --filter RecoveryTests
 node integration/with-journal.mjs integration/with-postgres.mjs --test --test-concurrency=1 integration/recovery.test.mjs web/tests/connected/recovery.test.mjs
 ```

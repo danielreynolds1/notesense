@@ -7,7 +7,6 @@
     <MicrosoftCodeAnalysisNetAnalyzersRulesVersion>11</MicrosoftCodeAnalysisNetAnalyzersRulesVersion>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Deterministic>true</Deterministic>
