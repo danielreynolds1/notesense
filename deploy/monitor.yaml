@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: notesense-monitor
+spec:
+  schedule: "*/2 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 90
+      template:
+        metadata:
+          labels: {app: notesense-maintenance}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1654
+            runAsGroup: 1654
+            fsGroup: 1654
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: maintenance
+              image: notesense-maintenance:migration
+              imagePullPolicy: IfNotPresent
+              args: [monitor]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              envFrom:
+                - secretRef: {name: installation}
+                - secretRef: {name: monitor-journal}
+              env:
+                - {name: HOME, value: /tmp}
+                - name: NOTESENSE_DATABASE
+                  value: Host=notesense-pg-rw;Database=notesense;Username=ns_monitor;SSL Mode=VerifyFull;Root Certificate=/run/db/ca.crt
+                - name: NOTESENSE_DATABASE_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: db-monitor, key: password}
+              volumeMounts:
+                - {name: db, mountPath: /run/db, readOnly: true}
+                - {name: temp, mountPath: /tmp}
+          volumes:
+            - name: db
+              secret:
+                secretName: notesense-pg-ca
+                items: [{key: ca.crt, path: ca.crt}]
+            - name: temp
+              emptyDir: {sizeLimit: 32Mi}

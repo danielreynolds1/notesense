@@ -2,7 +2,7 @@
 
 Use NoteSense to review engineering analyses. Circle a peak on a graph, highlight a measurement in a table or write an observation beside an image. The report stays read-only beneath your annotation layers.
 
-**This browser** saves personal pages on this device. A [connected installation](../server/README.md) also offers **Analyses** for [shared reports](../docs/analysis-repository.md). Hiding or locking a layer is a display preference. Choose **Only me** when creating an analysis layer for a private observation.
+**This browser** saves personal pages on this device. A [connected installation](../backend/README.md) also offers **Analyses** for [shared reports](../docs/analysis-repository.md). Hiding or locking a layer is a display preference. Choose **Only me** when creating an analysis layer for a private observation.
 
 NoteSense opens the last editable page in this browser. On first use you get a blank, unbounded **Untitled page**. No account or note service is required. A first stroke, finished text box, layer change or page rename saves this automatic blank. **New page** keeps a new page even when empty.
 
@@ -31,11 +31,13 @@ Keep this tab open while work is unsaved. The browser may warn before departure,
 
 ## Open shared analyses
 
-Start the browser-only editor with `pnpm run dev` from [Development](#development). To use the service instead, build both packages, [initialise PostgreSQL and configure sign-in](../server/README.md), then start the service behind its configured HTTPS origin. The connected editor still starts on your local page. Open the page title, choose **Analyses**, allow the sign-in window and sign in with your organisation. An empty repository shows **No analyses available**. Only authorised operators can publish a report, issue a correction or change group grants.
+Start the browser-only editor with `pnpm run dev` from [Development](#development). To use the service instead, build both packages, [initialise PostgreSQL and configure sign-in](../backend/README.md), then start the service behind its configured HTTPS origin. The connected editor still starts on your local page. Open the page title, choose **Analyses**, allow the sign-in window and sign in with your organisation. An empty repository shows **No analyses available**. Authorised engineering pipelines [publish and correct reports through REST](../backend/publication.md). A separate application permission controls analysis group grants.
 
 Choose a row by analysis, title and page ID. Use **Background revision** to revisit an earlier edition. Open the title again to return to the list, sign out or switch to **This browser**. A local page with the same name stays separate. There is no account migration, download, copy to another library or shared Trash. Old pending uploads are ignored.
 
 ### Choose who can read your next mark
+
+Use the [bearing walkthrough](../backend/publication.md#worked-example) to publish the first revision and grant Dynamics and Test access. Run the correction step after Sam and Mei have added marks to compare both revisions. The browser checks also start on the corrected report and revisit the original.
 
 1. Open **VIB-17** as Sam. The graph opens in **Pan**. Choose **Add Shared layer** before circling the peak. Check the author, audience and layer in the header. The destination remains visible when you close the panel. Tab to **Open layers** to return.
 2. Select the circle, choose **Attach to anchor** and select `vibration-trace`. Add an **Only me** layer, then type “Check the sensor mount” and finish the box. Attach it to the same graph. The destination only affects new items. The layer's author and audience are fixed.
@@ -267,23 +269,26 @@ Run `pnpm run bench:editor-storage` to measure [input with saving enabled](tests
 
 ### Reproduce the repository search measurement
 
-Use Node 26, pnpm 12, Playwright Chromium and local SSD storage. Install both packages with their frozen lockfiles. Set `NOTESENSE_ELASTICSEARCH_HOME` to a clean extracted [Elasticsearch 9.6.0 distribution](https://www.elastic.co/downloads/past-releases/elasticsearch-9-6-0) for your platform. The comparison launches its own disposable single-node instance on loopback with 1 GiB heap, a fresh configuration and synthetic data. It never accepts an existing cluster URL. The deployed editor only needs the PostgreSQL service.
+Run in `web/` with the [pinned .NET SDK](../backend/global.json), Node 26, pnpm 12, Docker, OpenSSL, Playwright Chromium and local SSD storage. Use a clean extracted [Elasticsearch 9.6.0 distribution](https://www.elastic.co/downloads/past-releases/elasticsearch-9-6-0) for your platform after checking its SHA-512. The test launches a disposable single node on loopback with a 1 GiB heap and synthetic data. Only [the benchmark host](../backend/Benchmark/Program.cs) can use this candidate source. The published API uses PostgreSQL.
 
 ```sh
-pnpm --dir ../server install --frozen-lockfile
+pnpm --dir ../integration install --frozen-lockfile
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 pnpm run build:connected
-pnpm run test:connected
+pnpm run test:search-trace
 export NOTESENSE_ELASTICSEARCH_HOME=/absolute/path/to/elasticsearch-9.6.0
-pnpm run bench:search
+pnpm --silent run bench:search --small > /tmp/notesense-smoke.json
+pnpm --silent run bench:search > /tmp/notesense-release.json
 ```
 
-The [driver](tests/benchmark/runSearch.mjs) uses one 50,000-page PostgreSQL fixture and an independent result oracle. It compares native trigram search with a refreshed Elasticsearch wildcard index, an exact trigram prefilter and PostgreSQL verification, including the correction and grant withdrawal. The foreground browser loads only the first authorised batch. A relay adds 25 ms in each direction. Chromium caps bandwidth at 20 Mbit/s down and 5 Mbit/s up. Two authenticated directory calls each have a 25 ms delay.
+The smoke run uses 300 admitted pages, 32 newer denied pages and 10 trials per case. The full [driver](tests/benchmark/runSearch.mjs) uses 50,000 admitted pages, 1,024 newer denied matches and 100 trials per case. It builds the [deterministic fixture](../integration/workload.mjs) from native conversions and the editor's dense ink, rebuilds the real projection, checks the word count and verifies query plans. A relay adds 25 ms each way. Chromium caps bandwidth at 20 Mbit/s down and 5 Mbit/s up. The controlled directory normally makes two authenticated calls with 25 ms delay each. The calibration sweep varies delay and page size. Real Entra sign-off remains separate.
 
-[Trace checks](tests/benchmark/searchTrace.mjs) match the last trusted input, the result generation, all ordered identities, fields, excerpts and revisions, the result region paint and its Chromium presentation frame. A timeout, lost sample, wrong row, unexpected fallback or unrounded p95 of 200 ms or more fails the gate. The final JSON includes each trial’s input-to-presentation time in `totalsMs`, in run order within each case. See the [controlled measurements and deployment limits](../openspec/changes/archive/2026-12-27-add-shared-analysis-storage-and-search/verification.md).
+Both engines read the same installation. The secondary uses exact trigrams, wildcard verification and a checkpoint. PostgreSQL rechecks access, literal match, recency and grouping. Before and after the Markdown correction the [independent oracle](../integration/performance.mjs) compares Sam, Mei, both groups and Jo. Deliberately stale checkpoints must fall back to PostgreSQL. Later grant changes need no reindex. The concurrent run adds a private writer and repeated ungranted uploads while checking each search result.
 
-`pnpm run test:release` builds both packages and runs the standalone workflow, production connected tests and timed comparison. `pnpm run check` runs the local suites and trace checks without a live tenant or Elasticsearch.
+[Trace checks](tests/benchmark/searchTrace.mjs) connect last input to the exact painted result and its Chromium presentation frame. Timeouts, a wrong ordered identity, field, excerpt or revision, obsolete results, lost samples and unexpected fallbacks fail the run. In a full run the unrounded nearest-rank p95 must be below 200 ms per case. Keep the command exit status with the JSON. `info` contains settings, counts, storage, plans and controls. `trials` contains each result tuple and phase duration. `results` includes the distributions and `totalsMs` in run order. `details` contains calibration and cancellation evidence, `elastic` records build and correction costs, and `load` records queue pressure and write latency. To reproduce a p95, sort one case's total durations numerically and select entry 95 of 100, counting from one.
+
+`pnpm run test:release` builds the editor and ASP.NET Core service, then runs .NET and HTTP integration tests, the standalone workflow, connected browser tests and the timed comparison. Use `pnpm run test:connected` after `pnpm run build:connected` for just the connected browser suite. Check the [deployment rehearsal](../integration/cluster/README.md) separately. `pnpm run check` runs local suites and trace checks without a live tenant or Elasticsearch.
 
 ## Updating dependencies
 

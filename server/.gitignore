@@ -1,8 +1,0 @@
-dist/
-node_modules/
-data/
-*.local
-*.sqlite*
-*.tsbuildinfo
-.env
-coverage/

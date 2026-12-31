@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Contracts/Contracts.csproj" />
+  <Project Path="Repository/Repository.csproj" />
+  <Project Path="Api/Api.csproj" />
+  <Project Path="Converter/Converter.csproj" />
+  <Project Path="Maintenance/Maintenance.csproj" />
+  <Project Path="Tests/Tests.csproj" />
+  <Project Path="Benchmark/Benchmark.csproj" />
+</Solution>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { seedRepository, expected } from "../../../server/dist/tests/workload.js";
+import { seedRepository, expected } from "../../../integration/workload.mjs";
 import {
   add,
   analyses,

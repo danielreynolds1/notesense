@@ -1,0 +1,211 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: notesense
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  selector: {app: notesense-api}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notesense-api
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  minReadySeconds: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: notesense-api}
+  template:
+    metadata:
+      labels: {app: notesense-api}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 50
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: {matchLabels: {app: notesense-api}}
+      containers:
+        - name: api
+          image: notesense-api:migration
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          resources:
+            requests: {cpu: 500m, memory: 384Mi}
+            limits: {cpu: "2", memory: 1536Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          lifecycle:
+            preStop: {sleep: {seconds: 5}}
+          startupProbe:
+            httpGet: {port: http, path: /api/v2/health/live}
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {port: http, path: /api/v2/health/live}
+            timeoutSeconds: 3
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {port: http, path: /api/v2/health}
+            timeoutSeconds: 2
+            periodSeconds: 2
+            failureThreshold: 1
+          envFrom:
+            - secretRef: {name: installation}
+            - secretRef: {name: journal}
+            - secretRef: {name: entra}
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: NOTESENSE_PROTECTION_PEM, value: /run/protection/protection.pem}
+            - {name: NOTESENSE_CONVERTER_URL, value: https://notesense-converter}
+            - {name: NOTESENSE_CONVERTER_CA, value: /run/converter/ca.crt}
+            - name: NOTESENSE_CONVERTER_SECRET
+              valueFrom:
+                secretKeyRef: {name: converter-secret, key: token}
+            - name: NOTESENSE_DATABASE
+              value: Host=notesense-pg-rw;Database=notesense;Username=ns_api;SSL Mode=VerifyFull;Root Certificate=/run/db/ca.crt
+            - name: NOTESENSE_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: db-api, key: password}
+            - {name: NOTESENSE_READERS, value: "12"}
+            - {name: NOTESENSE_WRITERS, value: "3"}
+            - {name: NOTESENSE_SESSIONS, value: "6"}
+            - {name: NOTESENSE_UPLOAD_SLOTS, value: "2"}
+          volumeMounts:
+            - {name: db, mountPath: /run/db, readOnly: true}
+            - {name: protection, mountPath: /run/protection, readOnly: true}
+            - {name: converter, mountPath: /run/converter, readOnly: true}
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: db
+          secret:
+            secretName: notesense-pg-ca
+            items: [{key: ca.crt, path: ca.crt}]
+        - name: protection
+          secret: {secretName: protection, defaultMode: 288}
+        - name: converter
+          secret: {secretName: converter-ca}
+        - name: temp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: notesense-api
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: notesense-api}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notesense-converter
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  selector: {app: notesense-converter}
+  ports:
+    - {name: https, port: 443, targetPort: https}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notesense-converter
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: notesense-converter}
+  template:
+    metadata:
+      labels: {app: notesense-converter}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 50
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: {matchLabels: {app: notesense-converter}}
+      containers:
+        - name: converter
+          image: notesense-converter:migration
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: https, containerPort: 8443}
+          resources:
+            requests: {cpu: 500m, memory: 384Mi}
+            limits: {cpu: "2", memory: 1280Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          lifecycle:
+            preStop: {sleep: {seconds: 5}}
+          startupProbe:
+            httpGet: {port: https, path: /live, scheme: HTTPS}
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {port: https, path: /live, scheme: HTTPS}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: {port: https, path: /live, scheme: HTTPS}
+            periodSeconds: 3
+            timeoutSeconds: 2
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: ASPNETCORE_URLS, value: "https://+:8443"}
+            - {name: ASPNETCORE_Kestrel__Certificates__Default__Path, value: /run/tls/tls.crt}
+            - {name: ASPNETCORE_Kestrel__Certificates__Default__KeyPath, value: /run/tls/tls.key}
+            - {name: NOTESENSE_CONVERSION_SLOTS, value: "1"}
+            - name: NOTESENSE_CONVERTER_SECRET
+              valueFrom:
+                secretKeyRef: {name: converter-secret, key: token}
+          volumeMounts:
+            - {name: tls, mountPath: /run/tls, readOnly: true}
+            - {name: temp, mountPath: /tmp}
+      volumes:
+        - name: tls
+          secret: {secretName: converter-tls, defaultMode: 288}
+        - name: temp
+          emptyDir: {sizeLimit: 32Mi}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: notesense-converter
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: notesense-converter}}

@@ -151,7 +151,9 @@ export function summarize(samples) {
   return {
     trials: samples.length,
     ...Object.fromEntries(
-      Object.keys(samples[0]).map((field) => [field, distribution(samples.map((s) => s[field]))]),
+      Object.keys(samples[0])
+        .filter((key) => typeof samples[0][key] === "number")
+        .map((field) => [field, distribution(samples.map((s) => s[field]))]),
     ),
   };
 }
@@ -178,5 +180,10 @@ export async function trace(cdp, run) {
     assert.ok(!dataLossOccurred, "Chromium lost trace events");
   }
   events.sort((a, b) => a.ts - b.ts);
-  return samples.map((sample) => timings(events, sample));
+  return samples.map((sample) => ({
+    ...timings(events, sample),
+    inputGeneration: sample.inputGeneration,
+    query: sample.query,
+    rows: sample.rows,
+  }));
 }

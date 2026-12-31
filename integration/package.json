@@ -1,0 +1,21 @@
+{
+  "name": "notesense-integration",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cd ../backend && dotnet restore --locked-mode && dotnet build --no-restore -c Release",
+    "test": "pnpm run build && pnpm run test:dotnet && pnpm run test:api",
+    "test:dotnet": "node with-journal.mjs with-postgres.mjs run-dotnet.mjs --no-build -c Release",
+    "test:api": "NOTESENSE_TEST_BUILD=Release node with-journal.mjs with-postgres.mjs --test --test-concurrency=1 *.test.mjs",
+    "test:contract": "uv run validate-openapi.py",
+    "test:cluster": "cd .. && integration/images.sh && integration/cluster/rehearse.sh full"
+  },
+  "devDependencies": {
+    "embedded-postgres": "18.7.0-beta.19",
+    "jose": "6.3.1",
+    "pg": "8.23.1"
+  },
+  "engines": { "node": ">=26" },
+  "packageManager": "pnpm@12.30.1"
+}

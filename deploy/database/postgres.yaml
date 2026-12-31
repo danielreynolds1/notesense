@@ -1,0 +1,126 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: notesense-archive
+spec:
+  retentionPolicy: "30d"
+  configuration:
+    destinationPath: s3://notesense-physical/production
+    endpointURL: https://archive.example.invalid
+    endpointCA: {name: archive-ca, key: ca.crt}
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId: {name: archive-writer, key: access}
+      secretAccessKey: {name: archive-writer, key: secret}
+      region: {name: archive-writer, key: region}
+    wal:
+      compression: gzip
+      maxParallel: 4
+    data:
+      compression: gzip
+      jobs: 2
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: notesense-pg
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-bookworm@sha256:eae88abddd945909bae3b056b1084cac76c6ac80595dd9a0eccc0f5942694e0c
+  enableSuperuserAccess: false
+  enablePDB: true
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+  storage:
+    size: 64Gi
+  resources:
+    requests: {cpu: "1", memory: 2Gi}
+    limits: {cpu: "4", memory: 4Gi}
+  bootstrap:
+    initdb:
+      database: notesense
+      owner: ns_setup
+      secret: {name: db-setup}
+      encoding: UTF8
+      localeCType: C
+      localeCollate: C
+      dataChecksums: true
+  managed:
+    roles:
+      - name: ns_api
+        login: true
+        connectionLimit: 125
+        passwordSecret: {name: db-api}
+      - name: ns_check
+        login: true
+        connectionLimit: 28
+        passwordSecret: {name: db-check}
+      - name: ns_monitor
+        login: true
+        connectionLimit: 3
+        passwordSecret: {name: db-monitor}
+      - name: ns_restore
+        login: true
+        inherit: false
+        inRoles: [ns_setup]
+        connectionLimit: 3
+        passwordSecret: {name: db-restore}
+  postgresql:
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: required
+      failoverQuorum: true
+    parameters:
+      synchronous_commit: "on"
+      max_connections: "160"
+      shared_buffers: 1GB
+      max_wal_size: 4GB
+      archive_timeout: 60s
+      jit: "off"
+      log_statement: none
+      log_min_error_statement: panic
+      log_parameter_max_length_on_error: "0"
+    pg_hba:
+      - hostnossl all all all reject
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: notesense-archive
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: notesense-daily
+spec:
+  cluster: {name: notesense-pg}
+  schedule: "0 0 2 * * *"
+  immediate: true
+  target: prefer-standby
+  backupOwnerReference: none
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-ingress
+spec:
+  podSelector:
+    matchLabels: {cnpg.io/cluster: notesense-pg}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {cnpg.io/cluster: notesense-pg}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cnpg-system}}
+    - from:
+        - podSelector: {matchLabels: {app: notesense-api}}
+        - podSelector: {matchLabels: {app: notesense-maintenance}}
+      ports:
+        - {port: 5432, protocol: TCP}

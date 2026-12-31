@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { expected } from "../../../server/dist/tests/workload.js";
+import { expected } from "../../../integration/workload.mjs";
 import { profile } from "./searchDriver.mjs";
 import { cancelled } from "./searchLoad.mjs";
 import { distribution, gate, rare, reference, summarize } from "./searchTrace.mjs";
@@ -14,7 +14,7 @@ const controls = [
   ["absent-search-9967", []],
 ];
 
-export async function phase(env, relay, engine, after) {
+export async function phase(env, relay, engine, after, count = 100) {
   const started = performance.now();
   const { context, page } = await env.signed("Both", { viewport: { width: 1440, height: 1000 } });
   try {
@@ -24,7 +24,7 @@ export async function phase(env, relay, engine, after) {
     const queries = after ? [three, inside] : [four];
     const cold = await driver.one(...queries[0]);
     const calibration = after ? undefined : await calibrate(driver, four, env.dir);
-    const { results, interleaved } = await trials(driver, queries, controls);
+    const { results, interleaved } = await trials(driver, queries, controls, count);
     const diagnostics = after ? await cancelled(driver, page, three) : undefined;
     const cases = after
       ? { threeDolphin: results[0], threeOlph: results[1] }
@@ -66,7 +66,29 @@ export async function calibrate(driver, first, dir) {
   assert.ok(slow.directory >= 250 && slow.total > 300, "Membership delay was skipped");
   const delayedSet = Object.fromEntries(rare.map((name) => [name, Array(100).fill(slow)]));
   assert.throws(() => gate(delayedSet), /budget/);
+  const sweep = [];
+  const prior = dir.config.pageSize;
+  try {
+    for (const [pageSize, delayMs] of [
+      [999, 0],
+      [999, 25],
+      [2, 10],
+      [2, 25],
+      [2, 50],
+      [2, 90],
+    ]) {
+      dir.config.pageSize = pageSize;
+      dir.config.delayMs = delayMs;
+      const calls = dir.config.lookups;
+      const runs = await driver.batch(Array(5).fill(first));
+      sweep.push({ pageSize, delayMs, calls: dir.config.lookups - calls, ...summarize(runs) });
+    }
+  } finally {
+    dir.config.delayMs = original;
+    dir.config.pageSize = prior;
+  }
   return {
+    sweep,
     slowDirectoryMs: slow.directory,
     slowTotalMs: slow.total,
     baselineMs: median,
@@ -78,12 +100,12 @@ export async function calibrate(driver, first, dir) {
   };
 }
 
-export async function trials(driver, queries, controls) {
+export async function trials(driver, queries, controls, count = 100) {
   const results = queries.map(() => []);
   const interleaved = controls.map(() => []);
-  const warmups = 10;
+  const warmups = count === 100 ? 10 : 2;
   for (let i = 0; i < warmups; i++) for (const args of queries) await driver.type(...args);
-  for (let base = 0; base < 100; base += 10) {
+  for (let base = 0; base < count; base += 10) {
     const steps = [],
       dest = [];
     for (let i = base; i < base + 10; i++) {

@@ -1,14 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { join } from "node:path";
-import {
-  isolated,
-  snapshot,
-  trustedCheckpoint,
-  recover,
-  tenant,
-  testGroup,
-} from "../../../server/dist/tests/service.js";
+import { snapshot, rehearsal } from "../../../integration/recovery.mjs";
+import { testGroup } from "../../../integration/directory.mjs";
 import {
   launch,
   api,
@@ -41,8 +34,6 @@ async function evidence(page) {
 
 test("recover an older snapshot through correction and grant withdrawal, then reopen via a new service", async (t) => {
   const app = await launch(t);
-  const settings = { database: app.database, history: app.history, tenant };
-  const backup = join(app.root, "snapshot");
   await app.install();
   const sam = await app.signed(),
     mei = await app.signed("Mei");
@@ -53,8 +44,7 @@ test("recover an older snapshot through correction and grant withdrawal, then re
   await add(sam.page, "Only me");
   await write(sam.page, "Check the sensor mount", 0.35, 0.6);
   const previous = await add(mei.page, "Only me");
-  const snap = await snapshot(settings, backup);
-  assert.equal(snap.resources, 3);
+  const snap = await snapshot(app);
   await write(mei.page, "Calibration reminder", 0.35, 0.25);
   const latest = await app.publish(await correction());
   await app.grants([testGroup]);
@@ -79,16 +69,10 @@ test("recover an older snapshot through correction and grant withdrawal, then re
   await mei.context.close();
   await app.stop();
   await assert.rejects(fetch(oldAddress + "/api/v2/health"));
-  const trusted = await trustedCheckpoint(settings);
-  const target = await isolated();
-  t.after(target.drop);
-  const restored = { ...settings, database: target.database };
-  assert.deepEqual(await recover(restored, backup, trusted), {
-    position: trusted.position,
-    replayed: 3,
-  });
-  assert.equal(trusted.position, snap.position + 3);
-  await app.start(undefined, { ...restored, readOnly: true });
+  const { verified, preview, activate } = await rehearsal(app, snap);
+  assert.equal(verified.replayed, 3);
+  assert.equal(verified.position, snap.position + 3);
+  await app.start(preview);
   for (const name of ["Sam", "Jo", "Both", "Mei"]) {
     const { page, context } = await app.signed(name);
     const matches = await rows(page).count();
@@ -126,7 +110,8 @@ test("recover an older snapshot through correction and grant withdrawal, then re
     }
     await context.close();
   }
-  await app.start(undefined, restored);
+  await app.stop();
+  await app.start(await activate());
   const { page } = await app.signed("Mei");
   assert.deepEqual(await api(page, "/pages/vib/commits", previous), {
     status: 409,

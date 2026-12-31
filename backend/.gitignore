@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/TestResults/
+artifacts/
+*.user
+.env
+*.local
+*.pfx
+*.pem
+*.key
